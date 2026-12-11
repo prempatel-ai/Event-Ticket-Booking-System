@@ -36,4 +36,8 @@ def search_events(params: Mapping[str, Any], clock: Clock) -> QuerySet[Event]:
     if "date_to" in params and params["date_to"] < date.max:
         end = datetime.combine(params["date_to"] + timedelta(days=1), time.min, tzinfo=UTC)
         queryset = queryset.filter(starts_at__lt=end)
+    if "min_price" in params:
+        queryset = queryset.filter(ticket_price__gte=params["min_price"])
+    if "max_price" in params:
+        queryset = queryset.filter(ticket_price__lte=params["max_price"])
     return queryset

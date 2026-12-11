@@ -51,6 +51,12 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
     category = serializers.ChoiceField(choices=Category.choices, required=False)
     date_from = StrictDateField(required=False)
     date_to = StrictDateField(required=False)
+    min_price = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False
+    )
+    max_price = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0"), required=False
+    )
     include_past = QueryBooleanField(required=False, default=False)
 
 
