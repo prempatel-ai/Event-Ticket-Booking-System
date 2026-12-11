@@ -100,13 +100,17 @@ class EventWriteSerializer(serializers.Serializer):
     )
     seats_available = StrictIntegerField(min_value=0, max_value=MAX_SEATS)
 
+    def _code_taken(self, value: str) -> bool:
+        """Check whether another event already uses the normalized code."""
+        queryset = Event.objects.filter(code=value)
+        if self.instance is not None:
+            queryset = queryset.exclude(pk=self.instance.pk)
+        return queryset.exists()
+
     def validate_code(self, value: str) -> str:
         """Normalize event code and enforce case-insensitive uniqueness."""
         normalized = normalize_code(value)
-        queryset = Event.objects.filter(code=normalized)
-        if self.instance is not None:
-            queryset = queryset.exclude(pk=self.instance.pk)
-        if queryset.exists():
+        if self._code_taken(normalized):
             raise serializers.ValidationError(DUPLICATE_CODE_MESSAGE)
         return normalized
 

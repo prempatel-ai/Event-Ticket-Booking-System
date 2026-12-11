@@ -1,20 +1,31 @@
-"""HTTP views for reading events."""
+"""HTTP views for listing, searching, and managing events."""
 
+from rest_framework import status
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.clock import get_clock
+from apps.common.permissions import IsStaffUser
 from apps.events.selectors import search_events, upcoming_events
 from apps.events.serializers import (
     EventListParamsSerializer,
     EventSearchParamsSerializer,
     EventSerializer,
+    EventWriteSerializer,
 )
+from apps.events.services import get_event_service
 
 
 class EventListView(APIView):
-    """Authenticated endpoint returning upcoming (or all) events."""
+    """Endpoint returning upcoming events (GET) and creating events (admin POST)."""
+
+    def get_permissions(self) -> list[BasePermission]:
+        """Require staff permissions only on POST /api/events."""
+        if self.request.method == "POST":
+            return [IsAuthenticated(), IsStaffUser()]
+        return [IsAuthenticated()]
 
     def get(self, request: Request) -> Response:
         """Validate list query params and return serialized events."""
@@ -25,6 +36,13 @@ class EventListView(APIView):
             include_past=params.validated_data["include_past"],
         )
         return Response(EventSerializer(queryset, many=True).data)
+
+    def post(self, request: Request) -> Response:
+        """Create a new event for staff administrators."""
+        serializer = EventWriteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        event = get_event_service().create(serializer.validated_data)
+        return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
 class EventSearchView(APIView):
