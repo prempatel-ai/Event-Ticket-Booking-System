@@ -78,7 +78,7 @@ def test_register_duplicate_email_case_insensitive_returns_400_fields_email(api_
         "short1!",
         "password",
         "123456789",
-        "adalovelace12",
+        "ada@example1",
     ],
 )
 def test_register_weak_password_returns_400_fields_password(
