@@ -2,17 +2,18 @@
 
 import ast
 import inspect
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from apps.events.services import EventService, get_event_service
-from apps.events.services import event_service as event_service_module
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 
-from apps.common.exceptions import DomainValidationError
+from apps.common.exceptions import DomainValidationError, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, Category
 from apps.events.models import Event
+from apps.events.services import EventService, get_event_service
+from apps.events.services import event_service as event_service_module
 from tests.factories import make_event
 
 
@@ -90,3 +91,96 @@ def test_event_service_module_has_no_drf_imports() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported_roots.add(node.module.split(".")[0])
     assert "rest_framework" not in imported_roots
+
+
+def _update_payload(**overrides) -> dict:
+    """Build a valid six-field update dictionary for EventService.update."""
+    payload = {
+        "code": "upd-2027",
+        "name": "Updated Show",
+        "venue": "New Hall",
+        "category": Category.THEATRE,
+        "starts_at": datetime(2027, 6, 1, 20, 0, 0, tzinfo=UTC),
+        "ticket_price": Decimal("79.50"),
+    }
+    payload.update(overrides)
+    return payload
+
+
+@pytest.mark.django_db
+def test_update_changes_the_six_editable_fields() -> None:
+    """EventService.update updates code, name, venue, category, starts_at, ticket_price."""
+    event = make_event(code="OLD-1", seats_available=40)
+    updated = get_event_service().update(event.id, _update_payload())
+    assert updated.code == "UPD-2027"
+    assert updated.name == "Updated Show"
+    assert updated.venue == "New Hall"
+    assert updated.category == Category.THEATRE
+    assert updated.starts_at == datetime(2027, 6, 1, 20, 0, 0, tzinfo=UTC)
+    assert updated.ticket_price == Decimal("79.50")
+
+
+@pytest.mark.django_db
+def test_update_does_not_write_seats_available() -> None:
+    """The SQL UPDATE issued by update() must never touch seats_available."""
+    event = make_event(code="SEAT-SAFE", seats_available=55)
+    with CaptureQueriesContext(connection) as queries:
+        get_event_service().update(event.id, _update_payload(code="SEAT-SAFE"))
+    updates = [q["sql"] for q in queries if q["sql"].lstrip().upper().startswith("UPDATE")]
+    assert len(updates) == 1
+    assert "seats_available" not in updates[0]
+
+
+@pytest.mark.django_db
+def test_update_preserves_seats_changed_after_the_event_was_loaded() -> None:
+    """Seat changes committed after an event is loaded survive EventService.update."""
+    event = make_event(code="CONC-SEAT", seats_available=100)
+    Event.objects.filter(pk=event.id).update(seats_available=18)
+    updated = get_event_service().update(event.id, _update_payload(code="CONC-SEAT"))
+    assert updated.seats_available == 18
+    assert Event.objects.get(pk=event.id).seats_available == 18
+
+
+@pytest.mark.django_db
+def test_update_locks_the_row() -> None:
+    """EventService.update loads the target row with SELECT ... FOR UPDATE."""
+    event = make_event(code="LOCK-1")
+    with CaptureQueriesContext(connection) as queries:
+        get_event_service().update(event.id, _update_payload(code="LOCK-1"))
+    selects = [q["sql"] for q in queries if "FOR UPDATE" in q["sql"].upper()]
+    assert len(selects) == 1
+
+
+@pytest.mark.django_db
+def test_update_unknown_id_raises_event_not_found() -> None:
+    """EventService.update raises EventNotFound when the id does not exist."""
+    with pytest.raises(EventNotFound):
+        get_event_service().update(999_999_999, _update_payload())
+
+
+@pytest.mark.django_db
+def test_update_duplicate_code_raises_domain_validation_error() -> None:
+    """Updating to another event's code maps IntegrityError to DomainValidationError."""
+    make_event(code="TAKEN-1")
+    target = make_event(code="ORIG-1")
+    with pytest.raises(DomainValidationError) as exc_info:
+        get_event_service().update(target.id, _update_payload(code="  taken-1 "))
+    assert exc_info.value.fields == {"code": [DUPLICATE_CODE_MESSAGE]}
+
+
+@pytest.mark.django_db
+def test_update_keeping_own_code_succeeds() -> None:
+    """Updating while keeping the event's own code succeeds."""
+    target = make_event(code="KEEP-1")
+    updated = get_event_service().update(target.id, _update_payload(code="  keep-1 "))
+    assert updated.code == "KEEP-1"
+
+
+@pytest.mark.django_db
+def test_update_sets_updated_at() -> None:
+    """EventService.update advances the updated_at timestamp."""
+    event = make_event(code="TIME-1")
+    old_updated_at = event.updated_at - timedelta(minutes=5)
+    Event.objects.filter(pk=event.id).update(updated_at=old_updated_at)
+    updated = get_event_service().update(event.id, _update_payload(code="TIME-1"))
+    assert updated.updated_at > old_updated_at
