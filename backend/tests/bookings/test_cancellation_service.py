@@ -21,7 +21,6 @@ from apps.common.exceptions import (
     NotBookingOwner,
 )
 from tests.factories import make_admin, make_booking, make_event, make_past_event, make_user
-from tests.helpers import table_queries
 
 
 @pytest.mark.django_db
@@ -307,14 +306,14 @@ def test_statements_run_in_order_select_then_flip_then_restore(fixed_clock) -> N
     with CaptureQueriesContext(connection) as ctx:
         service.cancel(user, booking.id)
 
-    booking_sql = table_queries(ctx, "bookings_booking")
-    event_sql = table_queries(ctx, "events_event")
-    assert len(booking_sql) == 2
-    assert booking_sql[0].lstrip().upper().startswith("SELECT")
-    assert "FOR UPDATE" not in booking_sql[0].upper()
-    assert booking_sql[1].lstrip().upper().startswith("UPDATE")
-    assert len(event_sql) == 1
-    assert event_sql[0].lstrip().upper().startswith("UPDATE")
+    statements = [q["sql"] for q in ctx.captured_queries if "SAVEPOINT" not in q["sql"].upper()]
+    assert len(statements) == 3
+    assert statements[0].lstrip().upper().startswith("SELECT")
+    assert "FOR UPDATE" not in statements[0].upper()
+    assert statements[1].lstrip().upper().startswith('UPDATE "BOOKINGS_BOOKING"') or (
+        statements[1].lstrip().upper().startswith("UPDATE") and "bookings_booking" in statements[1]
+    )
+    assert statements[2].lstrip().upper().startswith("UPDATE") and "events_event" in statements[2]
 
 
 @pytest.mark.django_db
