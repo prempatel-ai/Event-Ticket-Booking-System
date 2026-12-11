@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.bookings.serializers import BookingSerializer, BookRequestSerializer
-from apps.bookings.services import get_booking_service
+from apps.bookings.services import get_booking_service, get_cancellation_service
 
 
 class BookView(APIView):
@@ -22,3 +22,12 @@ class BookView(APIView):
             serializer.validated_data["tickets"],
         )
         return Response(BookingSerializer(booking).data, status=status.HTTP_201_CREATED)
+
+
+class CancelView(APIView):
+    """Authenticated endpoint for cancelling a booking owned by the caller."""
+
+    def post(self, request: Request, pk: int) -> Response:
+        """Cancel the target booking if owned and open, ignoring any request body."""
+        booking = get_cancellation_service().cancel(request.user, pk)
+        return Response(BookingSerializer(booking).data, status=status.HTTP_200_OK)
