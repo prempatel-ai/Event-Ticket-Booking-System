@@ -45,9 +45,7 @@ class AwareDateTimeField(serializers.Field):
 
     def to_internal_value(self, data: Any) -> datetime:
         """Parse an ISO 8601 datetime string with timezone offset and convert to UTC."""
-        if not isinstance(data, str):
-            raise serializers.ValidationError("Enter a valid ISO 8601 date and time.")
-        parsed = parse_datetime(data)
+        parsed = parse_datetime(data) if isinstance(data, str) else None
         if parsed is None:
             raise serializers.ValidationError("Enter a valid ISO 8601 date and time.")
         if parsed.tzinfo is None or parsed.utcoffset() is None:

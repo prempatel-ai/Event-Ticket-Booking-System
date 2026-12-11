@@ -5,7 +5,12 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from apps.common.validators import MAX_SEATS, AwareDateTimeField, StrictIntegerField
-from apps.events.constants import CODE_MAX_LENGTH, NAME_MAX_LENGTH, Category
+from apps.events.constants import (
+    CODE_MAX_LENGTH,
+    DUPLICATE_CODE_MESSAGE,
+    NAME_MAX_LENGTH,
+    Category,
+)
 from apps.events.models import Event
 from apps.events.rules import normalize_code
 
@@ -40,5 +45,5 @@ class EventWriteSerializer(serializers.Serializer):
         if self.instance is not None:
             queryset = queryset.exclude(pk=self.instance.pk)
         if queryset.exists():
-            raise serializers.ValidationError("An event with this code already exists.")
+            raise serializers.ValidationError(DUPLICATE_CODE_MESSAGE)
         return normalized

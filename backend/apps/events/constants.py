@@ -4,6 +4,7 @@ from django.db import models
 
 CODE_MAX_LENGTH = 32
 NAME_MAX_LENGTH = 200
+DUPLICATE_CODE_MESSAGE = "An event with this code already exists."
 
 
 class Category(models.TextChoices):
