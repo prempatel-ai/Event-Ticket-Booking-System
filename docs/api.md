@@ -56,17 +56,17 @@ Event object:
 Query: `include_past` (`true`/`false`, default `false`). Upcoming means `starts_at > now`. Order: `starts_at` ascending, then `id`. Invalid `include_past` value: 400.
 
 ### GET /api/events/search -> 200 (array)
-Query (all optional, combinable, ANDed):
+Query (all optional, combinable, ANDed; blank values treated as not provided):
 | Param | Meaning |
 |---|---|
-| `name` | case-insensitive contains |
-| `venue` | case-insensitive contains |
+| `name` | case-insensitive contains (max 200 chars after trim) |
+| `venue` | case-insensitive contains (max 200 chars after trim) |
 | `category` | exact, must be a valid category else 400 |
-| `date_from` | `YYYY-MM-DD`, inclusive, event day in UTC (`starts_at >= date_from 00:00Z`) |
-| `date_to` | `YYYY-MM-DD`, inclusive (`starts_at < date_to + 1 day 00:00Z`) |
-| `min_price`, `max_price` | decimals, inclusive |
-| `include_past` | as above |
-400 when a value is malformed, `date_from > date_to`, `min_price > max_price`, or a price is negative. Same ordering and event shape as the list. Route must be matched before `/api/events/<id>`.
+| `date_from` | strict `YYYY-MM-DD`, inclusive, event day in UTC (`starts_at >= date_from 00:00Z`) |
+| `date_to` | strict `YYYY-MM-DD`, inclusive (`starts_at < date_to + 1 day 00:00Z`) |
+| `min_price`, `max_price` | decimals (>= 0, max 12 digits total, max 2 decimals), inclusive |
+| `include_past` | as above (`true`/`false`; blank treated as omitted) |
+400 when a value is malformed, `date_from > date_to` (`fields.date_to`: `"Must not be before date_from."`), `min_price > max_price` (`fields.max_price`: `"Must not be less than min_price."`), or a price is negative. Same ordering and event shape as the list. Route must be matched before `/api/events/<id>`.
 
 ### POST /api/events  (admin) -> 201
 Body: `{ "code", "name", "venue", "category", "starts_at", "ticket_price", "seats_available" }` (all required). Returns the event object.
