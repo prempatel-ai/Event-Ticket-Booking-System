@@ -1,0 +1,145 @@
+"""Tests for GET /api/events/search."""
+
+from datetime import UTC, datetime, timedelta, timezone
+from decimal import Decimal
+
+import pytest
+from django.urls import resolve
+
+from apps.events.constants import Category
+from apps.events.views import EventSearchView
+from tests.factories import make_event
+
+SEARCH_URL = "/api/events/search"
+
+
+@pytest.fixture
+def search_dataset(fixed_clock):
+    """Create a representative set of events for search filter tests."""
+    return {
+        "rock": make_event(
+            code="ROC-100",
+            name="100% Rock_Night",
+            venue="Madison Square Garden",
+            category=Category.CONCERT,
+            starts_at=datetime(2027, 3, 1, 0, 0, 0, tzinfo=UTC),
+            ticket_price=Decimal("50.00"),
+            seats_available=100,
+        ),
+        "jazz": make_event(
+            code="JAZ-200",
+            name="Jazz Evening",
+            venue="Blue Note Hall",
+            category=Category.CONCERT,
+            starts_at=datetime(2027, 2, 28, 23, 59, 59, tzinfo=UTC),
+            ticket_price=Decimal("25.00"),
+            seats_available=50,
+        ),
+        "conf": make_event(
+            code="CON-300",
+            name="PyCon Global",
+            venue="Rockford Convention Center",
+            category=Category.CONFERENCE,
+            starts_at=datetime(2027, 3, 1, 23, 59, 59, tzinfo=UTC),
+            ticket_price=Decimal("150.00"),
+            seats_available=200,
+        ),
+        "theatre": make_event(
+            code="THE-400",
+            name="Free Community Play",
+            venue="Civic Stage",
+            category=Category.THEATRE,
+            starts_at=datetime(2027, 3, 2, 0, 0, 0, tzinfo=UTC),
+            ticket_price=Decimal("0.00"),
+            seats_available=30,
+        ),
+        "sports": make_event(
+            code="SPO-500",
+            name="City Derby",
+            venue="Olympic Arena",
+            category=Category.SPORTS,
+            starts_at=datetime(2027, 3, 1, 20, 0, 0, tzinfo=timezone(timedelta(hours=-5))),
+            ticket_price=Decimal("75.00"),
+            seats_available=80,
+        ),
+        "past": make_event(
+            code="OLD-001",
+            name="Past Rock Gala",
+            venue="Madison Old Hall",
+            category=Category.CONCERT,
+            starts_at=datetime(2027, 1, 10, 18, 0, 0, tzinfo=UTC),
+            ticket_price=Decimal("40.00"),
+            seats_available=10,
+        ),
+    }
+
+
+@pytest.mark.django_db
+def test_anonymous_gets_401(api_client) -> None:
+    """Unauthenticated GET /api/events/search returns 401 not_authenticated."""
+    response = api_client.get(SEARCH_URL)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "not_authenticated"
+
+
+@pytest.mark.django_db
+def test_regular_user_and_admin_get_200(auth_client, admin_client) -> None:
+    """Both regular users and admins receive 200 from search."""
+    assert auth_client.get(SEARCH_URL).status_code == 200
+    assert admin_client.get(SEARCH_URL).status_code == 200
+
+
+@pytest.mark.django_db
+def test_name_contains_case_insensitive(auth_client, search_dataset) -> None:
+    """Name filter matches case-insensitively on upcoming events."""
+    response = auth_client.get(SEARCH_URL, {"name": "jazz"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["jazz"].id]
+
+
+@pytest.mark.django_db
+def test_name_is_trimmed(auth_client, search_dataset) -> None:
+    """Leading and trailing whitespace on name is trimmed before matching."""
+    response = auth_client.get(SEARCH_URL, {"name": "  pycon  "})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["conf"].id]
+
+
+@pytest.mark.django_db
+def test_venue_contains_case_insensitive(auth_client, search_dataset) -> None:
+    """Venue filter matches case-insensitively on upcoming events."""
+    response = auth_client.get(SEARCH_URL, {"venue": "madison"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["rock"].id]
+
+
+@pytest.mark.django_db
+def test_name_search_treats_percent_and_underscore_literally(auth_client, search_dataset) -> None:
+    """SQL LIKE metacharacters % and _ match literally in name searches."""
+    percent_res = auth_client.get(SEARCH_URL, {"name": "%"})
+    underscore_res = auth_client.get(SEARCH_URL, {"name": "_"})
+    assert percent_res.status_code == 200
+    assert underscore_res.status_code == 200
+    assert [item["id"] for item in percent_res.json()] == [search_dataset["rock"].id]
+    assert [item["id"] for item in underscore_res.json()] == [search_dataset["rock"].id]
+
+
+@pytest.mark.django_db
+def test_name_does_not_match_code_or_venue(auth_client, search_dataset) -> None:
+    """Searching by name does not match event code or venue strings."""
+    assert auth_client.get(SEARCH_URL, {"name": "ROC-100"}).json() == []
+    assert auth_client.get(SEARCH_URL, {"name": "Madison"}).json() == []
+
+
+def test_search_route_resolves_to_search_view() -> None:
+    """GET /api/events/search resolves to EventSearchView."""
+    match = resolve(SEARCH_URL)
+    assert match.func.view_class is EventSearchView
+
+
+@pytest.mark.django_db
+def test_search_trailing_slash_returns_404_envelope(auth_client) -> None:
+    """Trailing slash on search hits the JSON 404 catch-all route."""
+    response = auth_client.get(f"{SEARCH_URL}/")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "not_found"
