@@ -1,11 +1,58 @@
-"""Serializers for validating booking requests."""
+"""Serializers for validating booking requests and formatting booking responses."""
 
 from rest_framework import serializers
 
-from apps.common.validators import INT32_MAX, StrictIntegerField
+from apps.bookings.models import Booking
+from apps.bookings.rules import can_cancel
+from apps.common.clock import get_clock
+from apps.common.validators import INT32_MAX, AwareDateTimeField, StrictIntegerField
+from apps.events.models import Event
 
 
 class BookRequestSerializer(serializers.Serializer):
     """Request serializer for POST /api/events/{id}/book."""
 
     tickets = StrictIntegerField(min_value=1, max_value=INT32_MAX)
+
+
+class EventSummarySerializer(serializers.ModelSerializer):
+    """Compact read-only event summary embedded in booking responses."""
+
+    starts_at = AwareDateTimeField(read_only=True)
+
+    class Meta:
+        """Exact fields exposed in booking.event per docs/api.md section 5."""
+
+        model = Event
+        fields = ["id", "code", "name", "venue", "starts_at"]
+
+
+class BookingSerializer(serializers.ModelSerializer):
+    """Read-only booking serializer matching docs/api.md section 5."""
+
+    event = EventSummarySerializer(read_only=True)
+    unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+    total_price = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    booked_at = AwareDateTimeField(read_only=True)
+    cancelled_at = AwareDateTimeField(read_only=True, allow_null=True)
+    can_cancel = serializers.SerializerMethodField()
+
+    class Meta:
+        """Exact fields and order matching docs/api.md section 5."""
+
+        model = Booking
+        fields = [
+            "id",
+            "event",
+            "tickets",
+            "unit_price",
+            "total_price",
+            "status",
+            "booked_at",
+            "cancelled_at",
+            "can_cancel",
+        ]
+
+    def get_can_cancel(self, obj: Booking) -> bool:
+        """Compute cancellability against the injected clock at serialization time."""
+        return can_cancel(obj.status, obj.event.starts_at, get_clock().now())
