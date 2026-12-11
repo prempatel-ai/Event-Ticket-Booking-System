@@ -7,25 +7,27 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import resolve
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.events.constants import Category
 from apps.events.views import EventListView
-from tests.factories import make_event, make_past_event
+from tests.factories import make_event, make_past_event, make_user
 
 EVENTS_URL = "/api/events"
 
 
 @pytest.mark.django_db
-def test_anonymous_gets_401_not_authenticated(api_client) -> None:
-    """Unauthenticated GET /api/events returns 401 not_authenticated."""
+def test_anonymous_gets_200(api_client, fixed_clock) -> None:
+    """Unauthenticated GET /api/events succeeds with 200 (CR-01 public browsing)."""
+    event = make_event(code="PUB-1")
     response = api_client.get(EVENTS_URL)
-    assert response.status_code == 401
-    assert response.json()["error"]["code"] == "not_authenticated"
+    assert response.status_code == 200
+    assert [item["code"] for item in response.json()] == [event.code]
 
 
 @pytest.mark.django_db
 def test_invalid_token_gets_401_invalid_token(api_client) -> None:
-    """Invalid Bearer token returns 401 invalid_token."""
+    """Invalid Bearer token still returns 401 invalid_token on public GET."""
     api_client.credentials(HTTP_AUTHORIZATION="Bearer bad.jwt.token")
     response = api_client.get(EVENTS_URL)
     assert response.status_code == 401
@@ -33,9 +35,75 @@ def test_invalid_token_gets_401_invalid_token(api_client) -> None:
 
 
 @pytest.mark.django_db
-def test_anonymous_with_invalid_params_gets_401_not_400(api_client) -> None:
-    """Authentication runs before query parameter validation."""
+def test_expired_token_on_public_list_returns_401_invalid_token(api_client) -> None:
+    """Expired Bearer token returns 401 invalid_token on GET /api/events."""
+    token = AccessToken.for_user(make_user())
+    token.set_exp(lifetime=timedelta(seconds=-10))
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    response = api_client.get(EVENTS_URL)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "invalid_token"
+
+
+@pytest.mark.django_db
+def test_anonymous_with_invalid_params_gets_400(api_client) -> None:
+    """Public GET /api/events validates query params and returns 400 on bad input."""
     response = api_client.get(f"{EVENTS_URL}?include_past=maybe")
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "validation_error"
+    assert "include_past" in response.json()["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_anonymous_and_authenticated_responses_are_identical(
+    api_client, auth_client, fixed_clock
+) -> None:
+    """Anonymous and authenticated callers receive identical GET /api/events bodies."""
+    make_event(code="SAME-1")
+    make_past_event(code="PAST-1")
+    anon_res = api_client.get(EVENTS_URL)
+    user_res = auth_client.get(EVENTS_URL)
+    assert anon_res.status_code == 200
+    assert anon_res.json() == user_res.json()
+
+
+@pytest.mark.django_db
+def test_anonymous_list_issues_no_user_query(api_client, fixed_clock) -> None:
+    """Anonymous GET /api/events executes only the events query and no user lookup."""
+    make_event(code="ANON-Q")
+    with CaptureQueriesContext(connection) as queries:
+        response = api_client.get(EVENTS_URL)
+    assert response.status_code == 200
+    assert any("events_event" in q["sql"] for q in queries)
+    assert not any("accounts_user" in q["sql"] for q in queries)
+
+
+@pytest.mark.django_db
+def test_anonymous_can_use_include_past(api_client, fixed_clock) -> None:
+    """Anonymous callers may pass include_past=true on GET /api/events."""
+    past = make_past_event(code="ANON-PAST")
+    response = api_client.get(f"{EVENTS_URL}?include_past=true")
+    assert response.status_code == 200
+    assert [item["code"] for item in response.json()] == [past.code]
+
+
+@pytest.mark.django_db
+def test_anonymous_cannot_create_update_delete_events_or_add_seats(api_client) -> None:
+    """Admin write endpoints still return 401 for anonymous callers."""
+    event = make_event()
+    assert api_client.post(EVENTS_URL, {}, format="json").status_code == 401
+    assert api_client.put(f"{EVENTS_URL}/{event.id}", {}, format="json").status_code == 401
+    assert api_client.delete(f"{EVENTS_URL}/{event.id}").status_code == 401
+    assert (
+        api_client.post(f"{EVENTS_URL}/{event.id}/add-seats", {}, format="json").status_code == 401
+    )
+
+
+@pytest.mark.django_db
+def test_anonymous_cannot_book(api_client) -> None:
+    """Booking still requires authentication (401)."""
+    event = make_event()
+    response = api_client.post(f"{EVENTS_URL}/{event.id}/book", {"tickets": 1}, format="json")
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "not_authenticated"
 

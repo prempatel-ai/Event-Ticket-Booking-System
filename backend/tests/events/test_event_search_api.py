@@ -7,10 +7,11 @@ import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.urls import resolve
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.events.constants import NAME_MAX_LENGTH, Category
 from apps.events.views import EventSearchView
-from tests.factories import make_event
+from tests.factories import make_event, make_user
 
 SEARCH_URL = "/api/events/search"
 
@@ -77,11 +78,62 @@ def search_dataset(fixed_clock):
 
 
 @pytest.mark.django_db
-def test_anonymous_gets_401(api_client) -> None:
-    """Unauthenticated GET /api/events/search returns 401 not_authenticated."""
+def test_anonymous_gets_200(api_client, search_dataset) -> None:
+    """Unauthenticated GET /api/events/search returns 200 (CR-01 public browsing)."""
+    response = api_client.get(SEARCH_URL)
+    assert response.status_code == 200
+    assert len(response.json()) == 5
+
+
+@pytest.mark.django_db
+def test_invalid_token_gets_401_invalid_token(api_client) -> None:
+    """Invalid Bearer token returns 401 invalid_token on public search."""
+    api_client.credentials(HTTP_AUTHORIZATION="Bearer bad.jwt.token")
     response = api_client.get(SEARCH_URL)
     assert response.status_code == 401
-    assert response.json()["error"]["code"] == "not_authenticated"
+    assert response.json()["error"]["code"] == "invalid_token"
+
+
+@pytest.mark.django_db
+def test_expired_token_on_public_search_returns_401_invalid_token(api_client) -> None:
+    """Expired Bearer token returns 401 invalid_token on public search."""
+    token = AccessToken.for_user(make_user())
+    token.set_exp(lifetime=timedelta(seconds=-10))
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    response = api_client.get(SEARCH_URL)
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "invalid_token"
+
+
+@pytest.mark.django_db
+def test_anonymous_and_authenticated_responses_are_identical(
+    api_client, auth_client, search_dataset
+) -> None:
+    """Anonymous and authenticated GET /api/events/search responses match identically."""
+    anon_res = api_client.get(SEARCH_URL, {"category": Category.CONCERT})
+    user_res = auth_client.get(SEARCH_URL, {"category": Category.CONCERT})
+    assert anon_res.status_code == 200
+    assert anon_res.json() == user_res.json()
+
+
+@pytest.mark.django_db
+def test_anonymous_can_use_include_past_and_all_search_filters(api_client, search_dataset) -> None:
+    """Anonymous search supports include_past and every query filter."""
+    response = api_client.get(
+        SEARCH_URL,
+        {
+            "name": "rock",
+            "venue": "Madison Old Hall",
+            "category": Category.CONCERT,
+            "date_from": "2027-01-10",
+            "date_to": "2027-01-10",
+            "min_price": "35.00",
+            "max_price": "45.00",
+            "include_past": "true",
+        },
+    )
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["past"].id]
 
 
 @pytest.mark.django_db
