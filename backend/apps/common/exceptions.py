@@ -1,0 +1,69 @@
+"""Framework-independent domain exceptions mapped to HTTP errors at the API edge."""
+
+
+class DomainError(Exception):
+    """Base domain exception carrying a stable error code and safe user message."""
+
+    code: str = "domain_error"
+    default_message: str = "A domain rule was violated."
+
+    def __init__(self, message: str | None = None) -> None:
+        """Initialize the domain error with an optional custom message."""
+        self.message = message or self.default_message
+        super().__init__(self.message)
+
+
+class InvalidCredentials(DomainError):
+    """Raised when login fails for an unknown email, bad password, or inactive user."""
+
+    code = "invalid_credentials"
+    default_message = "Email or password is incorrect."
+
+
+class NotBookingOwner(DomainError):
+    """Raised when a user tries to cancel a booking owned by another account."""
+
+    code = "permission_denied"
+    default_message = "You can only cancel your own bookings."
+
+
+class EventNotFound(DomainError):
+    """Raised when a requested event does not exist."""
+
+    code = "not_found"
+    default_message = "Event not found."
+
+
+class BookingNotFound(DomainError):
+    """Raised when a requested booking does not exist."""
+
+    code = "not_found"
+    default_message = "Booking not found."
+
+
+class NotEnoughSeats(DomainError):
+    """Raised when requested tickets exceed remaining available seats."""
+
+    code = "not_enough_seats"
+    default_message = "Not enough seats available."
+
+
+class EventAlreadyStarted(DomainError):
+    """Raised when booking or cancelling an event at or after its start time."""
+
+    code = "event_started"
+    default_message = "This event has already started."
+
+
+class BookingAlreadyCancelled(DomainError):
+    """Raised when attempting to cancel an already cancelled booking."""
+
+    code = "already_cancelled"
+    default_message = "This booking is already cancelled."
+
+
+class EventHasBookings(DomainError):
+    """Raised when deleting an event that has existing booking records."""
+
+    code = "event_has_bookings"
+    default_message = "This event has bookings and cannot be deleted."
