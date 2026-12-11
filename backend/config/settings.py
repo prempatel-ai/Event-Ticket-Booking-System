@@ -215,3 +215,42 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# --- Logging ---
+_log_level = (os.environ.get("LOG_LEVEL", "").strip() or "INFO").upper()
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "level": _log_level,
+            "formatter": "standard",
+            "filters": [],
+        },
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": _log_level,
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": _log_level,
+            "propagate": True,
+        },
+        "apps": {
+            "handlers": ["console"],
+            "level": _log_level,
+            "propagate": True,
+        },
+    },
+}
