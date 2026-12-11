@@ -131,6 +131,22 @@ def test_aware_datetime_representation_is_utc_with_z() -> None:
     assert field.to_representation(dt) == "2027-03-01T18:00:00Z"
 
 
+@pytest.mark.parametrize(
+    "extreme_dt",
+    [
+        "0001-01-01T00:00:00+05:00",
+        "9999-12-31T23:59:59-05:00",
+    ],
+)
+def test_aware_datetime_rejects_utc_conversion_overflow(extreme_dt: str) -> None:
+    """Boundary datetimes whose UTC conversion leaves year 1..9999 raise ValidationError."""
+    field = AwareDateTimeField()
+    with pytest.raises(ValidationError) as exc_info:
+        field.run_validation(extreme_dt)
+
+    assert exc_info.value.detail == ["Enter a valid ISO 8601 date and time."]
+
+
 def test_validators_module_constants() -> None:
     """Shared integer limit constants match specification."""
     assert INT32_MAX == 2_147_483_647
