@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 5 (complete)
-- Current task: Phase 5 complete (ready for Phase 6)
-- Last commit: 69fd85a (Phase 5 code and tests complete; followed by docs(memory))
-- Backend tests: 753 passing / coverage: apps/bookings 100%, apps/events 100%, apps/common 99%
+- Current phase: 6 (complete, incl. CR-01)
+- Current task: Phase 6 complete (ready for Phase 7)
+- Last commit: 9054427 (Phase 6 code and tests complete; followed by docs(memory))
+- Backend tests: 876 passing / coverage: apps/bookings 100%, apps/events 100%, apps/common 99%
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -57,7 +57,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 3: T3.1 T3.2
 - [x] Phase 4: T4.1 T4.2 T4.3 T4.4
 - [x] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
-- [ ] Phase 6: T6.1 T6.2 T6.3
+- [x] Phase 6: T6.1 T6.2 T6.3 (incl. CR-01)
 - [ ] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
 - [ ] Phase 8: T8.1 T8.2
 - [ ] Phase 9: T9.1 T9.2 T9.3 T9.4
@@ -87,6 +87,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - `Booking` composite index named `bookings_user_booked_idx` (under Django's 30-character `models.E034` limit); `ordering_newest_first_in_selector` from `docs/TDD-tasks.md` T5.1 is deferred to Phase 6 (T6.3) when `bookings_for_user` selector is added.
 - `BookingService.book` applies `is_valid_pk(event_id)` right after integer validation so huge ids yield 404 (`EventNotFound`) cleanly while preserving `400 -> 404` check order.
 - CR-01 (owner change after Phase 5): `GET /api/events` and `GET /api/events/search` are public (`AllowAny`) so anonymous visitors can browse events; invalid or expired `Authorization` headers on those GET routes still return 401 `invalid_token` via `JWTAuthentication`.
+- `CancellationService.cancel` loads the booking with `select_related("event")` (`is_valid_pk` guard for oversized IDs), validates `NotBookingOwner -> BookingAlreadyCancelled -> EventAlreadyStarted`, conditionally flips `status=confirmed` to `cancelled` before restoring `events_event.seats_available` in a single `transaction.atomic()` block, and leaves `request.data` untouched in `CancelView` so arbitrary/malformed bodies are ignored.
+- `bookings_for_user` selector uses `select_related("event")` and orders by `("-booked_at", "-id")`, verified at constant O(1) query count for 1 and 20 bookings in `GET /api/bookings/me`; `tests/test_endpoint_access_matrix.py` enforces role status expectations and introspects `get_resolver()` so every `/api/*` endpoint must be declared in `ACCESS_MATRIX`.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
