@@ -137,14 +137,18 @@ def _flatten_validation_detail(
     return fields
 
 
+def _resolve_domain_status(exc: DomainError) -> int:
+    """Resolve HTTP status for a DomainError subclass via STATUS_BY_EXCEPTION."""
+    return next(
+        (STATUS_BY_EXCEPTION[cls] for cls in type(exc).__mro__ if cls in STATUS_BY_EXCEPTION),
+        status.HTTP_400_BAD_REQUEST,
+    )
+
+
 def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     """Map domain exceptions and DRF exceptions into the JSON error envelope."""
     if isinstance(exc, DomainError):
-        http_status = next(
-            (STATUS_BY_EXCEPTION[cls] for cls in type(exc).__mro__ if cls in STATUS_BY_EXCEPTION),
-            status.HTTP_400_BAD_REQUEST,
-        )
-        return _build_error_response(http_status, exc.code, exc.message)
+        return _build_error_response(_resolve_domain_status(exc), exc.code, exc.message)
 
     if isinstance(exc, ValidationError):
         fields = _flatten_validation_detail(exc.detail)
