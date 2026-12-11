@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 4 (complete)
-- Current task: Phase 4 complete (ready for Phase 5)
-- Last commit: abf65c5 (Phase 4 code and tests complete; followed by docs(memory))
-- Backend tests: 597 passing / coverage: apps/events 100%, apps/common 99% (permissions, exceptions, validators 100%)
+- Current phase: 5 (complete)
+- Current task: Phase 5 complete (ready for Phase 6)
+- Last commit: 69fd85a (Phase 5 code and tests complete; followed by docs(memory))
+- Backend tests: 753 passing / coverage: apps/bookings 100%, apps/events 100%, apps/common 99%
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -56,7 +56,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 2: T2.1 T2.2 T2.3
 - [x] Phase 3: T3.1 T3.2
 - [x] Phase 4: T4.1 T4.2 T4.3 T4.4
-- [ ] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
+- [x] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
 - [ ] Phase 6: T6.1 T6.2 T6.3
 - [ ] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
 - [ ] Phase 8: T8.1 T8.2
@@ -84,6 +84,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - `QueryParamsSerializer` strips blank/whitespace-only string parameters in `to_internal_value` so `?param=` and empty strings behave uniformly as omitted for both `QueryDict` requests and plain `dict` inputs.
 - `POST /api/events/{id}/add-seats` allows adding seats to already-started events (no restriction in assessment; consistent with past `starts_at` allowed on create/update).
 - `is_valid_pk` in `apps/events/constants.py` guards against primary keys outside signed 64-bit PostgreSQL `bigint` (`INT64_MAX`) in `get_event` and `EventService.delete` so oversized ids return 404 instead of DB overflow errors.
+- `Booking` composite index named `bookings_user_booked_idx` (under Django's 30-character `models.E034` limit); `ordering_newest_first_in_selector` from `docs/TDD-tasks.md` T5.1 is deferred to Phase 6 (T6.3) when `bookings_for_user` selector is added.
+- `BookingService.book` applies `is_valid_pk(event_id)` right after integer validation so huge ids yield 404 (`EventNotFound`) cleanly while preserving `400 -> 404` check order.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
