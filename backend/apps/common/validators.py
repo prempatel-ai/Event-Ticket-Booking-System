@@ -1,6 +1,7 @@
 """Reusable strict DRF fields and boundary constants for numeric and datetime inputs."""
 
-from datetime import UTC, datetime
+import re
+from datetime import UTC, date, datetime
 from typing import Any
 
 from django.utils.dateparse import parse_datetime
@@ -8,6 +9,8 @@ from rest_framework import serializers
 
 INT32_MAX = 2_147_483_647
 MAX_SEATS = 1_000_000
+_STRICT_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_INVALID_DATE_MESSAGE = "Enter a valid date in YYYY-MM-DD format."
 
 
 class StrictIntegerField(serializers.Field):
@@ -57,3 +60,34 @@ class AwareDateTimeField(serializers.Field):
     def to_representation(self, value: datetime) -> str:
         """Serialize a datetime as a UTC ISO 8601 string with a trailing Z."""
         return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+class QueryBooleanField(serializers.Field):
+    """Serializer field accepting only 'true' or 'false' query strings."""
+
+    def to_internal_value(self, data: Any) -> bool:
+        """Parse case-insensitive, trimmed 'true'/'false' query values."""
+        if isinstance(data, str):
+            normalized = data.strip().lower()
+            if normalized == "true":
+                return True
+            if normalized == "false":
+                return False
+        raise serializers.ValidationError("Must be true or false.")
+
+    def to_representation(self, value: bool) -> bool:
+        """Return boolean representation."""
+        return bool(value)
+
+
+class StrictDateField(serializers.DateField):
+    """DateField accepting strictly YYYY-MM-DD calendar date strings."""
+
+    def to_internal_value(self, data: Any) -> date:
+        """Validate strict YYYY-MM-DD format and calendar validity."""
+        if not isinstance(data, str) or not _STRICT_DATE_RE.match(data):
+            raise serializers.ValidationError(_INVALID_DATE_MESSAGE)
+        try:
+            return date.fromisoformat(data)
+        except ValueError as exc:
+            raise serializers.ValidationError(_INVALID_DATE_MESSAGE) from exc

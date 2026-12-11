@@ -10,5 +10,6 @@ handler500 = "apps.common.error_handler.json_server_error"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("apps.accounts.urls")),
+    path("api/", include("apps.events.urls")),
     path("api/<path:rest>", ApiNotFoundView.as_view(), name="api-not-found"),
 ]

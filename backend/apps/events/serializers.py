@@ -1,11 +1,18 @@
-"""Serializers for validating event write payloads and formatting event responses."""
+"""Serializers for validating event payloads, query params, and formatting responses."""
 
+from collections.abc import Mapping
 from decimal import Decimal
+from typing import Any
 
 from rest_framework import serializers
 
 from apps.common.clock import get_clock
-from apps.common.validators import MAX_SEATS, AwareDateTimeField, StrictIntegerField
+from apps.common.validators import (
+    MAX_SEATS,
+    AwareDateTimeField,
+    QueryBooleanField,
+    StrictIntegerField,
+)
 from apps.events.constants import (
     CODE_MAX_LENGTH,
     DUPLICATE_CODE_MESSAGE,
@@ -14,6 +21,25 @@ from apps.events.constants import (
 )
 from apps.events.models import Event
 from apps.events.rules import has_started, is_sold_out, normalize_code
+
+
+class QueryParamsSerializer(serializers.Serializer):
+    """Base serializer for query params treating blank strings as omitted."""
+
+    def to_internal_value(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Drop blank string parameters so empty query keys behave as absent."""
+        cleaned = {
+            key: value
+            for key, value in data.items()
+            if not (isinstance(value, str) and value.strip() == "")
+        }
+        return super().to_internal_value(cleaned)
+
+
+class EventListParamsSerializer(QueryParamsSerializer):
+    """Query parameter serializer for GET /api/events."""
+
+    include_past = QueryBooleanField(required=False, default=False)
 
 
 class EventWriteSerializer(serializers.Serializer):
