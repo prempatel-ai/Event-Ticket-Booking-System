@@ -1,7 +1,7 @@
 """HTTP views for listing, searching, and managing events."""
 
 from rest_framework import status
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,13 +21,13 @@ from apps.events.services import get_event_service
 
 
 class EventListView(APIView):
-    """Endpoint returning upcoming events (GET) and creating events (admin POST)."""
+    """Endpoint returning upcoming events (public GET) and creating events (admin POST)."""
 
     def get_permissions(self) -> list[BasePermission]:
-        """Require staff permissions only on POST /api/events."""
+        """Allow public reads on GET and require staff permissions on POST."""
         if self.request.method == "POST":
             return [IsAuthenticated(), IsStaffUser()]
-        return [IsAuthenticated()]
+        return [AllowAny()]
 
     def get(self, request: Request) -> Response:
         """Validate list query params and return serialized events."""
@@ -48,7 +48,9 @@ class EventListView(APIView):
 
 
 class EventSearchView(APIView):
-    """Authenticated endpoint for searching and filtering events."""
+    """Public endpoint for searching and filtering events."""
+
+    permission_classes = [AllowAny]
 
     def get(self, request: Request) -> Response:
         """Validate search query params and return matching serialized events."""
