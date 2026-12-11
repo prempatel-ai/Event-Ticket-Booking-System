@@ -184,3 +184,28 @@ def test_update_sets_updated_at() -> None:
     Event.objects.filter(pk=event.id).update(updated_at=old_updated_at)
     updated = get_event_service().update(event.id, _update_payload(code="TIME-1"))
     assert updated.updated_at > old_updated_at
+
+
+@pytest.mark.django_db
+def test_delete_removes_event() -> None:
+    """EventService.delete deletes the matching event row."""
+    event = make_event(code="DEL-1")
+    get_event_service().delete(event.id)
+    assert not Event.objects.filter(pk=event.id).exists()
+
+
+@pytest.mark.django_db
+def test_delete_unknown_id_raises_event_not_found() -> None:
+    """EventService.delete raises EventNotFound when id does not exist."""
+    with pytest.raises(EventNotFound):
+        get_event_service().delete(999_999_999)
+
+
+@pytest.mark.django_db
+def test_delete_only_removes_target_event() -> None:
+    """Deleting one event leaves sibling event rows intact."""
+    victim = make_event(code="VICTIM-1")
+    survivor = make_event(code="KEEP-2")
+    get_event_service().delete(victim.id)
+    assert not Event.objects.filter(pk=victim.id).exists()
+    assert Event.objects.filter(pk=survivor.id).exists()
