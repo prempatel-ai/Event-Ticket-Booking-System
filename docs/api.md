@@ -100,7 +100,7 @@ Own bookings only, newest first (`booked_at` desc, `id` desc), includes cancelle
 No body. Returns the updated booking (`status: cancelled`, `cancelled_at` set, `can_cancel: false`). Check order: exists (404) -> owner (403) -> already cancelled (409 `already_cancelled`) -> event started (409 `event_started`). Seats are restored in the same transaction.
 
 ## 6. Strict integer rule (tickets, seats)
-Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2.0`, `"2"`, `true`, `false`, `null`, arrays, objects, and missing field. Implementation must check `type(value) is int` because `bool` is a subclass of `int`. Tickets: 1 to 2,147,483,647 (above that: 400). Message: "Must be a whole number of at least 1." Over the seat count is a 409, not a 400.
+Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2.0`, `"2"`, `true`, `false`, `null`, arrays, objects, and missing field. Implementation must check `type(value) is int` because `bool` is a subclass of `int`. Tickets: 1 to 2,147,483,647 (above that: 400). Validator messages: `"Must be a whole number."`, `"Must be at least N."`, `"Must be at most N."`. Over the seat count is a 409, not a 400.
 
 ## 7. Endpoint permission matrix
 | Endpoint | anon | user | admin |
