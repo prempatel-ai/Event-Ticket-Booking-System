@@ -144,6 +144,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
     ],
+    "EXCEPTION_HANDLER": "apps.common.error_handler.api_exception_handler",
 }
 
 SIMPLE_JWT = {
