@@ -5,13 +5,13 @@ import inspect
 from decimal import Decimal
 
 import pytest
-from apps.bookings.services import BookingService, get_booking_service
-from apps.bookings.services import booking_service as booking_service_module
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.bookings.constants import Status
 from apps.bookings.models import Booking
+from apps.bookings.services import BookingService, get_booking_service
+from apps.bookings.services import booking_service as booking_service_module
 from apps.common.clock import get_clock
 from tests.factories import make_admin, make_booking, make_event, make_user
 from tests.helpers import table_queries
