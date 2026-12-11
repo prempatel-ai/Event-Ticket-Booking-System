@@ -10,6 +10,7 @@ from django.db import IntegrityError, connection
 from django.test.utils import CaptureQueriesContext
 
 from apps.common.exceptions import DomainValidationError, EventNotFound
+from apps.common.validators import INT32_MAX
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, Category
 from apps.events.models import Event
 from apps.events.services import EventService, get_event_service
@@ -209,3 +210,56 @@ def test_delete_only_removes_target_event() -> None:
     get_event_service().delete(victim.id)
     assert not Event.objects.filter(pk=victim.id).exists()
     assert Event.objects.filter(pk=survivor.id).exists()
+
+
+@pytest.mark.django_db
+def test_add_seats_increments_atomically() -> None:
+    """EventService.add_seats increments seats_available and returns refreshed Event."""
+    event = make_event(code="ADD-1", seats_available=20)
+    updated = get_event_service().add_seats(event.id, 30)
+    assert updated.seats_available == 50
+    event.refresh_from_db()
+    assert event.seats_available == 50
+
+
+@pytest.mark.django_db
+def test_add_seats_issues_one_update_before_any_event_select() -> None:
+    """First events-table query is the atomic arithmetic UPDATE on seats_available."""
+    event = make_event(code="SQL-ADD", seats_available=10)
+    with CaptureQueriesContext(connection) as queries:
+        get_event_service().add_seats(event.id, 15)
+    events_sql = [q["sql"] for q in queries if "events_event" in q["sql"]]
+    assert len(events_sql) >= 2
+    assert events_sql[0].lstrip().upper().startswith("UPDATE")
+    assert "seats_available" in events_sql[0]
+    assert "+" in events_sql[0]
+
+
+@pytest.mark.django_db
+def test_add_seats_unknown_event_raises_event_not_found() -> None:
+    """EventService.add_seats raises EventNotFound when the event does not exist."""
+    with pytest.raises(EventNotFound):
+        get_event_service().add_seats(999_999_999, 10)
+
+
+@pytest.mark.django_db
+def test_add_seats_over_int32_cap_raises_domain_validation_error_and_leaves_seats_unchanged() -> (
+    None
+):
+    """Exceeding INT32_MAX raises DomainValidationError on seats without changing DB."""
+    event = make_event(code="CAP-OVER", seats_available=INT32_MAX - 5)
+    with pytest.raises(DomainValidationError) as exc_info:
+        get_event_service().add_seats(event.id, 6)
+    assert exc_info.value.fields == {
+        "seats": ["Adding this many seats would exceed the maximum capacity."]
+    }
+    event.refresh_from_db()
+    assert event.seats_available == INT32_MAX - 5
+
+
+@pytest.mark.django_db
+def test_add_seats_exactly_reaching_int32_max_succeeds() -> None:
+    """Adding seats exactly up to INT32_MAX succeeds."""
+    event = make_event(code="CAP-EXACT", seats_available=INT32_MAX - 10)
+    updated = get_event_service().add_seats(event.id, 10)
+    assert updated.seats_available == INT32_MAX
