@@ -1,6 +1,7 @@
 """Read-only database selectors for querying events."""
 
 from collections.abc import Mapping
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 from django.db.models import QuerySet
@@ -29,4 +30,10 @@ def search_events(params: Mapping[str, Any], clock: Clock) -> QuerySet[Event]:
         queryset = queryset.filter(venue__icontains=params["venue"])
     if "category" in params:
         queryset = queryset.filter(category=params["category"])
+    if "date_from" in params:
+        start = datetime.combine(params["date_from"], time.min, tzinfo=UTC)
+        queryset = queryset.filter(starts_at__gte=start)
+    if "date_to" in params and params["date_to"] < date.max:
+        end = datetime.combine(params["date_to"] + timedelta(days=1), time.min, tzinfo=UTC)
+        queryset = queryset.filter(starts_at__lt=end)
     return queryset

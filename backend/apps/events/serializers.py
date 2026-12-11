@@ -11,6 +11,7 @@ from apps.common.validators import (
     MAX_SEATS,
     AwareDateTimeField,
     QueryBooleanField,
+    StrictDateField,
     StrictIntegerField,
 )
 from apps.events.constants import (
@@ -48,6 +49,8 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
     name = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
     venue = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
     category = serializers.ChoiceField(choices=Category.choices, required=False)
+    date_from = StrictDateField(required=False)
+    date_to = StrictDateField(required=False)
     include_past = QueryBooleanField(required=False, default=False)
 
 
