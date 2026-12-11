@@ -31,3 +31,27 @@ def authenticate_credentials(email: str, password: str) -> User:
     if user is None:
         raise InvalidCredentials()
     return user
+
+
+def ensure_admin(email: str, password: str, name: str = "Admin") -> tuple[User, bool]:
+    """Create or promote a staff superuser idempotently, returning (user, created)."""
+    normalized_email = email.strip().lower()
+    cleaned_name = name.strip()
+    existing = User.objects.filter(email=normalized_email).first()
+
+    if existing is None:
+        admin = User.objects.create_superuser(
+            email=normalized_email,
+            password=password,
+            name=cleaned_name or "Admin",
+        )
+        return admin, True
+
+    existing.is_staff = True
+    existing.is_superuser = True
+    existing.is_active = True
+    existing.set_password(password)
+    if cleaned_name:
+        existing.name = cleaned_name
+    existing.save()
+    return existing, False
