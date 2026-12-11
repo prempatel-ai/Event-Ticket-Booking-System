@@ -1,0 +1,32 @@
+# Python / Virtualenv
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Testing / Coverage / Linting
+.pytest_cache/
+.coverage
+htmlcov/
+reports/
+.ruff_cache/
+
+# Django static output
+staticfiles/
+
+# Node / Frontend
+node_modules/
+dist/
+build/
+.vercel/
+
+# Editors / OS / Logs
+.idea/
+.vscode/
+*.log
+.DS_Store
