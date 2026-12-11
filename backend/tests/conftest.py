@@ -6,7 +6,7 @@ import pytest
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
-from tests.factories import make_admin, make_user
+from tests.factories import make_admin, make_event, make_user
 
 
 @pytest.fixture
@@ -49,6 +49,12 @@ def admin_client(admin_user) -> APIClient:
     token = str(AccessToken.for_user(admin_user))
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     return client
+
+
+@pytest.fixture
+def event(db):
+    """Create and return a future Event instance."""
+    return make_event()
 
 
 @pytest.fixture
