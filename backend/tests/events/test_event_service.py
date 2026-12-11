@@ -9,13 +9,15 @@ import pytest
 from django.db import IntegrityError, connection
 from django.test.utils import CaptureQueriesContext
 
-from apps.common.exceptions import DomainValidationError, EventNotFound
+from apps.bookings.constants import Status
+from apps.bookings.models import Booking
+from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
 from apps.common.validators import INT32_MAX
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, Category
 from apps.events.models import Event
 from apps.events.services import EventService, get_event_service
 from apps.events.services import event_service as event_service_module
-from tests.factories import make_event
+from tests.factories import make_booking, make_event
 
 
 def _valid_event_data(**overrides) -> dict:
@@ -263,3 +265,47 @@ def test_add_seats_exactly_reaching_int32_max_succeeds() -> None:
     event = make_event(code="CAP-EXACT", seats_available=INT32_MAX - 10)
     updated = get_event_service().add_seats(event.id, 10)
     assert updated.seats_available == INT32_MAX
+
+
+@pytest.mark.django_db
+def test_delete_with_confirmed_booking_raises_event_has_bookings() -> None:
+    """Deleting an event with a confirmed booking raises EventHasBookings."""
+    booking = make_booking(status=Status.CONFIRMED)
+    with pytest.raises(EventHasBookings):
+        get_event_service().delete(booking.event_id)
+
+
+@pytest.mark.django_db
+def test_delete_with_only_cancelled_booking_raises_event_has_bookings() -> None:
+    """Deleting an event that only has cancelled bookings also raises EventHasBookings."""
+    booking = make_booking(status=Status.CANCELLED)
+    with pytest.raises(EventHasBookings):
+        get_event_service().delete(booking.event_id)
+
+
+@pytest.mark.django_db
+def test_blocked_delete_leaves_event_and_bookings_intact() -> None:
+    """A blocked event delete leaves both Event and Booking rows unchanged."""
+    booking = make_booking()
+    with pytest.raises(EventHasBookings):
+        get_event_service().delete(booking.event_id)
+    assert Event.objects.filter(pk=booking.event_id).exists()
+    assert Booking.objects.filter(pk=booking.pk).exists()
+
+
+@pytest.mark.django_db
+def test_failed_delete_leaves_outer_transaction_usable() -> None:
+    """ProtectedError handling uses a savepoint so outer DB queries still succeed."""
+    booking = make_booking()
+    with pytest.raises(EventHasBookings):
+        get_event_service().delete(booking.event_id)
+    assert Event.objects.filter(pk=booking.event_id).count() == 1
+
+
+@pytest.mark.django_db
+def test_delete_event_without_bookings_still_works_when_other_events_have_bookings() -> None:
+    """Deleting an unbooked event succeeds even while other events have bookings."""
+    make_booking()
+    unbooked = make_event(code="FREE-DEL")
+    get_event_service().delete(unbooked.id)
+    assert not Event.objects.filter(pk=unbooked.id).exists()

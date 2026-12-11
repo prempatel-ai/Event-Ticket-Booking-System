@@ -2,8 +2,11 @@
 
 import pytest
 
+from apps.bookings.constants import Status
+from apps.bookings.models import Booking
+from apps.common.exceptions import EventHasBookings
 from apps.events.models import Event
-from tests.factories import make_event
+from tests.factories import make_booking, make_event
 
 
 def _detail_url(event_id: int | str) -> str:
@@ -92,3 +95,62 @@ def test_other_events_unaffected(admin_client) -> None:
     survivor = make_event(code="KEEP-ME")
     assert admin_client.delete(_detail_url(victim.id)).status_code == 204
     assert Event.objects.filter(pk=survivor.id).exists()
+
+
+@pytest.mark.django_db
+def test_delete_event_with_confirmed_booking_returns_409_event_has_bookings(admin_client) -> None:
+    """Admin DELETE on event with a confirmed booking returns 409 event_has_bookings."""
+    booking = make_booking(status=Status.CONFIRMED)
+    response = admin_client.delete(_detail_url(booking.event_id))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "event_has_bookings"
+
+
+@pytest.mark.django_db
+def test_delete_event_with_only_cancelled_booking_returns_409(admin_client) -> None:
+    """Admin DELETE on event with only cancelled bookings also returns 409."""
+    booking = make_booking(status=Status.CANCELLED)
+    response = admin_client.delete(_detail_url(booking.event_id))
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "event_has_bookings"
+
+
+@pytest.mark.django_db
+def test_event_still_exists_and_listed_after_blocked_delete(admin_client) -> None:
+    """Blocked DELETE preserves the event in DB and GET /api/events."""
+    booking = make_booking()
+    assert admin_client.delete(_detail_url(booking.event_id)).status_code == 409
+    assert Event.objects.filter(pk=booking.event_id).exists()
+    events = admin_client.get("/api/events").json()
+    assert any(item["id"] == booking.event_id for item in events)
+
+
+@pytest.mark.django_db
+def test_booking_rows_still_exist_after_blocked_delete(admin_client) -> None:
+    """Blocked DELETE leaves referencing Booking rows untouched."""
+    booking = make_booking()
+    assert admin_client.delete(_detail_url(booking.event_id)).status_code == 409
+    assert Booking.objects.filter(pk=booking.pk).exists()
+
+
+@pytest.mark.django_db
+def test_blocked_delete_response_uses_error_envelope_with_default_message(admin_client) -> None:
+    """Blocked DELETE uses the JSON error envelope with EventHasBookings.default_message."""
+    booking = make_booking()
+    response = admin_client.delete(_detail_url(booking.event_id))
+    assert response.status_code == 409
+    assert response.json() == {
+        "error": {
+            "code": "event_has_bookings",
+            "message": EventHasBookings.default_message,
+        }
+    }
+
+
+@pytest.mark.django_db
+def test_regular_user_gets_403_before_conflict(auth_client) -> None:
+    """Non-staff users receive 403 permission_denied even if event has bookings."""
+    booking = make_booking()
+    response = auth_client.delete(_detail_url(booking.event_id))
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "permission_denied"
