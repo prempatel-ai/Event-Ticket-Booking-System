@@ -289,3 +289,17 @@ def test_book_then_cancel_cycle_three_times_keeps_seats_equal_to_initial(
 
     event.refresh_from_db()
     assert event.seats_available == 10
+
+
+@pytest.mark.django_db
+def test_cancelled_booking_appears_cancelled_in_my_bookings(auth_client, user, fixed_clock) -> None:
+    """After cancelling, GET /api/bookings/me lists the booking as cancelled."""
+    event = make_event(seats_available=10)
+    booking = make_booking(user=user, event=event, tickets=2)
+    assert auth_client.post(_cancel_url(booking.id)).status_code == 200
+
+    items = auth_client.get("/api/bookings/me").json()
+    matched = next(item for item in items if item["id"] == booking.id)
+    assert matched["status"] == Status.CANCELLED
+    assert matched["cancelled_at"] == "2027-01-15T12:00:00Z"
+    assert matched["can_cancel"] is False
