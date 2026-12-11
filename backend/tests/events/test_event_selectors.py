@@ -5,7 +5,8 @@ from datetime import timedelta
 import pytest
 from django.db.models import QuerySet
 
-from apps.events.selectors import upcoming_events
+from apps.common.exceptions import EventNotFound
+from apps.events.selectors import get_event, upcoming_events
 from tests.factories import make_event, make_past_event
 
 
@@ -64,3 +65,18 @@ def test_selector_returns_queryset_not_list(fixed_clock) -> None:
     """upcoming_events returns a Django QuerySet so search can compose filters."""
     result = upcoming_events(fixed_clock)
     assert isinstance(result, QuerySet)
+
+
+@pytest.mark.django_db
+def test_get_event_returns_event() -> None:
+    """get_event returns the matching Event when pk exists."""
+    created = make_event(code="GET-1")
+    fetched = get_event(created.id)
+    assert fetched == created
+
+
+@pytest.mark.django_db
+def test_get_event_raises_event_not_found() -> None:
+    """get_event raises EventNotFound when pk does not exist."""
+    with pytest.raises(EventNotFound):
+        get_event(999_999_999)

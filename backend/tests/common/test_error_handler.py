@@ -168,3 +168,21 @@ def test_error_envelope_has_no_fields_key_for_non_validation_errors(api_client) 
     response = api_client.get("/api/test/raise/EventNotFound")
     error = _assert_error_envelope(response, 404, "not_found")
     assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_domain_validation_error_maps_to_400_with_fields_in_envelope(api_client) -> None:
+    """DomainValidationError maps to 400 validation_error including its fields map."""
+    response = api_client.get("/api/test/raise-validation?with_fields=true")
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert error["message"] == "Invalid input."
+    assert error["fields"] == {"code": ["An event with this code already exists."]}
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_domain_validation_error_without_fields_has_empty_fields_object(api_client) -> None:
+    """DomainValidationError without fields still emits an empty fields dict."""
+    response = api_client.get("/api/test/raise-validation")
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert error["message"] == "Invalid input."
+    assert error["fields"] == {}

@@ -10,6 +10,7 @@ from apps.common.exceptions import (
     BookingAlreadyCancelled,
     BookingNotFound,
     DomainError,
+    DomainValidationError,
     EventAlreadyStarted,
     EventHasBookings,
     EventNotFound,
@@ -91,10 +92,20 @@ def json_only_view(request) -> Response:
     return Response({"received": request.data})
 
 
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def raise_domain_validation_view(request) -> Response:
+    """Raise DomainValidationError with or without sample fields."""
+    if request.query_params.get("with_fields") == "true":
+        raise DomainValidationError({"code": ["An event with this code already exists."]})
+    raise DomainValidationError()
+
+
 handler500 = "apps.common.error_handler.json_server_error"
 
 urlpatterns = [
     path("api/test/raise/<str:name>", raise_domain_error_view),
+    path("api/test/raise-validation", raise_domain_validation_view),
     path("api/test/validation", validation_view),
     path("api/test/protected", protected_view),
     path("api/test/boom", boom_view),

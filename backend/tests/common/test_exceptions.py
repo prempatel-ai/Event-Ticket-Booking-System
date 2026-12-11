@@ -10,6 +10,7 @@ from apps.common.exceptions import (
     BookingAlreadyCancelled,
     BookingNotFound,
     DomainError,
+    DomainValidationError,
     EventAlreadyStarted,
     EventHasBookings,
     EventNotFound,
@@ -78,5 +79,38 @@ def test_domain_error_module_has_no_framework_imports() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported_roots.add(node.module.split(".")[0])
 
+    assert "django" not in imported_roots
+    assert "rest_framework" not in imported_roots
+
+
+def test_domain_validation_error_defaults() -> None:
+    """DomainValidationError defaults to code validation_error, message and empty fields."""
+    err = DomainValidationError()
+    assert issubclass(DomainValidationError, DomainError)
+    assert err.code == "validation_error"
+    assert err.message == "Invalid input."
+    assert err.fields == {}
+
+
+def test_domain_validation_error_carries_fields() -> None:
+    """DomainValidationError stores field-level messages and custom message."""
+    err = DomainValidationError(
+        fields={"code": ["An event with this code already exists."]},
+        message="Duplicate event.",
+    )
+    assert err.code == "validation_error"
+    assert err.message == "Duplicate event."
+    assert err.fields == {"code": ["An event with this code already exists."]}
+
+
+def test_domain_validation_error_has_no_framework_imports() -> None:
+    """DomainValidationError lives in exceptions.py with no Django or DRF imports."""
+    tree = ast.parse(inspect.getsource(exceptions))
+    imported_roots: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported_roots.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported_roots.add(node.module.split(".")[0])
     assert "django" not in imported_roots
     assert "rest_framework" not in imported_roots
