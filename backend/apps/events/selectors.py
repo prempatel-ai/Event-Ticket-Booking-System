@@ -27,4 +27,6 @@ def search_events(params: Mapping[str, Any], clock: Clock) -> QuerySet[Event]:
         queryset = queryset.filter(name__icontains=params["name"])
     if "venue" in params:
         queryset = queryset.filter(venue__icontains=params["venue"])
+    if "category" in params:
+        queryset = queryset.filter(category=params["category"])
     return queryset
