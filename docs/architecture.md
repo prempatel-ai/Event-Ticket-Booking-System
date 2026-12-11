@@ -70,7 +70,7 @@ Constraints (DB level, Django 5.1+ `CheckConstraint(condition=...)`):
 | event | FK(Event, PROTECT) | PROTECT blocks event delete while any booking exists |
 | tickets | IntegerField | |
 | unit_price | DecimalField(10,2) | snapshot of event price at booking time |
-| total_price | DecimalField(18,2) | `unit_price * tickets` |
+| total_price | DecimalField(20,2) | `unit_price * tickets` |
 | status | CharField(10) | `confirmed` / `cancelled` (TextChoices) |
 | booked_at | DateTimeField | set from the clock, not `auto_now_add`, so tests control it |
 | cancelled_at | DateTimeField, null | |

@@ -32,7 +32,7 @@ class BookingSerializer(serializers.ModelSerializer):
 
     event = EventSummarySerializer(read_only=True)
     unit_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
-    total_price = serializers.DecimalField(max_digits=18, decimal_places=2, read_only=True)
+    total_price = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
     booked_at = AwareDateTimeField(read_only=True)
     cancelled_at = AwareDateTimeField(read_only=True, allow_null=True)
     can_cancel = serializers.SerializerMethodField()

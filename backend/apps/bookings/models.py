@@ -24,7 +24,7 @@ class Booking(models.Model):
     )
     tickets = models.IntegerField()
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
-    total_price = models.DecimalField(max_digits=18, decimal_places=2)
+    total_price = models.DecimalField(max_digits=20, decimal_places=2)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
@@ -45,7 +45,7 @@ class Booking(models.Model):
                 condition=Q(
                     total_price=ExpressionWrapper(
                         F("unit_price") * F("tickets"),
-                        output_field=DecimalField(max_digits=18, decimal_places=2),
+                        output_field=DecimalField(max_digits=20, decimal_places=2),
                     )
                 ),
                 name="bookings_booking_total_matches",
