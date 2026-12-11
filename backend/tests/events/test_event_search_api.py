@@ -172,3 +172,73 @@ def test_category_wrong_case_returns_400(auth_client) -> None:
     response = auth_client.get(SEARCH_URL, {"category": "Concert"})
     assert response.status_code == 400
     assert "category" in response.json()["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_date_from_is_inclusive(auth_client, search_dataset) -> None:
+    """date_from includes starts_at at 00:00:00Z and excludes earlier instants."""
+    response = auth_client.get(SEARCH_URL, {"date_from": "2027-03-01"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["rock"].id,
+        search_dataset["conf"].id,
+        search_dataset["theatre"].id,
+        search_dataset["sports"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_date_to_is_inclusive_for_whole_day(auth_client, search_dataset) -> None:
+    """date_to includes 23:59:59Z on that UTC day and excludes next-day 00:00:00Z."""
+    response = auth_client.get(SEARCH_URL, {"date_to": "2027-03-01"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["jazz"].id,
+        search_dataset["rock"].id,
+        search_dataset["conf"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_single_day_range_when_from_equals_to(auth_client, search_dataset) -> None:
+    """Setting date_from equal to date_to filters to that single UTC day."""
+    response = auth_client.get(SEARCH_URL, {"date_from": "2027-03-01", "date_to": "2027-03-01"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["rock"].id,
+        search_dataset["conf"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_event_with_non_utc_offset_matched_by_its_utc_date(auth_client, search_dataset) -> None:
+    """An event stored with a negative offset is matched against its UTC date."""
+    response = auth_client.get(SEARCH_URL, {"date_from": "2027-03-02", "date_to": "2027-03-02"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["theatre"].id,
+        search_dataset["sports"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_extreme_dates_do_not_error(auth_client, search_dataset) -> None:
+    """Minimum and maximum calendar dates do not raise overflow errors."""
+    response = auth_client.get(SEARCH_URL, {"date_from": "0001-01-01", "date_to": "9999-12-31"})
+    assert response.status_code == 200
+    assert len(response.json()) == 5
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("param", ["date_from", "date_to"])
+@pytest.mark.parametrize(
+    "bad_value",
+    ["20270301", "2027-02-30", "2027-03-01T10:00:00Z", "01-03-2027"],
+)
+def test_bad_date_format_returns_400(auth_client, param: str, bad_value: str) -> None:
+    """Invalid date formats return 400 validation_error on the date field."""
+    response = auth_client.get(SEARCH_URL, {param: bad_value})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert param in body["error"]["fields"]
