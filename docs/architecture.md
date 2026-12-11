@@ -1,0 +1,162 @@
+# architecture.md
+
+## 1. Backend layers and dependency rule
+```
+HTTP request
+  -> urls
+  -> views (thin: auth, permissions, parse, call service/selector, serialize)
+  -> serializers (shape + field validation only, no business rules)
+  -> services (business rules + transactions; all writes)
+  -> selectors (read queries and filtering; no side effects)
+  -> models (data + DB constraints)
+  -> PostgreSQL
+```
+- Dependencies point downward only. Services and selectors never import from views or serializers.
+- Services raise domain exceptions (plain Python, no DRF imports). One exception handler maps them to HTTP.
+- Views never contain `if` chains about business rules. Services never read `request`.
+
+## 2. Backend modules
+```
+apps/common/
+  clock.py          Clock protocol (now()), SystemClock, get_clock()/set_clock() for tests, FixedClock for tests
+  exceptions.py     DomainError(code, message) base + subclasses (see 5)
+  error_handler.py  DRF exception handler -> error envelope; also JSON handler404/handler500 for /api/*
+  validators.py     StrictIntegerField (type(v) is int), AwareDateTimeField, constants (INT32_MAX, MAX_SEATS)
+  permissions.py    IsStaffUser (is_staff), authenticated by default
+apps/accounts/      models.py (User, UserManager), serializers.py, views.py, urls.py, management/commands/seed_admin.py
+apps/events/        models.py (Event, CATEGORIES), selectors.py (EventQuery), services/event_service.py,
+                    serializers.py, views.py, urls.py, management/commands/seed_demo_events.py
+apps/bookings/      models.py (Booking), services/booking_service.py, services/cancellation_service.py,
+                    selectors.py, serializers.py, views.py, urls.py
+```
+Services are small classes taking dependencies in the constructor (`clock`). Views get them from factory functions (`get_booking_service()`) that call `get_clock()` per request, so tests override time globally through one fixture.
+
+## 3. Data model
+### User (apps/accounts)
+- `AbstractUser` with `username = None`, `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = ["name"]`.
+- Fields: `email` (unique), `name` (max 150), `password`, `is_staff`, `is_active`, `date_joined`.
+- Drop `first_name`/`last_name` usage; use `name`.
+- Manager lowercases and strips email in `create_user` and `create_superuser`.
+- Constraint: `UniqueConstraint(Lower("email"))`.
+- Must exist before the first migration of any app (set `AUTH_USER_MODEL = "accounts.User"`).
+
+### Event (apps/events)
+| Field | Type | Notes |
+|---|---|---|
+| id | BigAutoField | PK |
+| code | CharField(32) | trimmed + uppercased in `save()` and serializer; unique |
+| name | CharField(200) | |
+| venue | CharField(200) | |
+| category | CharField(20) | choices from `CATEGORIES` constant |
+| starts_at | DateTimeField | timezone-aware, UTC |
+| ticket_price | DecimalField(10,2) | |
+| seats_available | IntegerField | |
+| created_at, updated_at | DateTimeField | auto |
+
+Constraints (DB level, Django 5.1+ `CheckConstraint(condition=...)`):
+- `UniqueConstraint(code)`
+- `CHECK (seats_available >= 0)`
+- `CHECK (ticket_price >= 0)`
+- `CHECK (code <> '')`
+- `CHECK (code = upper(trim(code)))` (verify it renders and applies correctly in Postgres)
+- Index on `starts_at`. Default ordering `(starts_at, id)`.
+
+### Booking (apps/bookings)
+| Field | Type | Notes |
+|---|---|---|
+| id | BigAutoField | PK |
+| user | FK(User, PROTECT) | |
+| event | FK(Event, PROTECT) | PROTECT blocks event delete while any booking exists |
+| tickets | IntegerField | |
+| unit_price | DecimalField(10,2) | snapshot of event price at booking time |
+| total_price | DecimalField(18,2) | `unit_price * tickets` |
+| status | CharField(10) | `confirmed` / `cancelled` (TextChoices) |
+| booked_at | DateTimeField | set from the clock, not `auto_now_add`, so tests control it |
+| cancelled_at | DateTimeField, null | |
+
+Constraints:
+- `CHECK (tickets >= 1)`
+- `CHECK (total_price = unit_price * tickets)`
+- `CHECK (status IN ('confirmed','cancelled'))`
+- `CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL))`
+- Index `(user, -booked_at)`; index on `event`.
+
+## 4. Concurrency design (the hard part)
+Principle: every seat change is one atomic SQL statement with its guard in the WHERE clause. The DB serializes them with row locks. No read-then-write on seats in Python.
+
+### Book (`BookingService.book(user, event_id, tickets)`)
+Inside `transaction.atomic()`:
+1. `now = clock.now()`.
+2. Conditional update: `UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n AND starts_at > :now`. Use `Event.objects.filter(...).update(seats_available=F("seats_available") - n)`. It returns the affected row count.
+3. If count is 0, diagnose with one read (`Event.objects.filter(id=...).first()`): missing -> `EventNotFound`; `starts_at <= now` -> `EventAlreadyStarted`; otherwise -> `NotEnoughSeats` (include current seats in message). Nothing was changed, so no rollback is needed, but the exception exits the atomic block anyway.
+4. If count is 1, the event row is now locked by this transaction until commit. Read `ticket_price` from the event now. An admin PUT cannot change it between decrement and read.
+5. Insert the Booking: `unit_price = price`, `total_price = price * n`, `status = confirmed`, `booked_at = now`.
+6. Commit. If step 5 fails, the whole transaction (including the seat decrement) rolls back.
+
+### Cancel (`CancellationService.cancel(user, booking_id)`)
+Inside `transaction.atomic()`:
+1. Read booking with `select_related("event")`. Missing -> `BookingNotFound` (404).
+2. `booking.user_id != user.id` -> `NotBookingOwner` (403). Admins get no exception to this rule.
+3. `booking.status == cancelled` -> `BookingAlreadyCancelled` (409).
+4. `booking.event.starts_at <= now` -> `EventAlreadyStarted` (409).
+5. Conditional flip: `Booking.objects.filter(id=..., status=confirmed).update(status=cancelled, cancelled_at=now)`. If row count is 0, another request won the race -> `BookingAlreadyCancelled`. The row count is what makes double-cancel safe.
+6. Restore seats: `Event.objects.filter(id=...).update(seats_available=F("seats_available") + booking.tickets)`.
+7. Commit. Return the refreshed booking.
+Known tiny gap: an admin could move `starts_at` between step 4 and commit. Accepted; documented.
+
+### Add seats
+`Event.objects.filter(id=...).update(seats_available=F("seats_available") + n)`, count 0 -> `EventNotFound`. Return refreshed event.
+
+### Event update (PUT)
+Updates only `code, name, venue, category, starts_at, ticket_price` with `update_fields`. It must never write `seats_available`. This is why a concurrent booking cannot be overwritten.
+
+### Isolation level
+Keep Postgres default READ COMMITTED. The guarded `UPDATE` re-evaluates its WHERE against the latest committed row after waiting for the row lock, which is why this is safe.
+
+### Invariant (asserted in concurrency tests)
+`seats_available + SUM(tickets of confirmed bookings) = initial_seats + total_added_seats` and `seats_available >= 0` at all times.
+
+## 5. Domain exceptions -> HTTP
+| Exception | code | HTTP |
+|---|---|---|
+| (DRF validation) | `validation_error` | 400 |
+| (not authenticated) | `not_authenticated` | 401 |
+| (bad/expired token) | `invalid_token` | 401 |
+| `InvalidCredentials` | `invalid_credentials` | 401 |
+| (staff required) / `NotBookingOwner` | `permission_denied` | 403 |
+| `EventNotFound`, `BookingNotFound`, unknown URL | `not_found` | 404 |
+| (wrong method) | `method_not_allowed` | 405 |
+| `NotEnoughSeats` | `not_enough_seats` | 409 |
+| `EventAlreadyStarted` | `event_started` | 409 |
+| `BookingAlreadyCancelled` | `already_cancelled` | 409 |
+| `EventHasBookings` | `event_has_bookings` | 409 |
+| unhandled | `server_error` | 500 (no stack trace in body) |
+
+## 6. Auth
+- `DEFAULT_AUTHENTICATION_CLASSES = [JWTAuthentication]`, `DEFAULT_PERMISSION_CLASSES = [IsAuthenticated]`. Only register, login, refresh are `AllowAny`.
+- Admin-only views add `IsStaffUser`.
+- Login view: validate input, `authenticate(email=..., password=...)`, issue tokens with `RefreshToken.for_user`, return `{user, access, refresh}`. Same error for unknown email and wrong password.
+
+## 7. Settings
+Single `config/settings.py` driven by env vars (see project_documentation.md). `USE_TZ = True`, `TIME_ZONE = "UTC"`. CORS from env. `DATABASES` from `DATABASE_URL` with `ssl_require` from `DB_SSL_REQUIRE`. Whitenoise for static (Django admin only). JSON-only renderers (no browsable API in prod).
+
+## 8. Frontend architecture
+```
+src/
+  api/        client.js (fetch wrapper, auth header, ApiError, 401 handling hook), auth.js, events.js, bookings.js
+  context/    AuthContext.jsx (user, tokens, login, register, logout), ToastContext.jsx
+  hooks/      useEvents(filters), useBookings(), useDebounce(value, ms)
+  components/ ui/ (Button, Input, Select, Modal, Badge, Spinner, Skeleton, EmptyState, ErrorBanner, Toast)
+              layout/ (AppShell, NavBar, ProtectedRoute, AdminRoute)
+              events/ (EventCard, EventGrid, EventFilters, BookDialog, EventFormDialog, AddSeatsDialog, ConfirmDeleteDialog)
+              bookings/ (BookingList, BookingCard)
+  pages/      LoginPage, RegisterPage, EventsPage, MyBookingsPage, NotFoundPage
+  lib/        format.js (money, date/time), money.js (integer-cent math), errors.js (map codes to messages), constants.js
+  test/       setup.js, test-utils.jsx, handlers
+```
+Rules: pages compose components and hooks. Components never call `fetch`; only `api/*` does. `ApiError` carries `status`, `code`, `message`, `fields`. Server clock is authoritative: use `has_started`, `is_sold_out`, `can_cancel` from the API, not local time, for button state.
+Routing: `/login`, `/register`, `/` (events, protected), `/bookings` (protected), `*` (not found). Admin controls are conditional on `user.is_staff`, and the server enforces them anyway.
+
+## 9. Deployment
+- Render: `render.yaml` defines a free Python web service (`rootDir: backend`, `buildCommand: ./build.sh`, `startCommand: gunicorn config.wsgi`) and a free Postgres. `build.sh`: `pip install -r requirements.txt`, `python manage.py collectstatic --no-input`, `python manage.py migrate --no-input`, `python manage.py seed_admin` (reads `ADMIN_*` env, idempotent). The free tier has no shell, so seeding runs in the build.
+- Vercel: project root `frontend`, framework Vite, `vercel.json` rewrites all paths to `/index.html`, env `VITE_API_BASE_URL=https://<render-app>.onrender.com/api`. Then add the Vercel URL to `CORS_ALLOWED_ORIGINS` on Render.
