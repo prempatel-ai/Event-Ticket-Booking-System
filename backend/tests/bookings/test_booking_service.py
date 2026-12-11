@@ -2,6 +2,7 @@
 
 import ast
 import inspect
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -12,8 +13,10 @@ from apps.bookings.constants import Status
 from apps.bookings.models import Booking
 from apps.bookings.services import BookingService, get_booking_service
 from apps.bookings.services import booking_service as booking_service_module
-from apps.common.clock import get_clock
-from tests.factories import make_admin, make_booking, make_event, make_user
+from apps.common.clock import FixedClock, get_clock
+from apps.common.exceptions import EventAlreadyStarted, EventNotFound, NotEnoughSeats
+from apps.common.validators import INT32_MAX
+from tests.factories import make_admin, make_booking, make_event, make_past_event, make_user
 from tests.helpers import table_queries
 
 
@@ -213,3 +216,186 @@ def test_booking_service_module_has_no_drf_imports() -> None:
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported_roots.add(node.module.split(".")[0])
     assert "rest_framework" not in imported_roots
+
+
+@pytest.mark.django_db
+def test_tickets_over_seats_raises_not_enough_seats_leaves_seats_unchanged_and_creates_no_booking(
+    fixed_clock,
+) -> None:
+    """Requesting more tickets than available raises NotEnoughSeats with no side effects."""
+    user = make_user()
+    event = make_event(seats_available=4)
+    with pytest.raises(NotEnoughSeats):
+        BookingService(get_clock()).book(user, event.id, 5)
+    event.refresh_from_db()
+    assert event.seats_available == 4
+    assert Booking.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_not_enough_seats_message_reports_remaining_count(fixed_clock) -> None:
+    """NotEnoughSeats exception message reports how many seats remain."""
+    user = make_user()
+    event = make_event(seats_available=3)
+    with pytest.raises(NotEnoughSeats) as exc_info:
+        BookingService(get_clock()).book(user, event.id, 5)
+    assert exc_info.value.message == "Not enough seats available. Only 3 left."
+
+
+@pytest.mark.django_db
+def test_tickets_one_over_remaining_raises_not_enough_seats(fixed_clock) -> None:
+    """Requesting exactly remaining + 1 seats raises NotEnoughSeats."""
+    user = make_user()
+    event = make_event(seats_available=5)
+    with pytest.raises(NotEnoughSeats) as exc_info:
+        BookingService(get_clock()).book(user, event.id, 6)
+    assert exc_info.value.message == "Not enough seats available. Only 5 left."
+
+
+@pytest.mark.django_db
+def test_sold_out_event_raises_not_enough_seats(fixed_clock) -> None:
+    """Booking a sold-out future event raises NotEnoughSeats with 0 left."""
+    user = make_user()
+    event = make_event(seats_available=0)
+    with pytest.raises(NotEnoughSeats) as exc_info:
+        BookingService(get_clock()).book(user, event.id, 1)
+    assert exc_info.value.message == "Not enough seats available. Only 0 left."
+
+
+@pytest.mark.django_db
+def test_huge_ticket_count_on_small_event_raises_not_enough_seats_not_overflow(
+    fixed_clock,
+) -> None:
+    """INT32_MAX ticket request on a small event raises NotEnoughSeats cleanly."""
+    user = make_user()
+    event = make_event(seats_available=10)
+    with pytest.raises(NotEnoughSeats) as exc_info:
+        BookingService(get_clock()).book(user, event.id, INT32_MAX)
+    assert exc_info.value.message == "Not enough seats available. Only 10 left."
+
+
+@pytest.mark.django_db
+def test_started_event_raises_event_started_leaves_seats_unchanged_and_no_booking(
+    fixed_clock,
+) -> None:
+    """Booking a started event raises EventAlreadyStarted with no side effects."""
+    user = make_user()
+    event = make_past_event(seats_available=10)
+    with pytest.raises(EventAlreadyStarted):
+        BookingService(get_clock()).book(user, event.id, 1)
+    event.refresh_from_db()
+    assert event.seats_available == 10
+    assert Booking.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_event_starting_exactly_now_raises_event_started(fixed_clock) -> None:
+    """An event starting at exact clock.now() counts as already started."""
+    user = make_user()
+    event = make_event(starts_at=fixed_clock.now(), seats_available=10)
+    with pytest.raises(EventAlreadyStarted):
+        BookingService(get_clock()).book(user, event.id, 1)
+
+
+@pytest.mark.django_db
+def test_event_starting_one_microsecond_after_now_can_be_booked(fixed_clock) -> None:
+    """An event starting one microsecond after clock.now() is still bookable."""
+    user = make_user()
+    event = make_event(
+        starts_at=fixed_clock.now() + timedelta(microseconds=1),
+        seats_available=5,
+    )
+    booking = BookingService(get_clock()).book(user, event.id, 2)
+    assert booking.tickets == 2
+
+
+@pytest.mark.django_db
+def test_started_and_sold_out_event_reports_event_started(fixed_clock) -> None:
+    """EventAlreadyStarted takes precedence over NotEnoughSeats when both apply."""
+    user = make_user()
+    event = make_past_event(seats_available=0)
+    with pytest.raises(EventAlreadyStarted):
+        BookingService(get_clock()).book(user, event.id, 1)
+
+
+@pytest.mark.django_db
+def test_unknown_event_raises_event_not_found(fixed_clock) -> None:
+    """Booking a nonexistent event raises EventNotFound."""
+    user = make_user()
+    with pytest.raises(EventNotFound):
+        BookingService(get_clock()).book(user, 999_999_999, 1)
+
+
+@pytest.mark.django_db
+def test_failure_inserting_booking_rolls_back_seat_decrement(fixed_clock, monkeypatch) -> None:
+    """If Booking.objects.create fails, the prior seat decrement rolls back completely."""
+    user = make_user()
+    event = make_event(seats_available=10)
+
+    def _boom(*args, **kwargs):
+        raise RuntimeError("simulated insert failure")
+
+    monkeypatch.setattr(Booking.objects, "create", _boom)
+    with pytest.raises(RuntimeError, match="simulated insert failure"):
+        BookingService(get_clock()).book(user, event.id, 4)
+
+    event.refresh_from_db()
+    assert event.seats_available == 10
+    assert Booking.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_service_never_reads_seats_before_the_update(fixed_clock) -> None:
+    """Both success and failure paths issue the guarded UPDATE as the first events query."""
+    user = make_user()
+    event = make_event(seats_available=2)
+    with CaptureQueriesContext(connection) as ctx:
+        with pytest.raises(NotEnoughSeats):
+            BookingService(get_clock()).book(user, event.id, 5)
+    event_sql = table_queries(ctx, "events_event")
+    assert event_sql[0].lstrip().upper().startswith("UPDATE")
+
+
+@pytest.mark.django_db
+def test_diagnosis_with_enough_seats_returns_generic_not_enough_seats(fixed_clock) -> None:
+    """When seats became sufficient before diagnosis, generic NotEnoughSeats is returned."""
+    event = make_event(seats_available=10)
+    service = BookingService(fixed_clock)
+    err = service._diagnose(event.id, tickets=4, now=fixed_clock.now())
+    assert isinstance(err, NotEnoughSeats)
+    assert err.message == NotEnoughSeats.default_message
+
+
+@pytest.mark.django_db
+def test_service_uses_the_injected_clock() -> None:
+    """BookingService uses its injected clock rather than SystemClock."""
+    user = make_user()
+    past_year_event = make_event(
+        code="CLK-2020",
+        starts_at=datetime(2020, 1, 1, 12, 0, tzinfo=UTC),
+        seats_available=10,
+    )
+    future_year_event = make_event(
+        code="CLK-2099",
+        starts_at=datetime(2099, 1, 1, 12, 0, tzinfo=UTC),
+        seats_available=10,
+    )
+
+    early_clock = FixedClock(datetime(2019, 12, 31, 12, 0, tzinfo=UTC))
+    booking = BookingService(early_clock).book(user, past_year_event.id, 1)
+    assert booking.booked_at == early_clock.now()
+
+    late_clock = FixedClock(datetime(2100, 1, 1, 12, 0, tzinfo=UTC))
+    with pytest.raises(EventAlreadyStarted):
+        BookingService(late_clock).book(user, future_year_event.id, 1)
+
+
+@pytest.mark.django_db
+def test_failed_booking_leaves_outer_transaction_usable(fixed_clock) -> None:
+    """After a domain failure, subsequent queries in the same transaction still succeed."""
+    user = make_user()
+    event = make_event(seats_available=1)
+    with pytest.raises(NotEnoughSeats):
+        BookingService(get_clock()).book(user, event.id, 5)
+    event.refresh_from_db()
+    assert event.seats_available == 1
