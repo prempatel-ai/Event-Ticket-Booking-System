@@ -6,6 +6,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 from django.db.models import F, ProtectedError
 
+from apps.bookings.models import Booking
 from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
 from apps.events.models import Event
@@ -68,6 +69,10 @@ class EventService:
                 deleted, _ = Event.objects.filter(pk=event_id).delete()
         except ProtectedError as exc:
             raise EventHasBookings() from exc
+        except IntegrityError as exc:
+            if Booking.objects.filter(event_id=event_id).exists():
+                raise EventHasBookings() from exc
+            raise
         if deleted == 0:
             raise EventNotFound()
 
