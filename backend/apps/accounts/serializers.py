@@ -46,3 +46,14 @@ class RegisterSerializer(serializers.Serializer):
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"password": list(exc.messages)}) from exc
         return attrs
+
+
+class LoginSerializer(serializers.Serializer):
+    """Validate and normalize login credential payloads."""
+
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_email(self, value: str) -> str:
+        """Strip whitespace and lowercase the submitted email."""
+        return value.strip().lower()
