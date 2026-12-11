@@ -104,4 +104,4 @@ def api_post(user: Any, path: str, body: Any = None) -> tuple[int, Any]:
 
 def make_users(n: int) -> list[Any]:
     """Create `n` standard users sequentially before launching worker threads."""
-    return [make_user() for _ in range(n)]
+    return [make_user(password=None) for _ in range(n)]
