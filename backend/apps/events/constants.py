@@ -4,7 +4,13 @@ from django.db import models
 
 CODE_MAX_LENGTH = 32
 NAME_MAX_LENGTH = 200
+INT64_MAX = 9_223_372_036_854_775_807
 DUPLICATE_CODE_MESSAGE = "An event with this code already exists."
+
+
+def is_valid_pk(pk: int) -> bool:
+    """Return True if pk fits in a positive signed 64-bit PostgreSQL bigint."""
+    return 1 <= pk <= INT64_MAX
 
 
 class Category(models.TextChoices):

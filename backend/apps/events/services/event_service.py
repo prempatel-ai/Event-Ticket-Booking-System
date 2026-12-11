@@ -6,7 +6,7 @@ from typing import Any
 from django.db import IntegrityError, transaction
 
 from apps.common.exceptions import DomainValidationError, EventNotFound
-from apps.events.constants import DUPLICATE_CODE_MESSAGE
+from apps.events.constants import DUPLICATE_CODE_MESSAGE, is_valid_pk
 from apps.events.models import Event
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
@@ -57,6 +57,17 @@ class EventService:
                 lambda: event.save(update_fields=[*EDITABLE_FIELDS, "updated_at"])
             )
             return event
+
+    def delete(self, event_id: int) -> None:
+        """Delete an event by id, raising EventNotFound if no row existed.
+
+        Phase 5 adds ProtectedError -> EventHasBookings handling once Booking exists.
+        """
+        if not is_valid_pk(event_id):
+            raise EventNotFound()
+        deleted, _ = Event.objects.filter(pk=event_id).delete()
+        if deleted == 0:
+            raise EventNotFound()
 
 
 def get_event_service() -> EventService:

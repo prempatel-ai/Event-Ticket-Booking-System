@@ -69,3 +69,8 @@ class EventDetailView(APIView):
         serializer.is_valid(raise_exception=True)
         updated = get_event_service().update(pk, serializer.validated_data)
         return Response(EventSerializer(updated).data)
+
+    def delete(self, request: Request, pk: int) -> Response:
+        """Delete an event for staff administrators."""
+        get_event_service().delete(pk)
+        return Response(status=status.HTTP_204_NO_CONTENT)

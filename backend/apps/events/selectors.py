@@ -9,6 +9,7 @@ from django.db.models import Q, QuerySet
 
 from apps.common.clock import Clock
 from apps.common.exceptions import EventNotFound
+from apps.events.constants import is_valid_pk
 from apps.events.models import Event
 
 
@@ -45,7 +46,7 @@ FILTER_RULES: tuple[FilterRule, ...] = (
 
 def get_event(pk: int) -> Event:
     """Return the Event with the given primary key or raise EventNotFound."""
-    if pk < 1 or pk > 9_223_372_036_854_775_807:
+    if not is_valid_pk(pk):
         raise EventNotFound()
     try:
         return Event.objects.get(pk=pk)
