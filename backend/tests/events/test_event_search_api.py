@@ -242,3 +242,69 @@ def test_bad_date_format_returns_400(auth_client, param: str, bad_value: str) ->
     body = response.json()
     assert body["error"]["code"] == "validation_error"
     assert param in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_min_price_inclusive(auth_client, search_dataset) -> None:
+    """min_price includes events whose ticket_price equals min_price."""
+    response = auth_client.get(SEARCH_URL, {"min_price": "50.00"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["rock"].id,
+        search_dataset["conf"].id,
+        search_dataset["sports"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_max_price_inclusive(auth_client, search_dataset) -> None:
+    """max_price includes events whose ticket_price equals max_price."""
+    response = auth_client.get(SEARCH_URL, {"max_price": "50.00"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["jazz"].id,
+        search_dataset["rock"].id,
+        search_dataset["theatre"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_price_range_combined(auth_client, search_dataset) -> None:
+    """Combining min_price and max_price filters inclusively between both."""
+    response = auth_client.get(SEARCH_URL, {"min_price": "25", "max_price": "75"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["jazz"].id,
+        search_dataset["rock"].id,
+        search_dataset["sports"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_zero_price_filters_free_events(auth_client, search_dataset) -> None:
+    """Zero min_price and max_price filters to free events."""
+    response = auth_client.get(SEARCH_URL, {"min_price": "0", "max_price": "0"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["theatre"].id]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("param", ["min_price", "max_price"])
+def test_non_numeric_price_returns_400(auth_client, param: str) -> None:
+    """Non-numeric price returns 400 validation_error on that price field."""
+    response = auth_client.get(SEARCH_URL, {param: "abc"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert param in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("param", ["min_price", "max_price"])
+def test_negative_price_returns_400(auth_client, param: str) -> None:
+    """Negative price returns 400 validation_error on that price field."""
+    response = auth_client.get(SEARCH_URL, {param: "-1.00"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert param in body["error"]["fields"]
