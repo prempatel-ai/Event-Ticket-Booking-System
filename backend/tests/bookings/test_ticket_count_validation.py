@@ -1,8 +1,8 @@
 """Unit tests for BookRequestSerializer ticket count validation."""
 
 import pytest
-from apps.bookings.serializers import BookRequestSerializer
 
+from apps.bookings.serializers import BookRequestSerializer
 from apps.common.validators import INT32_MAX
 
 
