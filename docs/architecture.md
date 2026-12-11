@@ -20,7 +20,8 @@ HTTP request
 apps/common/
   clock.py          Clock protocol (now()), SystemClock, get_clock()/set_clock() for tests, FixedClock for tests
   exceptions.py     DomainError(code, message) base + subclasses (see 5)
-  error_handler.py  DRF exception handler -> error envelope; also JSON handler404/handler500 for /api/*
+  error_handler.py  DRF exception handler -> error envelope; also JSON handler500 for /api/*
+  views.py          ApiNotFoundView catch-all route for unknown /api/* URLs
   validators.py     StrictIntegerField (type(v) is int), AwareDateTimeField, constants (INT32_MAX, MAX_SEATS)
   permissions.py    IsStaffUser (is_staff), authenticated by default
 apps/accounts/      models.py (User, UserManager), serializers.py, views.py, urls.py, management/commands/seed_admin.py

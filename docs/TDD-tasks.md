@@ -19,7 +19,7 @@ Red:
 - `test_system_clock_now_is_timezone_aware_utc`; `test_fixed_clock_returns_set_time`; `test_set_clock_override_is_reset_by_fixture` (fixture `fixed_clock` sets and resets).
 - `test_domain_error_has_code_and_message`.
 - `test_unknown_api_route_returns_404_envelope`; `test_method_not_allowed_returns_405_envelope`; `test_unauthenticated_request_returns_401_not_authenticated_envelope` (use a tiny test-only view); `test_validation_error_envelope_has_fields`; `test_unhandled_exception_returns_500_server_error_without_traceback`; each `DomainError` subclass maps to the HTTP status in architecture.md section 5 (table-driven).
-Green: `common/clock.py`, `common/exceptions.py`, `common/error_handler.py` (+ `handler404`, `handler500` JSON for `/api/`), wire `EXCEPTION_HANDLER`, DRF defaults (JWT auth class, IsAuthenticated, JSON renderer/parser only), `conftest.py` with `api_client`, `fixed_clock`, factories.
+Green: `common/clock.py`, `common/exceptions.py`, `common/error_handler.py` (+ `ApiNotFoundView` catch-all `/api/<path:rest>` route in `common/views.py`, `handler500` JSON for `/api/`), wire `EXCEPTION_HANDLER`, DRF defaults (JWT auth class, IsAuthenticated, JSON renderer/parser only), `conftest.py` with `api_client`, `fixed_clock`, factories.
 Refactor: one mapping dict from exception class to status; no if-chains.
 
 ---
