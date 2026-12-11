@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 6 (complete, incl. CR-01)
-- Current task: Phase 6 complete (ready for Phase 7)
-- Last commit: 9054427 (Phase 6 code and tests complete; followed by docs(memory))
-- Backend tests: 876 passing / coverage: apps/bookings 100%, apps/events 100%, apps/common 99%
+- Current phase: 7 (complete)
+- Current task: Phase 7 complete (ready for Phase 8)
+- Last commit: 000370f (Phase 7 code and tests complete; followed by docs(memory))
+- Backend tests: 1048 passing / coverage: 100.00% (849/849 statements across apps/, 0 pragmas)
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -58,7 +58,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 4: T4.1 T4.2 T4.3 T4.4
 - [x] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
 - [x] Phase 6: T6.1 T6.2 T6.3 (incl. CR-01)
-- [ ] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
+- [x] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
 - [ ] Phase 8: T8.1 T8.2
 - [ ] Phase 9: T9.1 T9.2 T9.3 T9.4
 - [ ] Phase 10: T10.1 T10.2 T10.3 T10.4
@@ -89,6 +89,9 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - CR-01 (owner change after Phase 5): `GET /api/events` and `GET /api/events/search` are public (`AllowAny`) so anonymous visitors can browse events; invalid or expired `Authorization` headers on those GET routes still return 401 `invalid_token` via `JWTAuthentication`.
 - `CancellationService.cancel` loads the booking with `select_related("event")` (`is_valid_pk` guard for oversized IDs), validates `NotBookingOwner -> BookingAlreadyCancelled -> EventAlreadyStarted`, conditionally flips `status=confirmed` to `cancelled` before restoring `events_event.seats_available` in a single `transaction.atomic()` block, and leaves `request.data` untouched in `CancelView` so arbitrary/malformed bodies are ignored.
 - `bookings_for_user` selector uses `select_related("event")` and orders by `("-booked_at", "-id")`, verified at constant O(1) query count for 1 and 20 bookings in `GET /api/bookings/me`; `tests/test_endpoint_access_matrix.py` enforces role status expectations and introspects `get_resolver()` so every `/api/*` endpoint must be declared in `ACCESS_MATRIX`.
+- `make_users(n)` in `tests/concurrency/helpers.py` passes `password=None` to `make_user` so parallel setup creates PostgreSQL `User` rows without redundant PBKDF2 hashing; `scripts/repeat_concurrency.py 20` passed `20/20` consecutive runs (`29 passed` each).
+- Phase 7 bugs caught and fixed: (1) `EventService.delete` maps commit-time deferred FK `IntegrityError` to `EventHasBookings`; (2) `Booking.total_price` widened to `DecimalField(20, 2)` (`bookings/0002_alter_booking_total_price.py`) so max price x `INT32_MAX` fits without overflow; (3) `StrictJSONParser` handles deep nesting `RecursionError` and rejects lone UTF-16 surrogates / NUL chars iteratively as `400 ParseError`; (4) `AwareDateTimeField` catches `OverflowError` on boundary UTC offset conversions.
+- Mutation checks confirmed test failure on simulated regressions for `BookingService.book`, `CancellationService._flip_status`, `EventService.update`, and `EventService.add_seats`, with production code restored cleanly after each.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
