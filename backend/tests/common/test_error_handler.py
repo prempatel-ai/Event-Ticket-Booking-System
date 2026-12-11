@@ -1,0 +1,170 @@
+"""Tests for the unified JSON error envelope, exception handler, 404, and 500 responses."""
+
+import pytest
+
+from apps.common.exceptions import (
+    BookingAlreadyCancelled,
+    BookingNotFound,
+    DomainError,
+    EventAlreadyStarted,
+    EventHasBookings,
+    EventNotFound,
+    InvalidCredentials,
+    NotBookingOwner,
+    NotEnoughSeats,
+)
+
+DOMAIN_ERROR_CASES: list[tuple[type[DomainError], int, str]] = [
+    (InvalidCredentials, 401, "invalid_credentials"),
+    (NotBookingOwner, 403, "permission_denied"),
+    (EventNotFound, 404, "not_found"),
+    (BookingNotFound, 404, "not_found"),
+    (NotEnoughSeats, 409, "not_enough_seats"),
+    (EventAlreadyStarted, 409, "event_started"),
+    (BookingAlreadyCancelled, 409, "already_cancelled"),
+    (EventHasBookings, 409, "event_has_bookings"),
+]
+
+
+def _assert_error_envelope(response, expected_status: int, expected_code: str) -> dict:
+    """Assert standard JSON error envelope fields and return the inner error dict."""
+    assert response.status_code == expected_status
+    assert response["Content-Type"].startswith("application/json")
+    payload = response.json()
+    assert set(payload.keys()) == {"error"}
+    error = payload["error"]
+    assert error["code"] == expected_code
+    assert isinstance(error["message"], str) and error["message"]
+    return error
+
+
+@pytest.mark.parametrize("method", ["get", "post", "delete"])
+@pytest.mark.parametrize("debug_flag", [True, False])
+def test_unknown_api_route_returns_404_envelope(
+    api_client,
+    settings,
+    method: str,
+    debug_flag: bool,
+) -> None:
+    """Unknown /api/* routes return the 404 JSON envelope under DEBUG True and False."""
+    settings.DEBUG = debug_flag
+    response = getattr(api_client, method)("/api/nope")
+    error = _assert_error_envelope(response, 404, "not_found")
+    assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_method_not_allowed_returns_405_envelope(api_client) -> None:
+    """Wrong HTTP method returns 405 method_not_allowed envelope."""
+    response = api_client.post("/api/test/only-get")
+    error = _assert_error_envelope(response, 405, "method_not_allowed")
+    assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_unauthenticated_request_returns_401_not_authenticated_envelope(api_client) -> None:
+    """Missing credentials return 401 with code not_authenticated."""
+    response = api_client.get("/api/test/protected")
+    error = _assert_error_envelope(response, 401, "not_authenticated")
+    assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_invalid_bearer_token_returns_401_invalid_token_envelope(api_client) -> None:
+    """Malformed or invalid bearer tokens return 401 with code invalid_token."""
+    api_client.credentials(HTTP_AUTHORIZATION="Bearer not-a-valid-jwt")
+    response = api_client.get("/api/test/protected")
+    error = _assert_error_envelope(response, 401, "invalid_token")
+    assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_validation_error_envelope_has_fields(api_client) -> None:
+    """Field validation errors return 400 validation_error with error.fields."""
+    response = api_client.post("/api/test/validation", data={}, format="json")
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert "name" in error["fields"]
+    assert isinstance(error["fields"]["name"], list)
+    assert all(isinstance(msg, str) for msg in error["fields"]["name"])
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_non_field_validation_error_uses_non_field_errors_key(api_client) -> None:
+    """Non-field validation errors are placed under fields.non_field_errors."""
+    response = api_client.post(
+        "/api/test/validation",
+        data={"name": "Rock Night", "count": 2, "confirm_count": 3},
+        format="json",
+    )
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert "non_field_errors" in error["fields"]
+    assert "Count values must match." in error["fields"]["non_field_errors"]
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_malformed_json_body_returns_400_envelope(api_client) -> None:
+    """Malformed JSON request body returns 400 validation_error with clear message."""
+    response = api_client.post(
+        "/api/test/json-only",
+        data="{not-json",
+        content_type="application/json",
+    )
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert error["message"] == "Malformed JSON body."
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_wrong_content_type_returns_400_envelope(api_client) -> None:
+    """Non-JSON content type returns 400 validation_error with clear message."""
+    response = api_client.post(
+        "/api/test/json-only",
+        data="name=rock",
+        content_type="text/plain",
+    )
+    error = _assert_error_envelope(response, 400, "validation_error")
+    assert error["message"] == "Unsupported content type. Use application/json."
+
+
+@pytest.mark.urls("tests.support.urls")
+@pytest.mark.parametrize(("exc_cls", "expected_status", "expected_code"), DOMAIN_ERROR_CASES)
+def test_each_domain_error_maps_to_expected_status_and_code(
+    api_client,
+    exc_cls: type[DomainError],
+    expected_status: int,
+    expected_code: str,
+) -> None:
+    """Each DomainError maps to its documented HTTP status and error code."""
+    response = api_client.get(f"/api/test/raise/{exc_cls.__name__}")
+    error = _assert_error_envelope(response, expected_status, expected_code)
+    assert error["message"] == exc_cls.default_message
+    assert "fields" not in error
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_custom_domain_error_message_is_returned(api_client) -> None:
+    """Custom message passed to a DomainError overrides default_message in response."""
+    response = api_client.get("/api/test/raise/NotEnoughSeats?message=Only+2+seats+left.")
+    error = _assert_error_envelope(response, 409, "not_enough_seats")
+    assert error["message"] == "Only 2 seats left."
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_unhandled_exception_returns_500_server_error_without_traceback(
+    api_client_no_raise,
+) -> None:
+    """Unhandled exceptions on /api/* return generic 500 JSON without tracebacks."""
+    response = api_client_no_raise.get("/api/test/boom")
+    error = _assert_error_envelope(response, 500, "server_error")
+    assert error["message"] == "Something went wrong."
+    assert "fields" not in error
+    raw_body = response.content.decode("utf-8")
+    assert "Traceback" not in raw_body
+    assert "internal secret boom" not in raw_body
+
+
+@pytest.mark.urls("tests.support.urls")
+def test_error_envelope_has_no_fields_key_for_non_validation_errors(api_client) -> None:
+    """Non-validation errors omit the fields key from the error payload."""
+    response = api_client.get("/api/test/raise/EventNotFound")
+    error = _assert_error_envelope(response, 404, "not_found")
+    assert "fields" not in error

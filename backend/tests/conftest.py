@@ -3,6 +3,19 @@
 from datetime import UTC, datetime
 
 import pytest
+from rest_framework.test import APIClient
+
+
+@pytest.fixture
+def api_client() -> APIClient:
+    """Return a DRF APIClient instance."""
+    return APIClient()
+
+
+@pytest.fixture
+def api_client_no_raise() -> APIClient:
+    """Return a DRF APIClient that returns 500 responses instead of re-raising."""
+    return APIClient(raise_request_exception=False)
 
 
 @pytest.fixture
