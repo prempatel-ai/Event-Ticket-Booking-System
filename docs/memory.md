@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 3 (complete)
-- Current task: Phase 3 complete (ready for Phase 4)
-- Last commit: e557ea0 (Phase 3 code complete; followed by docs(memory))
-- Backend tests: 343 passing / coverage: apps/events 100%, apps/common 98% (validators 100%)
+- Current phase: 4 (complete)
+- Current task: Phase 4 complete (ready for Phase 5)
+- Last commit: abf65c5 (Phase 4 code and tests complete; followed by docs(memory))
+- Backend tests: 597 passing / coverage: apps/events 100%, apps/common 99% (permissions, exceptions, validators 100%)
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -55,7 +55,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 1: T1.1 T1.2 T1.3 T1.4 T1.5
 - [x] Phase 2: T2.1 T2.2 T2.3
 - [x] Phase 3: T3.1 T3.2
-- [ ] Phase 4: T4.1 T4.2 T4.3 T4.4
+- [x] Phase 4: T4.1 T4.2 T4.3 T4.4
 - [ ] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
 - [ ] Phase 6: T6.1 T6.2 T6.3
 - [ ] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
@@ -82,6 +82,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - `AwareDateTimeField` converts parsed offset-aware datetimes to UTC via `.astimezone(UTC)` and formats outputs with trailing `Z`; date-only strings (`YYYY-MM-DD`) parse as naive via `parse_datetime` and fail with the timezone-offset message.
 - `apps/events/constants.py` defines `DUPLICATE_CODE_MESSAGE` alongside `CODE_MAX_LENGTH`, `NAME_MAX_LENGTH`, and `Category`.
 - `QueryParamsSerializer` strips blank/whitespace-only string parameters in `to_internal_value` so `?param=` and empty strings behave uniformly as omitted for both `QueryDict` requests and plain `dict` inputs.
+- `POST /api/events/{id}/add-seats` allows adding seats to already-started events (no restriction in assessment; consistent with past `starts_at` allowed on create/update).
+- `is_valid_pk` in `apps/events/constants.py` guards against primary keys outside signed 64-bit PostgreSQL `bigint` (`INT64_MAX`) in `get_event` and `EventService.delete` so oversized ids return 404 instead of DB overflow errors.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
