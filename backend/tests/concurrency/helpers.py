@@ -88,18 +88,34 @@ def assert_seat_invariant(event_id: int, initial_seats: int, added_seats: int = 
     )
 
 
-def api_post(user: Any, path: str, body: Any = None) -> tuple[int, Any]:
-    """Send an authenticated POST request with a fresh APIClient and return (status, json)."""
+def api_request(method: str, user: Any, path: str, body: Any = None) -> tuple[int, Any]:
+    """Send an HTTP request with a fresh APIClient + Bearer token and return (status, json)."""
     client = APIClient()
     if user is not None:
         token = str(AccessToken.for_user(user))
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
-    response = client.post(path, body if body is not None else {}, format="json")
+    caller = getattr(client, method.lower())
+    response = caller(path) if body is None else caller(path, body, format="json")
     try:
         payload = response.json()
     except ValueError:
         payload = response.content.decode("utf-8", errors="replace")
     return response.status_code, payload
+
+
+def api_post(user: Any, path: str, body: Any = None) -> tuple[int, Any]:
+    """Send an authenticated POST request with a fresh APIClient and return (status, json)."""
+    return api_request("post", user, path, body if body is not None else {})
+
+
+def api_put(user: Any, path: str, body: Any) -> tuple[int, Any]:
+    """Send an authenticated PUT request with a fresh APIClient and return (status, json)."""
+    return api_request("put", user, path, body)
+
+
+def api_delete(user: Any, path: str) -> tuple[int, Any]:
+    """Send an authenticated DELETE request with a fresh APIClient and return (status, body)."""
+    return api_request("delete", user, path)
 
 
 def make_users(n: int) -> list[Any]:
