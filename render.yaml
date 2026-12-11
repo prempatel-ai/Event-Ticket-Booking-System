@@ -1,0 +1,45 @@
+databases:
+  - name: tickets-db
+    plan: free
+    databaseName: tickets
+    user: tickets
+
+services:
+  - type: web
+    name: tickets-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --access-logfile -
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tickets-db
+          property: connectionString
+      - key: DB_SSL_REQUIRE
+        value: "True"
+      - key: DB_CONN_MAX_AGE
+        value: "60"
+      - key: CORS_ALLOWED_ORIGINS
+        value: http://localhost:5173
+      - key: JWT_ACCESS_MINUTES
+        value: "60"
+      - key: JWT_REFRESH_DAYS
+        value: "7"
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
