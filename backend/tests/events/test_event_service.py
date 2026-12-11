@@ -7,6 +7,7 @@ from decimal import Decimal
 
 import pytest
 from django.db import IntegrityError, connection
+from django.db.models.query import QuerySet
 from django.test.utils import CaptureQueriesContext
 
 from apps.bookings.constants import Status
@@ -309,3 +310,16 @@ def test_delete_event_without_bookings_still_works_when_other_events_have_bookin
     unbooked = make_event(code="FREE-DEL")
     get_event_service().delete(unbooked.id)
     assert not Event.objects.filter(pk=unbooked.id).exists()
+
+
+@pytest.mark.django_db
+def test_delete_reraises_unrelated_integrity_error(monkeypatch) -> None:
+    """EventService.delete re-raises IntegrityError when no booking blocks deletion."""
+    event = make_event(code="REL-INT")
+
+    def boom_delete(self):
+        raise IntegrityError("unrelated constraint")
+
+    monkeypatch.setattr(QuerySet, "delete", boom_delete)
+    with pytest.raises(IntegrityError, match="unrelated constraint"):
+        get_event_service().delete(event.id)

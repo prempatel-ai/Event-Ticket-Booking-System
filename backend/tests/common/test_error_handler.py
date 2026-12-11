@@ -1,7 +1,14 @@
 """Tests for the unified JSON error envelope, exception handler, 404, and 500 responses."""
 
 import pytest
+from django.test import RequestFactory
+from rest_framework.exceptions import Throttled, ValidationError
 
+from apps.common.error_handler import (
+    _flatten_validation_detail,
+    api_exception_handler,
+    json_server_error,
+)
 from apps.common.exceptions import (
     BookingAlreadyCancelled,
     BookingNotFound,
@@ -186,3 +193,32 @@ def test_domain_validation_error_without_fields_has_empty_fields_object(api_clie
     error = _assert_error_envelope(response, 400, "validation_error")
     assert error["message"] == "Invalid input."
     assert error["fields"] == {}
+
+
+def test_flatten_validation_detail_handles_nested_lists_and_scalars() -> None:
+    """_flatten_validation_detail flattens dicts nested inside lists and scalar details."""
+    nested = _flatten_validation_detail({"items": [{"code": ["Taken."]}]})
+    assert nested == {"items.code": ["Taken."]}
+
+    scalar = _flatten_validation_detail("Direct detail.", prefix="custom")
+    assert scalar == {"custom": ["Direct detail."]}
+
+    exc_resp = api_exception_handler(ValidationError({"items": [{"name": ["Bad."]}]}), {})
+    assert exc_resp is not None
+    assert exc_resp.status_code == 400
+    assert exc_resp.data["error"]["fields"] == {"items.name": ["Bad."]}
+
+
+def test_unlisted_drf_exception_maps_to_error_envelope() -> None:
+    """DRF exceptions outside ValidationError/STATIC_ERROR_SPECS map cleanly to code 'error'."""
+    resp = api_exception_handler(Throttled(wait=60), {})
+    assert resp is not None
+    assert resp.status_code == 429
+    assert resp.data["error"]["code"] == "error"
+
+
+def test_json_server_error_uses_django_handler_outside_api(rf: RequestFactory) -> None:
+    """Non-/api/ paths fall through to Django's default 500 server_error handler."""
+    response = json_server_error(rf.get("/admin/boom"))
+    assert response.status_code == 500
+    assert "application/json" not in response.get("Content-Type", "")
