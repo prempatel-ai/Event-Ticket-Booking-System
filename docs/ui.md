@@ -7,7 +7,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 |---|---|---|
 | `/login` | LoginPage | redirect to `/` if logged in |
 | `/register` | RegisterPage | redirect to `/` if logged in |
-| `/` | EventsPage | ProtectedRoute |
+| `/` | EventsPage | public |
 | `/bookings` | MyBookingsPage | ProtectedRoute |
 | `*` | NotFoundPage | none |
 
@@ -21,7 +21,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 | Component | Props | Notes |
 |---|---|---|
 | `AppShell` | children | top bar + `<main>` max-w 1200; skip link "Skip to content" |
-| `NavBar` | none | uses `useAuth()`; links with active style; admin badge; Log out |
+| `NavBar` | none | uses `useAuth()`; shows "Log in" and "Sign up" when anonymous, or links + admin badge + Log out when authenticated |
 | `ProtectedRoute` | children | redirects to `/login` with `from` state |
 | `Button` | `variant` primary/secondary/danger/ghost, `size`, `loading`, `disabled`, `icon`, rest | forwards ref |
 | `Input` | `label`, `error`, `hint`, `type`, rest | label + error wiring (`aria-describedby`) |
@@ -33,7 +33,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 
 ## 4. Event components
 - **`EventCard`** props: `event`, `isAdmin`, `onBook(event)`, `onEdit(event)`, `onDelete(event)`, `onAddSeats(event)`.
-  Shows date block, name, venue, time, category chip, price per ticket, seats text. Book button state: `has_started` -> disabled "Started"; else `is_sold_out` -> disabled "Sold out"; else enabled "Book". Past events (only with include-past) get a muted style. Admin sees an icon-button row: Edit, Add seats, Delete (with accessible labels).
+  Shows date block, name, venue, time, category chip, price per ticket, seats text. Book button state: `has_started` -> disabled "Started"; else `is_sold_out` -> disabled "Sold out"; else enabled "Book" (shown for anonymous users too; clicking navigates to `/login`). Past events (only with include-past) get a muted style. Admin sees an icon-button row: Edit, Add seats, Delete (with accessible labels).
 - **`EventGrid`** props: `events`, `loading`, `error`, `onRetry`, plus the card callbacks. Handles skeleton / empty / error / grid.
 - **`EventFilters`** props: `value`, `onChange`, `onClear`. Fields: name, venue, category (All + 4), date from, date to, min price, max price, "Include past events" checkbox. Debounces text inputs (350 ms). Validates `min <= max` and `from <= to` inline before sending.
 - **`BookDialog`** props: `event`, `open`, `onClose`, `onBooked(booking)`. Quantity stepper (buttons plus numeric input), min 1, max `min(event.seats_available, 10)`; shows unit price and live total (integer cents); confirm button "Book N tickets". Calls `bookings.book(eventId, tickets)` with a JSON integer (never a string).
@@ -50,7 +50,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 - `AuthContext`: `{ user, isAuthenticated, isAdmin, login(email,pw), register(data), logout() }`. Persists `{user, access, refresh}` in `localStorage` (try/catch every access). Exposes the token getter to `api/client.js`.
 - `api/client.js`: `request(path, {method, body, params, auth=true})`; JSON in/out; adds `Authorization`; on non-2xx throws `ApiError(status, code, message, fields)` parsed from the envelope; non-JSON or network failure throws `ApiError` with code `network_error`. Has an `onUnauthorized` hook (used in Phase 13 for refresh).
 - `api/events.js`: `list({includePast})`, `search(filters)`, `create`, `update`, `remove`, `addSeats`. `api/bookings.js`: `book`, `mine`, `cancel`. `api/auth.js`: `register`, `login`, `refresh`.
-- `useEvents(filters)`: picks `list` when no filters are active, otherwise `search`; returns `{events, loading, error, refetch}`; ignores stale responses (request id or AbortController).
+- `useEvents(filters)`: picks `list` when no filters are active, otherwise `search`, calling both with `auth: false` (never sends a token on public reads); returns `{events, loading, error, refetch}`; ignores stale responses (request id or AbortController).
 - `useBookings()`: `{bookings, loading, error, refetch, replace(updated)}`.
 - After book/cancel/admin mutations: patch from the response when it is a full object, else `refetch()`.
 

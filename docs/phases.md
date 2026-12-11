@@ -191,7 +191,7 @@ Total target: roughly 140 to 190 commits. Commit counts are planning estimates, 
 **Commit plan:** T9.1 scaffold in 3 to 4 `chore`/`build` commits, then triplets for T9.2 to T9.4.
 **Gate:**
 - `npm test -- --run`, `npm run lint`, `npm run build` all pass.
-- Register and log in against the local backend in the browser (record in `memory.md`).
+- `/` renders public events anonymously without logging in, and `/bookings` stays protected; register and log in against the local backend in the browser (record in `memory.md`).
 - `tailwind.config.js` contains all tokens from `design.md`; no arbitrary hex values in components.
 **Traps:**
 - Wrap every `localStorage` access in try/catch.
@@ -206,6 +206,7 @@ Total target: roughly 140 to 190 commits. Commit counts are planning estimates, 
 **Deliverables:** components, hooks, `EventsPage.jsx`, tests.
 **Commit plan:** triplets for T10.1 to T10.4. Refactors extract `money.js` and `format.js`.
 **Gate:**
+- Anonymous users browse, search, and filter events with no session; clicking Book as anonymous redirects to `/login`.
 - Book is disabled and labeled for sold-out and started events (tests and manual check with `include_past`).
 - Booking updates the seat count and handles a 409 by showing the message and refetching.
 - Slow-load hint appears after 4 seconds (fake-timer test).

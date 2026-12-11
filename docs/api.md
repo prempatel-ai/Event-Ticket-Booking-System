@@ -1,6 +1,6 @@
 # api.md: API Contract
 
-Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes defined without them). Auth header: `Authorization: Bearer <access>`. All endpoints need a valid access token except register, login and refresh.
+Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes defined without them). Auth header: `Authorization: Bearer <access>`. All endpoints need a valid access token except register, login, refresh, `GET /api/events`, and `GET /api/events/search`. Missing tokens on those public event reads are treated as anonymous; sending an invalid or expired token still returns 401 `invalid_token`.
 
 ## 1. Conventions
 - Times: ISO 8601 with timezone, UTC in responses (`2027-03-01T18:30:00Z`). Input must include an offset or `Z`. A naive datetime gives 400.
@@ -108,7 +108,7 @@ Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2
 | Endpoint | anon | user | admin |
 |---|---|---|---|
 | register, login, refresh | ok | ok | ok |
-| GET events, search | 401 | ok | ok |
+| GET events, search | ok (invalid token -> 401) | ok | ok |
 | POST/PUT/DELETE events, add-seats | 401 | 403 | ok |
 | POST book | 401 | ok | ok |
 | GET bookings/me | 401 | ok | ok |

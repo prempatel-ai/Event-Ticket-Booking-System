@@ -85,7 +85,7 @@ Tests: `cd backend && pytest --cov=apps --cov-report=term-missing` and `cd front
 |---|---|---|
 | Register / login, JWT | `apps/accounts` | `tests/accounts/` |
 | Event CRUD, admin only writes | `apps/events` | `tests/events/test_event_write_api.py` |
-| List upcoming, search | `apps/events/selectors.py` | `tests/events/test_event_list_api.py`, `test_event_search_api.py` |
+| List upcoming, search (public GET, CR-01) | `apps/events/selectors.py`, `apps/events/views.py` | `tests/events/test_event_list_api.py`, `test_event_search_api.py` |
 | Book tickets, seats decrease | `apps/bookings/services/booking_service.py` | `tests/bookings/test_booking_service.py`, `test_book_api.py` |
 | Add seats (admin) | `apps/events/services/event_service.py` | `tests/events/test_add_seats.py` |
 | My bookings, cancel | `apps/bookings` | `tests/bookings/test_cancel_*.py`, `test_my_bookings_api.py` |
@@ -99,7 +99,7 @@ Tests: `cd backend && pytest --cov=apps --cov-report=term-missing` and `cd front
 
 ## 7. Assumptions (must be listed in README)
 1. Admin = `is_staff`, created by `seed_admin`. Registration always creates a normal user.
-2. All event endpoints (including GET) need a valid JWT. Frontend shows a login wall.
+2. Event browsing (`GET /api/events` and `GET /api/events/search`) is public (owner change CR-01, deviating deliberately from the assessment heading "Events (Protected)"). Booking (`POST /api/events/{id}/book`), `My Bookings`, and all admin event writes still require a valid JWT; anonymous users clicking Book are sent to `/login`.
 3. "Upcoming" = `starts_at > now`. An event is "started" when `starts_at <= now`. Same cutoff for booking and cancelling.
 4. `GET /api/events` and search return upcoming events only unless `include_past=true`.
 5. `seats_available` is set on create only. Update (PUT) rejects it. It changes only via add-seats, booking and cancellation. This avoids lost updates.

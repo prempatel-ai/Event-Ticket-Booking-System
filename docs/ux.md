@@ -1,15 +1,15 @@
 # ux.md: User Experience Spec
 
 ## 1. Roles and entry
-- Anonymous: only `/login` and `/register`. Any other route redirects to `/login` and returns the user to the original page after login.
+- Anonymous: can open Events (`/`), search and filter without logging in, and open `/login` or `/register`. Clicking Book while anonymous redirects to `/login` with a `from` return path. Accessing `/bookings` redirects to `/login` and returns to `/bookings` after login. All admin controls require login as an admin.
 - User: Events, My Bookings.
 - Admin (`user.is_staff`): same as user plus management controls on the events page. The server enforces permissions regardless.
 
 ## 2. Core flows
 1. **Register**: name, email, password -> on success, logged in and sent to Events. Field errors appear under inputs.
 2. **Login**: email, password -> Events (or the page they came from). Wrong credentials show one banner: "Email or password is incorrect."
-3. **Browse and search**: Events loads upcoming events. Typing in name/venue filters after 350 ms debounce. Category, date range and price range apply immediately. "Clear filters" resets. "Include past events" toggle shows started events (marked "Started").
-4. **Book**: click Book -> dialog with quantity stepper (min 1, max = seats available, also capped at 10 per click for sanity in the stepper UI only; the API has no cap) and live total. Confirm -> loading -> success toast "Booked 2 tickets for Rock Night" and the card's seat count updates. Keep the dialog open on error.
+3. **Browse and search**: Events loads upcoming events publicly (anonymous or logged in). Typing in name/venue filters after 350 ms debounce. Category, date range and price range apply immediately. "Clear filters" resets. "Include past events" toggle shows started events (marked "Started").
+4. **Book**: click Book -> if anonymous, navigate to `/login` (with return state so logging in brings the user back to Events); if authenticated, open dialog with quantity stepper (min 1, max = seats available, also capped at 10 per click for sanity in the stepper UI only; the API has no cap) and live total. Confirm -> loading -> success toast "Booked 2 tickets for Rock Night" and the card's seat count updates. Keep the dialog open on error.
 5. **My Bookings**: list newest first. Cancelled bookings are dimmed with a Cancelled badge. Cancel button only when `can_cancel`. Click -> confirm dialog "Cancel this booking? 2 tickets will be released." -> success toast and the row updates.
 6. **Admin: add event**: "New event" button in page header opens the event form dialog. On success the list refreshes and the toast confirms.
 7. **Admin: edit/delete/add seats**: per-card menu or buttons. Edit uses the same dialog (seats field hidden; note "Use Add seats to change capacity"). Delete asks for confirmation. Add seats opens a one-field dialog.

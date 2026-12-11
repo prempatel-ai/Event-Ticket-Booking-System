@@ -72,12 +72,12 @@ Refactor: put `is_started(event, clock)` rule in one place (`events/rules.py`) r
 ## Phase 3: Event read APIs
 
 ### T3.1 List events
-Red (`test_event_list_api.py`): `anon_401`; `returns_only_upcoming_by_default`; `event_starting_exactly_now_excluded`; `ordered_by_start_then_id`; `include_past_true_returns_started_events_with_has_started_true`; `include_past_false_explicit_same_as_default`; `include_past_invalid_value_400`; `empty_returns_empty_array`; `response_shape_matches_api_md`.
+Red (`test_event_list_api.py`): `anon_200` (CR-01 public browsing); `returns_only_upcoming_by_default`; `event_starting_exactly_now_excluded`; `ordered_by_start_then_id`; `include_past_true_returns_started_events_with_has_started_true`; `include_past_false_explicit_same_as_default`; `include_past_invalid_value_400`; `empty_returns_empty_array`; `response_shape_matches_api_md`.
 Green: `selectors.upcoming_events(clock, include_past)`, `EventListView`.
 Refactor: selector returns a queryset reusable by search.
 
 ### T3.2 Search events
-Red (`test_event_search_api.py`): one test per filter alone (`name_contains_case_insensitive`, `venue_contains`, `category_exact`, `date_from_inclusive`, `date_to_inclusive_full_day`, `min_price_inclusive`, `max_price_inclusive`); `all_filters_combined`; `invalid_category_400`; `date_from_after_date_to_400`; `min_price_greater_than_max_400`; `non_numeric_price_400`; `bad_date_format_400`; `negative_price_400`; `defaults_to_upcoming_only`; `include_past_works_with_filters`; `unknown_params_ignored`; `search_route_not_captured_by_detail_route`; `anon_401`.
+Red (`test_event_search_api.py`): one test per filter alone (`name_contains_case_insensitive`, `venue_contains`, `category_exact`, `date_from_inclusive`, `date_to_inclusive_full_day`, `min_price_inclusive`, `max_price_inclusive`); `all_filters_combined`; `invalid_category_400`; `date_from_after_date_to_400`; `min_price_greater_than_max_400`; `non_numeric_price_400`; `bad_date_format_400`; `negative_price_400`; `defaults_to_upcoming_only`; `include_past_works_with_filters`; `unknown_params_ignored`; `search_route_not_captured_by_detail_route`; `anon_200` (CR-01 public browsing).
 Green: `EventSearchParams` serializer + `selectors.search_events(params, clock)`, `EventSearchView`, URL order puts `search` before `<int:pk>`.
 Refactor: build filters with a small list of `(param, Q-builder)` rules, not a long if-chain.
 
@@ -180,7 +180,7 @@ Also `test_concurrent_put_and_booking_do_not_lose_seat_updates`.
 Run `pytest --cov=apps --cov-report=term-missing`. Add tests for uncovered branches. Thresholds: overall >= 90% (`--cov-fail-under=90` in `pytest.ini`), `services/` and `common/` 100%. Remove dead code instead of testing it.
 
 ### T7.6 Auth and robustness matrix
-Red: table-driven `test_endpoint_permission_matrix` covering every endpoint x anon/user/admin per api.md section 7; `invalid_json_body_returns_400_envelope`; `non_object_json_body_returns_400`; `wrong_content_type_returns_400_or_415_envelope`; `no_endpoint_returns_500_for_fuzzed_inputs` (strings, huge numbers, unicode, nulls on every body field).
+Red: table-driven `test_endpoint_permission_matrix` covering every endpoint x anon/user/admin per updated CR-01 api.md section 7 (`GET /api/events` and `GET /api/events/search` -> 200 for anon); `invalid_json_body_returns_400_envelope`; `non_object_json_body_returns_400`; `wrong_content_type_returns_400_or_415_envelope`; `no_endpoint_returns_500_for_fuzzed_inputs` (strings, huge numbers, unicode, nulls on every body field).
 Green: fix whatever fails. Refactor as needed.
 
 ---
@@ -208,7 +208,7 @@ Green: `api/client.js` + `api/*.js` modules.
 Refactor: none expected.
 
 ### T9.3 Auth context and guards
-Red: `login_stores_session_and_exposes_user`; `logout_clears_storage_and_state`; `restores_session_from_storage`; `corrupt_storage_is_ignored`; `ProtectedRoute_redirects_anonymous_to_login_with_from`; `ProtectedRoute_renders_children_when_authenticated`; `isAdmin_reflects_is_staff`.
+Red: `login_stores_session_and_exposes_user`; `logout_clears_storage_and_state`; `restores_session_from_storage`; `corrupt_storage_is_ignored`; `/` is public while `/bookings` uses `ProtectedRoute`; `ProtectedRoute_redirects_anonymous_to_login_with_from`; `ProtectedRoute_renders_children_when_authenticated`; `isAdmin_reflects_is_staff`.
 Green: `AuthContext`, `ProtectedRoute`.
 
 ### T9.4 Login and register pages
@@ -220,9 +220,9 @@ Refactor: shared `AuthLayout`.
 ## Phase 10: Events dashboard, search, booking
 
 ### T10.1 EventCard
-Red: `shows_name_venue_price_date_category`; `book_button_enabled_for_open_future_event`; `book_disabled_labeled_Sold_out`; `book_disabled_labeled_Started`; `low_seats_warning_at_10_or_fewer`; `admin_controls_hidden_for_users`; `admin_controls_visible_for_admin_with_accessible_names`.
+Red: `shows_name_venue_price_date_category`; `book_button_enabled_for_open_future_event`; `anonymous_book_click_navigates_to_login`; `book_disabled_labeled_Sold_out`; `book_disabled_labeled_Started`; `low_seats_warning_at_10_or_fewer`; `admin_controls_hidden_for_users`; `admin_controls_visible_for_admin_with_accessible_names`.
 ### T10.2 EventsPage and grid
-Red: `shows_skeletons_then_events`; `shows_empty_state_with_clear_filters`; `shows_error_banner_with_retry`; `slow_load_shows_waking_server_hint` (fake timers).
+Red: `events_load_with_no_session`; `shows_skeletons_then_events`; `shows_empty_state_with_clear_filters`; `shows_error_banner_with_retry`; `slow_load_shows_waking_server_hint` (fake timers).
 ### T10.3 EventFilters
 Red: `typing_in_name_debounces_350ms`; `category_change_triggers_search_immediately`; `date_and_price_ranges_sent_as_params`; `invalid_ranges_show_inline_error_and_do_not_fetch`; `clear_resets_all`; `include_past_toggle_sends_flag`; `filters_sync_to_url`.
 ### T10.4 BookDialog

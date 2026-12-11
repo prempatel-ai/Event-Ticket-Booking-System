@@ -17,7 +17,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 | 2 | Production Postgres = Render free Postgres (grading is within about 15 days, expiry accepted) |
 | 3 | No Redis. No rate limiting. No pagination |
 | 4 | Admin = `is_staff`, created by `seed_admin`. Register always makes a normal user |
-| 5 | All event endpoints require JWT. Frontend login wall |
+| 5 | Event browsing (GET list, GET search) is public. Booking, bookings and all admin writes require JWT. Owner change CR-01 after Phase 5; deviates from the assessment heading 'Events (Protected)'; list in README assumptions |
 | 6 | `GET /api/events` and search: upcoming only by default, `include_past=true` includes started events |
 | 7 | Search params: `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (combinable) |
 | 8 | Event code: trimmed, uppercased, unique on stored value; DB CHECK `code <> ''` |
@@ -86,6 +86,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - `is_valid_pk` in `apps/events/constants.py` guards against primary keys outside signed 64-bit PostgreSQL `bigint` (`INT64_MAX`) in `get_event` and `EventService.delete` so oversized ids return 404 instead of DB overflow errors.
 - `Booking` composite index named `bookings_user_booked_idx` (under Django's 30-character `models.E034` limit); `ordering_newest_first_in_selector` from `docs/TDD-tasks.md` T5.1 is deferred to Phase 6 (T6.3) when `bookings_for_user` selector is added.
 - `BookingService.book` applies `is_valid_pk(event_id)` right after integer validation so huge ids yield 404 (`EventNotFound`) cleanly while preserving `400 -> 404` check order.
+- CR-01 (owner change after Phase 5): `GET /api/events` and `GET /api/events/search` are public (`AllowAny`) so anonymous visitors can browse events; invalid or expired `Authorization` headers on those GET routes still return 401 `invalid_token` via `JWTAuthentication`.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
