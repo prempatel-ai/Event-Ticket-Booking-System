@@ -4,9 +4,11 @@ from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import resolve
 
-from apps.events.constants import Category
+from apps.events.constants import NAME_MAX_LENGTH, Category
 from apps.events.views import EventSearchView
 from tests.factories import make_event
 
@@ -308,3 +310,215 @@ def test_negative_price_returns_400(auth_client, param: str) -> None:
     body = response.json()
     assert body["error"]["code"] == "validation_error"
     assert param in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_all_filters_combined(auth_client, search_dataset) -> None:
+    """All filters AND together when supplied simultaneously."""
+    response = auth_client.get(
+        SEARCH_URL,
+        {
+            "name": "rock",
+            "venue": "madison",
+            "category": Category.CONCERT,
+            "date_from": "2027-03-01",
+            "date_to": "2027-03-01",
+            "min_price": "40.00",
+            "max_price": "60.00",
+            "include_past": "false",
+        },
+    )
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["rock"].id]
+
+
+@pytest.mark.django_db
+def test_defaults_to_upcoming_only(auth_client, search_dataset) -> None:
+    """Matching past events are excluded unless include_past=true."""
+    response = auth_client.get(SEARCH_URL, {"venue": "Madison Old Hall"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.django_db
+def test_include_past_works_with_filters(auth_client, search_dataset) -> None:
+    """include_past=true includes past events alongside other filters."""
+    response = auth_client.get(
+        SEARCH_URL,
+        {"name": "rock", "include_past": "true"},
+    )
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["past"].id,
+        search_dataset["rock"].id,
+    ]
+    assert response.json()[0]["has_started"] is True
+    assert response.json()[1]["has_started"] is False
+
+
+@pytest.mark.django_db
+def test_no_params_behaves_like_list_endpoint(auth_client, search_dataset) -> None:
+    """GET /api/events/search with no query params matches GET /api/events."""
+    search_res = auth_client.get(SEARCH_URL)
+    list_res = auth_client.get("/api/events")
+    assert search_res.status_code == 200
+    assert search_res.json() == list_res.json()
+
+
+@pytest.mark.django_db
+def test_no_match_returns_empty_array(auth_client, search_dataset) -> None:
+    """A search matching no events returns 200 and an empty JSON array."""
+    response = auth_client.get(SEARCH_URL, {"name": "NonexistentFestival"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.django_db
+def test_results_ordered_by_start_then_id(auth_client, fixed_clock) -> None:
+    """Search results preserve starts_at then id tie-breaker ordering."""
+    same_start = fixed_clock.now() + timedelta(days=5)
+    second = make_event(code="TIE-002", venue="Tie Hall", starts_at=same_start)
+    first = make_event(code="TIE-001", venue="Tie Hall", starts_at=same_start)
+    later = make_event(code="TIE-003", venue="Tie Hall", starts_at=same_start + timedelta(hours=1))
+    response = auth_client.get(SEARCH_URL, {"venue": "Tie Hall"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [second.id, first.id, later.id]
+
+
+@pytest.mark.django_db
+def test_date_from_after_date_to_returns_400_with_message(auth_client) -> None:
+    """date_from after date_to fails on date_to with documented error message."""
+    response = auth_client.get(SEARCH_URL, {"date_from": "2027-03-10", "date_to": "2027-03-01"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert body["error"]["fields"]["date_to"] == ["Must not be before date_from."]
+
+
+@pytest.mark.django_db
+def test_min_price_greater_than_max_price_returns_400_with_message(auth_client) -> None:
+    """min_price above max_price fails on max_price with documented error message."""
+    response = auth_client.get(SEARCH_URL, {"min_price": "100.00", "max_price": "20.00"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert body["error"]["fields"]["max_price"] == ["Must not be less than min_price."]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("param", ["name", "venue"])
+def test_name_over_200_chars_returns_400(auth_client, param: str) -> None:
+    """name and venue longer than 200 characters fail with 400."""
+    response = auth_client.get(SEARCH_URL, {param: "a" * (NAME_MAX_LENGTH + 1)})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert param in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_include_past_invalid_returns_400(auth_client) -> None:
+    """Invalid include_past value on search returns 400 fields.include_past."""
+    response = auth_client.get(SEARCH_URL, {"include_past": "yes"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert "include_past" in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_multiple_invalid_params_report_all_fields(auth_client) -> None:
+    """Multiple invalid search parameters report every offending field key."""
+    response = auth_client.get(
+        SEARCH_URL,
+        {
+            "category": "invalid",
+            "date_from": "bad-date",
+            "min_price": "-5",
+            "include_past": "1",
+        },
+    )
+    assert response.status_code == 400
+    fields = response.json()["error"]["fields"]
+    assert {"category", "date_from", "min_price", "include_past"} <= set(fields.keys())
+
+
+@pytest.mark.django_db
+def test_unknown_params_ignored(auth_client, search_dataset) -> None:
+    """Unknown query params are ignored instead of failing."""
+    response = auth_client.get(SEARCH_URL, {"category": Category.SPORTS, "foo": "bar"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["sports"].id]
+
+
+@pytest.mark.django_db
+def test_blank_params_ignored(auth_client, search_dataset) -> None:
+    """Empty query params are treated as absent rather than causing validation errors."""
+    response = auth_client.get(
+        SEARCH_URL,
+        {
+            "name": "",
+            "venue": "",
+            "category": "",
+            "date_from": "",
+            "date_to": "",
+            "min_price": "",
+            "max_price": "",
+            "include_past": "",
+        },
+    )
+    assert response.status_code == 200
+    assert len(response.json()) == 5
+
+
+@pytest.mark.django_db
+def test_repeated_param_uses_last_value(auth_client, search_dataset) -> None:
+    """Repeated query parameter keys use the last supplied value."""
+    response = auth_client.get(
+        f"{SEARCH_URL}?category={Category.SPORTS}&category={Category.THEATRE}"
+    )
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [search_dataset["theatre"].id]
+
+
+@pytest.mark.django_db
+def test_sql_special_characters_in_name_are_safe(auth_client, search_dataset) -> None:
+    """SQL injection payloads in text search safely return 200 with no error."""
+    response = auth_client.get(SEARCH_URL, {"name": "'; DROP TABLE events_event; --"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+@pytest.mark.django_db
+def test_response_shape_matches_event_object(auth_client, search_dataset) -> None:
+    """Search items preserve the exact EventSerializer field order and formats."""
+    response = auth_client.get(SEARCH_URL, {"category": Category.THEATRE})
+    assert response.status_code == 200
+    item = response.json()[0]
+    assert list(item.keys()) == [
+        "id",
+        "code",
+        "name",
+        "venue",
+        "category",
+        "starts_at",
+        "ticket_price",
+        "seats_available",
+        "has_started",
+        "is_sold_out",
+    ]
+    assert item["ticket_price"] == "0.00"
+    assert item["starts_at"].endswith("Z")
+
+
+@pytest.mark.django_db
+def test_search_runs_single_events_query(auth_client, search_dataset) -> None:
+    """Search endpoint executes exactly one SQL query against the events table."""
+    with CaptureQueriesContext(connection) as queries:
+        response = auth_client.get(
+            SEARCH_URL,
+            {"category": Category.CONCERT, "min_price": "10", "max_price": "100"},
+        )
+    assert response.status_code == 200
+    events_queries = [q for q in queries if "events_event" in q["sql"]]
+    assert len(events_queries) == 1
