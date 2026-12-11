@@ -247,41 +247,41 @@ def step_admin_login(
     return True, f"Admin login succeeded for {admin_email}"
 
 
-def step_admin_event_crud(base_url: str, state: dict[str, Any]) -> StepResult:
-    """12. Create, reject duplicate code, update, add seats, and delete a temporary event."""
-    token = state.get("admin_token")
-    if not token:
-        return False, "Missing admin token"
-    code = f"SMOKE-{uuid.uuid4().hex[:6].upper()}"
-    create_body = {
+def _create_temp_event_and_check_duplicate(
+    base_url: str, token: str, code: str, starts_at: str
+) -> tuple[int | None, str | None]:
+    """Create temporary smoke event and verify duplicate code rejection."""
+    body = {
         "code": code,
         "name": "Smoke Verification Event",
         "venue": "Smoke Hall",
         "category": "conference",
-        "starts_at": _future_iso(),
+        "starts_at": starts_at,
         "ticket_price": "42.00",
         "seats_available": 25,
     }
-    status, created = _request_json(base_url, "POST", "/api/events", body=create_body, token=token)
+    status, created = _request_json(base_url, "POST", "/api/events", body=body, token=token)
     if status != 201 or not isinstance(created, dict):
-        return False, f"Admin create expected 201, got {status}"
-    event_id = created["id"]
-
-    dup_status, dup_payload = _request_json(
-        base_url, "POST", "/api/events", body=create_body, token=token
-    )
+        return None, f"Admin create expected 201, got {status}"
+    dup_status, dup_payload = _request_json(base_url, "POST", "/api/events", body=body, token=token)
     dup_fields = (
         dup_payload.get("error", {}).get("fields", {}) if isinstance(dup_payload, dict) else {}
     )
     if dup_status != 400 or "code" not in dup_fields:
-        return False, f"Duplicate code expected 400 fields.code, got {dup_status}"
+        return None, f"Duplicate code expected 400 fields.code, got {dup_status}"
+    return created["id"], None
 
+
+def _update_add_seats_and_delete(
+    base_url: str, token: str, event_id: int, code: str, starts_at: str
+) -> StepResult:
+    """Run PUT, add-seats, and DELETE checks against the temporary smoke event."""
     put_body = {
         "code": code,
         "name": "Smoke Verification Event Updated",
         "venue": "Smoke Hall",
         "category": "conference",
-        "starts_at": create_body["starts_at"],
+        "starts_at": starts_at,
         "ticket_price": "42.00",
     }
     put_status, updated = _request_json(
@@ -289,21 +289,28 @@ def step_admin_event_crud(base_url: str, state: dict[str, Any]) -> StepResult:
     )
     if put_status != 200 or updated.get("seats_available") != 25:
         return False, f"PUT expected 200 with unchanged seats, got {put_status}"
-
     add_status, added = _request_json(
-        base_url,
-        "POST",
-        f"/api/events/{event_id}/add-seats",
-        body={"seats": 5},
-        token=token,
+        base_url, "POST", f"/api/events/{event_id}/add-seats", body={"seats": 5}, token=token
     )
     if add_status != 200 or added.get("seats_available") != 30:
         return False, f"add-seats expected 200 with 30 seats, got {add_status}"
-
     del_status, _ = _request_json(base_url, "DELETE", f"/api/events/{event_id}", token=token)
     if del_status != 204:
         return False, f"DELETE expected 204, got {del_status}"
     return True, f"Admin CRUD + add-seats + delete succeeded for {code}"
+
+
+def step_admin_event_crud(base_url: str, state: dict[str, Any]) -> StepResult:
+    """12. Create, reject duplicate code, update, add seats, and delete a temporary event."""
+    token = state.get("admin_token")
+    if not token:
+        return False, "Missing admin token"
+    code = f"SMOKE-{uuid.uuid4().hex[:6].upper()}"
+    starts_at = _future_iso()
+    event_id, err = _create_temp_event_and_check_duplicate(base_url, token, code, starts_at)
+    if err or event_id is None:
+        return False, err or "Failed to create temporary event"
+    return _update_add_seats_and_delete(base_url, token, event_id, code, starts_at)
 
 
 def run_smoke(
@@ -311,49 +318,38 @@ def run_smoke(
 ) -> list[tuple[str, bool, str]]:
     """Run all 12 API smoke checks in order and return step outcomes."""
     state: dict[str, Any] = {}
-    steps: list[tuple[str, StepResult]] = []
+    results: list[tuple[str, bool, str]] = []
+    remaining_steps = [
+        ("2. Search concerts", lambda: step_search_concerts(base_url, state)),
+        ("3. Anonymous book rejected", lambda: step_anonymous_book_blocked(base_url, state)),
+        ("4. Register user", lambda: step_register_user(base_url, state)),
+        ("5. Login user", lambda: step_login_user(base_url, state)),
+        ("6. Book ticket", lambda: step_book_ticket(base_url, state)),
+        ("7. My bookings", lambda: step_verify_my_bookings(base_url, state)),
+        ("8. Cancel booking", lambda: step_cancel_booking(base_url, state)),
+        ("9. Duplicate cancel rejected", lambda: step_double_cancel_blocked(base_url, state)),
+        ("10. Regular user create blocked", lambda: step_user_cannot_create_event(base_url, state)),
+        ("11. Admin login", lambda: step_admin_login(base_url, state, admin_email, admin_password)),
+        ("12. Admin event CRUD", lambda: step_admin_event_crud(base_url, state)),
+    ]
 
     def _run(label: str, fn: Any) -> bool:
         try:
             ok, detail = fn()
-        except Exception as exc:  # pragma: no cover - defensive CLI step guard
+        except Exception as exc:
             ok, detail = False, f"Unexpected error: {type(exc).__name__}"
-        steps.append((label, ok, detail))
-        status_word = "PASS" if ok else "FAIL"
-        print(f"{status_word} [{label}] {detail}")
+        results.append((label, ok, detail))
+        print(f"{'PASS' if ok else 'FAIL'} [{label}] {detail}")
         return ok
 
-    reachable = _run("1. List events", lambda: step_list_events(base_url, state, timeout=timeout))
-    if not reachable:
-        for label in (
-            "2. Search concerts",
-            "3. Anonymous book rejected",
-            "4. Register user",
-            "5. Login user",
-            "6. Book ticket",
-            "7. My bookings",
-            "8. Cancel booking",
-            "9. Duplicate cancel rejected",
-            "10. Regular user create blocked",
-            "11. Admin login",
-            "12. Admin event CRUD",
-        ):
-            steps.append((label, False, "Skipped because server was unreachable"))
+    if not _run("1. List events", lambda: step_list_events(base_url, state, timeout=timeout)):
+        for label, _ in remaining_steps:
+            results.append((label, False, "Skipped because server was unreachable"))
             print(f"FAIL [{label}] Skipped because server was unreachable")
-        return steps
-
-    _run("2. Search concerts", lambda: step_search_concerts(base_url, state))
-    _run("3. Anonymous book rejected", lambda: step_anonymous_book_blocked(base_url, state))
-    _run("4. Register user", lambda: step_register_user(base_url, state))
-    _run("5. Login user", lambda: step_login_user(base_url, state))
-    _run("6. Book ticket", lambda: step_book_ticket(base_url, state))
-    _run("7. My bookings", lambda: step_verify_my_bookings(base_url, state))
-    _run("8. Cancel booking", lambda: step_cancel_booking(base_url, state))
-    _run("9. Duplicate cancel rejected", lambda: step_double_cancel_blocked(base_url, state))
-    _run("10. Regular user create blocked", lambda: step_user_cannot_create_event(base_url, state))
-    _run("11. Admin login", lambda: step_admin_login(base_url, state, admin_email, admin_password))
-    _run("12. Admin event CRUD", lambda: step_admin_event_crud(base_url, state))
-    return steps
+        return results
+    for label, fn in remaining_steps:
+        _run(label, fn)
+    return results
 
 
 def main(argv: list[str] | None = None) -> int:
