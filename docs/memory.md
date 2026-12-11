@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 1 (complete)
-- Current task: Phase 1 complete (ready for Phase 2)
-- Last commit: 7d718be (Phase 1 code complete; followed by docs(memory))
-- Backend tests: 126 passing / coverage: apps/accounts 100%
+- Current phase: 2 (complete)
+- Current task: Phase 2 complete (ready for Phase 3)
+- Last commit: c5e5a59 (Phase 2 code complete; followed by docs(memory))
+- Backend tests: 223 passing / coverage: apps/events 100%, apps/common 98% (validators 100%)
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -53,7 +53,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 0: T0.1 T0.2 T0.3
 - [x] Phase 1: T1.1 T1.2 T1.3 T1.4 T1.5
-- [ ] Phase 2: T2.1 T2.2 T2.3
+- [x] Phase 2: T2.1 T2.2 T2.3
 - [ ] Phase 3: T3.1 T3.2
 - [ ] Phase 4: T4.1 T4.2 T4.3 T4.4
 - [ ] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
@@ -79,6 +79,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - AI co-author trailers use `Google Antigravity <antigravity@google.com>` and `Claude <noreply@anthropic.com>` instead of `<AI@users.noreply.github.com>` because `AI@users.noreply.github.com` resolves to `github.com/ai` (Andrey Sitnik).
 - `ensure_admin` / `seed_admin` sets `is_superuser=True` alongside `is_staff=True` so Django `/admin` remains usable; the app's API admin rule remains `is_staff`.
 - `LoginSerializer` uses `trim_whitespace=False` on `password` so leading/trailing spaces in passwords are preserved rather than silently trimmed.
+- `AwareDateTimeField` converts parsed offset-aware datetimes to UTC via `.astimezone(UTC)` and formats outputs with trailing `Z`; date-only strings (`YYYY-MM-DD`) parse as naive via `parse_datetime` and fail with the timezone-offset message.
+- `apps/events/constants.py` defines `DUPLICATE_CODE_MESSAGE` alongside `CODE_MAX_LENGTH`, `NAME_MAX_LENGTH`, and `Category`.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
