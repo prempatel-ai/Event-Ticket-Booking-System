@@ -120,7 +120,7 @@ Keep Postgres default READ COMMITTED. The guarded `UPDATE` re-evaluates its WHER
 ## 5. Domain exceptions -> HTTP
 | Exception | code | HTTP |
 |---|---|---|
-| (DRF validation) | `validation_error` | 400 |
+| (DRF validation) / `DomainValidationError` | `validation_error` | 400 |
 | (not authenticated) | `not_authenticated` | 401 |
 | (bad/expired token) | `invalid_token` | 401 |
 | `InvalidCredentials` | `invalid_credentials` | 401 |

@@ -72,6 +72,8 @@ Query (all optional, combinable, ANDed; blank values treated as not provided):
 Body: `{ "code", "name", "venue", "category", "starts_at", "ticket_price", "seats_available" }` (all required). Returns the event object.
 Validation: `code` trimmed, uppercased, 1 to 32 chars, unique (400 `fields.code` "An event with this code already exists." also when only case or whitespace differs); `name`/`venue` 1 to 200 chars after trim; `category` valid; `starts_at` timezone-aware; `ticket_price` >= 0 with at most 2 decimals and at most 8 integer digits; `seats_available` strict integer, 0 to 1,000,000.
 
+Admin write check order: authentication (401) -> permission (403) -> resource existence (404, for ID routes) -> body validation (400). A non-admin never learns whether an event ID exists, and `PUT /api/events/{id}` or `POST /api/events/{id}/add-seats` on an unknown ID returns 404 even when the body is invalid.
+
 ### PUT /api/events/{id}  (admin) -> 200
 Full replace of `code, name, venue, category, starts_at, ticket_price`. All six required. Body containing `seats_available` -> 400 `fields.seats_available` "Cannot be changed here. Use add-seats." Own code unchanged is fine. Changing price never alters existing bookings. 404 if missing.
 
