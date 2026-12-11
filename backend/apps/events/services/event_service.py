@@ -1,15 +1,23 @@
 """Transactional event service owning event creation, updates, deletion, and seat increments."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from django.db import IntegrityError, transaction
 
-from apps.common.exceptions import DomainValidationError
+from apps.common.exceptions import DomainValidationError, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE
 from apps.events.models import Event
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
+EDITABLE_FIELDS: tuple[str, ...] = (
+    "code",
+    "name",
+    "venue",
+    "category",
+    "starts_at",
+    "ticket_price",
+)
 
 
 def _map_code_integrity_error(exc: IntegrityError) -> None:
@@ -19,17 +27,36 @@ def _map_code_integrity_error(exc: IntegrityError) -> None:
         raise DomainValidationError({"code": [DUPLICATE_CODE_MESSAGE]}) from exc
 
 
+def _run_with_code_error_mapping[T](operation: Callable[[], T]) -> T:
+    """Run a DB write inside a savepoint and translate code uniqueness errors."""
+    try:
+        with transaction.atomic():
+            return operation()
+    except IntegrityError as exc:
+        _map_code_integrity_error(exc)
+        raise
+
+
 class EventService:
     """Application service for mutating Event records."""
 
     def create(self, data: Mapping[str, Any]) -> Event:
         """Persist a new event and translate duplicate-code DB constraint races."""
-        try:
-            with transaction.atomic():
-                return Event.objects.create(**data)
-        except IntegrityError as exc:
-            _map_code_integrity_error(exc)
-            raise
+        return _run_with_code_error_mapping(lambda: Event.objects.create(**data))
+
+    def update(self, event_id: int, data: Mapping[str, Any]) -> Event:
+        """Lock and full-replace editable fields without touching seats_available."""
+        with transaction.atomic():
+            try:
+                event = Event.objects.select_for_update().get(pk=event_id)
+            except Event.DoesNotExist as exc:
+                raise EventNotFound() from exc
+            for field in EDITABLE_FIELDS:
+                setattr(event, field, data[field])
+            _run_with_code_error_mapping(
+                lambda: event.save(update_fields=[*EDITABLE_FIELDS, "updated_at"])
+            )
+            return event
 
 
 def get_event_service() -> EventService:

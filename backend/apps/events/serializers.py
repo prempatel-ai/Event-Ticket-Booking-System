@@ -115,6 +115,22 @@ class EventWriteSerializer(serializers.Serializer):
         return normalized
 
 
+class RejectedField(serializers.Field):
+    """Serializer field that rejects any non-null input with a fixed message."""
+
+    default_error_messages = {"rejected": "Cannot be changed here. Use add-seats."}
+
+    def to_internal_value(self, data: Any) -> Any:
+        """Reject any supplied value on this endpoint."""
+        self.fail("rejected")
+
+
+class EventUpdateSerializer(EventWriteSerializer):
+    """Full-replace serializer for PUT /api/events/{id}, disallowing seats_available."""
+
+    seats_available = RejectedField(required=False)
+
+
 class EventSerializer(serializers.ModelSerializer):
     """Read-only serializer matching the public Event API contract."""
 

@@ -8,11 +8,12 @@ from rest_framework.views import APIView
 
 from apps.common.clock import get_clock
 from apps.common.permissions import IsStaffUser
-from apps.events.selectors import search_events, upcoming_events
+from apps.events.selectors import get_event, search_events, upcoming_events
 from apps.events.serializers import (
     EventListParamsSerializer,
     EventSearchParamsSerializer,
     EventSerializer,
+    EventUpdateSerializer,
     EventWriteSerializer,
 )
 from apps.events.services import get_event_service
@@ -54,3 +55,17 @@ class EventSearchView(APIView):
         params.is_valid(raise_exception=True)
         queryset = search_events(params.validated_data, get_clock())
         return Response(EventSerializer(queryset, many=True).data)
+
+
+class EventDetailView(APIView):
+    """Admin-only endpoint for updating (PUT) and deleting (DELETE) an event."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def put(self, request: Request, pk: int) -> Response:
+        """Replace editable fields on an event after verifying existence."""
+        event = get_event(pk)
+        serializer = EventUpdateSerializer(instance=event, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = get_event_service().update(pk, serializer.validated_data)
+        return Response(EventSerializer(updated).data)
