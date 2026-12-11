@@ -143,3 +143,32 @@ def test_search_trailing_slash_returns_404_envelope(auth_client) -> None:
     response = auth_client.get(f"{SEARCH_URL}/")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_category_exact_match(auth_client, search_dataset) -> None:
+    """Category filter returns only upcoming events with matching category."""
+    response = auth_client.get(SEARCH_URL, {"category": Category.CONCERT})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [
+        search_dataset["jazz"].id,
+        search_dataset["rock"].id,
+    ]
+
+
+@pytest.mark.django_db
+def test_invalid_category_returns_400_fields_category(auth_client) -> None:
+    """Unknown category returns 400 validation_error with fields.category."""
+    response = auth_client.get(SEARCH_URL, {"category": "music"})
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert "category" in body["error"]["fields"]
+
+
+@pytest.mark.django_db
+def test_category_wrong_case_returns_400(auth_client) -> None:
+    """Category matching is strict lowercase; uppercase returns 400."""
+    response = auth_client.get(SEARCH_URL, {"category": "Concert"})
+    assert response.status_code == 400
+    assert "category" in response.json()["error"]["fields"]
