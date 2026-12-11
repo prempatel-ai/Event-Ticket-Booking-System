@@ -4,9 +4,9 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, ProtectedError
 
-from apps.common.exceptions import DomainValidationError, EventNotFound
+from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
 from apps.events.models import Event
 
@@ -60,13 +60,14 @@ class EventService:
             return event
 
     def delete(self, event_id: int) -> None:
-        """Delete an event by id, raising EventNotFound if no row existed.
-
-        Phase 5 adds ProtectedError -> EventHasBookings handling once Booking exists.
-        """
+        """Delete an event by id, raising EventNotFound or EventHasBookings."""
         if not is_valid_pk(event_id):
             raise EventNotFound()
-        deleted, _ = Event.objects.filter(pk=event_id).delete()
+        try:
+            with transaction.atomic():
+                deleted, _ = Event.objects.filter(pk=event_id).delete()
+        except ProtectedError as exc:
+            raise EventHasBookings() from exc
         if deleted == 0:
             raise EventNotFound()
 
