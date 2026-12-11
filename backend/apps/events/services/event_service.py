@@ -4,9 +4,10 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from django.db import IntegrityError, transaction
+from django.db.models import F
 
 from apps.common.exceptions import DomainValidationError, EventNotFound
-from apps.events.constants import DUPLICATE_CODE_MESSAGE, is_valid_pk
+from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
 from apps.events.models import Event
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
@@ -68,6 +69,20 @@ class EventService:
         deleted, _ = Event.objects.filter(pk=event_id).delete()
         if deleted == 0:
             raise EventNotFound()
+
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        """Atomically increment seats_available with an INT32 capacity guard."""
+        updated = Event.objects.filter(
+            pk=event_id,
+            seats_available__lte=INT32_MAX - seats,
+        ).update(seats_available=F("seats_available") + seats)
+        if updated == 0:
+            if not Event.objects.filter(pk=event_id).exists():
+                raise EventNotFound()
+            raise DomainValidationError(
+                {"seats": ["Adding this many seats would exceed the maximum capacity."]}
+            )
+        return Event.objects.get(pk=event_id)
 
 
 def get_event_service() -> EventService:

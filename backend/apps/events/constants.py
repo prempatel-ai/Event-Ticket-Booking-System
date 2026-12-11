@@ -4,6 +4,7 @@ from django.db import models
 
 CODE_MAX_LENGTH = 32
 NAME_MAX_LENGTH = 200
+INT32_MAX = 2_147_483_647
 INT64_MAX = 9_223_372_036_854_775_807
 DUPLICATE_CODE_MESSAGE = "An event with this code already exists."
 

@@ -131,6 +131,12 @@ class EventUpdateSerializer(EventWriteSerializer):
     seats_available = RejectedField(required=False)
 
 
+class AddSeatsSerializer(serializers.Serializer):
+    """Request serializer for POST /api/events/{id}/add-seats."""
+
+    seats = StrictIntegerField(min_value=1, max_value=MAX_SEATS)
+
+
 class EventSerializer(serializers.ModelSerializer):
     """Read-only serializer matching the public Event API contract."""
 

@@ -10,6 +10,7 @@ from apps.common.clock import get_clock
 from apps.common.permissions import IsStaffUser
 from apps.events.selectors import get_event, search_events, upcoming_events
 from apps.events.serializers import (
+    AddSeatsSerializer,
     EventListParamsSerializer,
     EventSearchParamsSerializer,
     EventSerializer,
@@ -74,3 +75,17 @@ class EventDetailView(APIView):
         """Delete an event for staff administrators."""
         get_event_service().delete(pk)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EventAddSeatsView(APIView):
+    """Admin-only endpoint for atomically adding seats to an event."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def post(self, request: Request, pk: int) -> Response:
+        """Verify event existence, validate seat increment, and apply atomically."""
+        get_event(pk)
+        serializer = AddSeatsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        updated = get_event_service().add_seats(pk, serializer.validated_data["seats"])
+        return Response(EventSerializer(updated).data)
