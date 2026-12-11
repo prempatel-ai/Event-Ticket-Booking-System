@@ -55,7 +55,10 @@ class AwareDateTimeField(serializers.Field):
             raise serializers.ValidationError(
                 "Timezone offset required, for example 2027-03-01T18:30:00Z."
             )
-        return parsed.astimezone(UTC)
+        try:
+            return parsed.astimezone(UTC)
+        except OverflowError as exc:
+            raise serializers.ValidationError("Enter a valid ISO 8601 date and time.") from exc
 
     def to_representation(self, value: datetime) -> str:
         """Serialize a datetime as a UTC ISO 8601 string with a trailing Z."""

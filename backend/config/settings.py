@@ -142,7 +142,7 @@ REST_FRAMEWORK = {
         "rest_framework.renderers.JSONRenderer",
     ],
     "DEFAULT_PARSER_CLASSES": [
-        "rest_framework.parsers.JSONParser",
+        "apps.common.parsers.StrictJSONParser",
     ],
     "EXCEPTION_HANDLER": "apps.common.error_handler.api_exception_handler",
 }
