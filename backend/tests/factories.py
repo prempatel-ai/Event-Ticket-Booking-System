@@ -67,3 +67,40 @@ def make_past_event(**overrides: Any):
     """Create and persist an Event whose starts_at is 1 day before get_clock().now()."""
     overrides.setdefault("starts_at", get_clock().now() - timedelta(days=1))
     return make_event(**overrides)
+
+
+def make_booking(
+    user: Any = None,
+    event: Any = None,
+    tickets: int = 1,
+    status: str = "confirmed",
+    booked_at: Any = None,
+    **overrides: Any,
+):
+    """Create and persist a Booking directly without modifying event.seats_available."""
+    from apps.bookings.constants import Status
+    from apps.bookings.models import Booking
+
+    resolved_user = user if user is not None else make_user()
+    resolved_event = event if event is not None else make_event()
+    resolved_booked_at = booked_at if booked_at is not None else get_clock().now()
+    unit_price = overrides.pop("unit_price", resolved_event.ticket_price)
+    total_price = overrides.pop(
+        "total_price", (Decimal(unit_price) * tickets).quantize(Decimal("0.01"))
+    )
+    default_cancelled_at = (
+        resolved_booked_at + timedelta(hours=1) if status == Status.CANCELLED else None
+    )
+    cancelled_at = overrides.pop("cancelled_at", default_cancelled_at)
+
+    return Booking.objects.create(
+        user=resolved_user,
+        event=resolved_event,
+        tickets=tickets,
+        unit_price=unit_price,
+        total_price=total_price,
+        status=status,
+        booked_at=resolved_booked_at,
+        cancelled_at=cancelled_at,
+        **overrides,
+    )
