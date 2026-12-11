@@ -10,7 +10,6 @@ from django.core.exceptions import ImproperlyConfigured
 
 # --- Paths and environment loading ---
 BASE_DIR = Path(__file__).resolve().parent.parent
-dotenv.load_dotenv(BASE_DIR / ".env")
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -35,19 +34,60 @@ def _env_int(name: str, default: int) -> int:
     return int(raw.strip())
 
 
+def _append_unique(items: list[str], candidate: str) -> list[str]:
+    """Append trimmed candidate to items if non-empty and not already present."""
+    cleaned = candidate.strip()
+    if cleaned and cleaned not in items:
+        items.append(cleaned)
+    return items
+
+
+if not _env_bool("DISABLE_DOTENV", False):
+    dotenv.load_dotenv(BASE_DIR / ".env")
+
+
 # --- Core security and host settings ---
 DEBUG = _env_bool("DEBUG", False)
 
 _secret_key = os.environ.get("SECRET_KEY", "").strip()
-if not _secret_key:
-    if DEBUG:
+if DEBUG:
+    if not _secret_key:
         _secret_key = "django-insecure-local-dev-only-key"
-    else:
-        raise ImproperlyConfigured("SECRET_KEY is required when DEBUG is False.")
+elif not _secret_key or len(_secret_key) < 32 or _secret_key.startswith("django-insecure"):
+    raise ImproperlyConfigured(
+        "SECRET_KEY must be at least 32 characters and not start with "
+        "'django-insecure' when DEBUG is False."
+    )
 SECRET_KEY = _secret_key
 
-ALLOWED_HOSTS = _env_list("ALLOWED_HOSTS")
+ALLOWED_HOSTS = _append_unique(
+    _env_list("ALLOWED_HOSTS"),
+    os.environ.get("RENDER_EXTERNAL_HOSTNAME", ""),
+)
+CSRF_TRUSTED_ORIGINS = _append_unique(
+    _env_list("CSRF_TRUSTED_ORIGINS"),
+    os.environ.get("RENDER_EXTERNAL_URL", ""),
+)
 CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS")
+CORS_ALLOW_ALL_ORIGINS = False
+
+if DEBUG:
+    SECURE_SSL_REDIRECT = False
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+    SECURE_HSTS_SECONDS = 0
+else:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = _env_int("SECURE_HSTS_SECONDS", 3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = "DENY"
+    # HSTS subdomains and preload stay disabled on shared *.onrender.com hosts.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
 
 
 # --- Applications and middleware ---
@@ -103,10 +143,13 @@ WSGI_APPLICATION = "config.wsgi.application"
 if not os.environ.get("DATABASE_URL", "").strip():
     raise ImproperlyConfigured("DATABASE_URL is required.")
 
+_db_conn_max_age = _env_int("DB_CONN_MAX_AGE", 0)
 DATABASES = {
     "default": dj_database_url.config(
         env="DATABASE_URL",
         ssl_require=_env_bool("DB_SSL_REQUIRE", False),
+        conn_max_age=_db_conn_max_age,
+        conn_health_checks=_db_conn_max_age > 0,
     )
 }
 
@@ -162,5 +205,13 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
