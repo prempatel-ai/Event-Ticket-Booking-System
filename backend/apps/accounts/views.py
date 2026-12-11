@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.models import User
 from apps.accounts.serializers import LoginSerializer, RegisterSerializer, UserSerializer
@@ -49,3 +50,10 @@ class LoginView(APIView):
         serializer.is_valid(raise_exception=True)
         user = authenticate_credentials(**serializer.validated_data)
         return auth_response(user, status.HTTP_200_OK)
+
+
+class RefreshView(TokenRefreshView):
+    """Public endpoint to exchange a valid refresh token for a new access token."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
