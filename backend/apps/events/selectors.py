@@ -1,5 +1,8 @@
 """Read-only database selectors for querying events."""
 
+from collections.abc import Mapping
+from typing import Any
+
 from django.db.models import QuerySet
 
 from apps.common.clock import Clock
@@ -15,3 +18,13 @@ def upcoming_events(clock: Clock, include_past: bool = False) -> QuerySet[Event]
     if not include_past:
         queryset = queryset.filter(starts_at__gt=clock.now())
     return queryset.order_by("starts_at", "id")
+
+
+def search_events(params: Mapping[str, Any], clock: Clock) -> QuerySet[Event]:
+    """Filter upcoming (or all) events according to validated search parameters."""
+    queryset = upcoming_events(clock, include_past=params.get("include_past", False))
+    if "name" in params:
+        queryset = queryset.filter(name__icontains=params["name"])
+    if "venue" in params:
+        queryset = queryset.filter(venue__icontains=params["venue"])
+    return queryset

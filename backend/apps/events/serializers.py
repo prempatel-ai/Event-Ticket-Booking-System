@@ -42,6 +42,14 @@ class EventListParamsSerializer(QueryParamsSerializer):
     include_past = QueryBooleanField(required=False, default=False)
 
 
+class EventSearchParamsSerializer(QueryParamsSerializer):
+    """Query parameter serializer for GET /api/events/search."""
+
+    name = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
+    venue = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
+    include_past = QueryBooleanField(required=False, default=False)
+
+
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
 
