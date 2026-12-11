@@ -1,0 +1,137 @@
+"""Tests for StrictIntegerField, AwareDateTimeField, and shared validator constants."""
+
+from datetime import UTC, datetime, timedelta, timezone
+
+import pytest
+from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
+
+from apps.common.validators import (
+    INT32_MAX,
+    MAX_SEATS,
+    AwareDateTimeField,
+    StrictIntegerField,
+)
+
+
+def _validate_strict_int(value, *, min_value=None, max_value=None):
+    """Helper validating a single value through a serializer using StrictIntegerField."""
+
+    class _Box(serializers.Serializer):
+        count = StrictIntegerField(min_value=min_value, max_value=max_value)
+
+    serializer = _Box(data={"count": value})
+    serializer.is_valid(raise_exception=True)
+    return serializer.validated_data["count"]
+
+
+def test_strict_integer_accepts_valid_values() -> None:
+    """Valid Python ints at and inside boundaries are accepted and represented."""
+    field = StrictIntegerField(min_value=0, max_value=MAX_SEATS)
+    assert _validate_strict_int(0, min_value=0, max_value=MAX_SEATS) == 0
+    assert _validate_strict_int(1, min_value=1, max_value=INT32_MAX) == 1
+    assert _validate_strict_int(MAX_SEATS, min_value=0, max_value=MAX_SEATS) == MAX_SEATS
+    assert _validate_strict_int(INT32_MAX, min_value=1, max_value=INT32_MAX) == INT32_MAX
+    assert field.to_representation(42) == 42
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    [True, False, "5", "abc", 5.0, 5.5, [], {}],
+)
+def test_strict_integer_rejects_non_integers(bad_value) -> None:
+    """Booleans, strings, floats, lists, and dicts all fail with 'Must be a whole number.'."""
+    with pytest.raises(ValidationError) as exc_info:
+        _validate_strict_int(bad_value, min_value=0, max_value=MAX_SEATS)
+
+    assert exc_info.value.detail["count"] == ["Must be a whole number."]
+
+
+@pytest.mark.parametrize(
+    ("bad_value", "min_v", "max_v", "expected_msg"),
+    [
+        (-1, 0, MAX_SEATS, "Must be at least 0."),
+        (0, 1, INT32_MAX, "Must be at least 1."),
+        (MAX_SEATS + 1, 0, MAX_SEATS, f"Must be at most {MAX_SEATS}."),
+        (2**31, 1, INT32_MAX, f"Must be at most {INT32_MAX}."),
+    ],
+)
+def test_strict_integer_rejects_below_min_and_above_max(
+    bad_value: int,
+    min_v: int,
+    max_v: int,
+    expected_msg: str,
+) -> None:
+    """Integers outside configured bounds fail with explicit range messages."""
+    with pytest.raises(ValidationError) as exc_info:
+        _validate_strict_int(bad_value, min_value=min_v, max_value=max_v)
+
+    assert exc_info.value.detail["count"] == [expected_msg]
+
+
+def test_strict_integer_null_and_missing_use_default_messages() -> None:
+    """Missing and null values use standard DRF required/null error messages."""
+
+    class _Box(serializers.Serializer):
+        count = StrictIntegerField(min_value=1)
+
+    missing = _Box(data={})
+    assert missing.is_valid() is False
+    assert missing.errors["count"] == ["This field is required."]
+
+    null_payload = _Box(data={"count": None})
+    assert null_payload.is_valid() is False
+    assert null_payload.errors["count"] == ["This field may not be null."]
+
+
+def test_aware_datetime_accepts_z_suffix() -> None:
+    """ISO 8601 datetime ending with Z parses to a UTC-aware datetime."""
+    field = AwareDateTimeField()
+    parsed = field.run_validation("2027-03-01T18:30:00Z")
+    assert parsed == datetime(2027, 3, 1, 18, 30, tzinfo=UTC)
+
+
+def test_aware_datetime_converts_offset_to_utc() -> None:
+    """ISO 8601 datetime with numeric offset converts to UTC."""
+    field = AwareDateTimeField()
+    parsed = field.run_validation("2027-03-01T23:30:00+05:30")
+    assert parsed == datetime(2027, 3, 1, 18, 0, tzinfo=UTC)
+    assert parsed.utcoffset() == timedelta(0)
+
+
+def test_aware_datetime_rejects_naive_datetime() -> None:
+    """Datetime strings without timezone offset are rejected with offset example."""
+    field = AwareDateTimeField()
+    with pytest.raises(ValidationError) as exc_info:
+        field.run_validation("2027-03-01T18:30:00")
+
+    assert exc_info.value.detail == [
+        "Timezone offset required, for example 2027-03-01T18:30:00Z."
+    ]
+
+
+@pytest.mark.parametrize("bad_value", ["2027-03-01", "nope", 123, None])
+def test_aware_datetime_rejects_date_only_garbage_and_non_strings(bad_value) -> None:
+    """Date-only strings, garbage text, non-strings, and None are rejected."""
+    field = AwareDateTimeField()
+    with pytest.raises(ValidationError):
+        field.run_validation(bad_value)
+
+    if bad_value is not None:
+        with pytest.raises(ValidationError) as exc_info:
+            field.to_internal_value(bad_value)
+        assert exc_info.value.detail == ["Enter a valid ISO 8601 date and time."]
+
+
+def test_aware_datetime_representation_is_utc_with_z() -> None:
+    """to_representation formats datetimes as UTC ISO 8601 ending in Z."""
+    field = AwareDateTimeField()
+    plus_five_thirty = timezone(timedelta(hours=5, minutes=30))
+    dt = datetime(2027, 3, 1, 23, 30, 0, tzinfo=plus_five_thirty)
+    assert field.to_representation(dt) == "2027-03-01T18:00:00Z"
+
+
+def test_validators_module_constants() -> None:
+    """Shared integer limit constants match specification."""
+    assert INT32_MAX == 2_147_483_647
+    assert MAX_SEATS == 1_000_000
