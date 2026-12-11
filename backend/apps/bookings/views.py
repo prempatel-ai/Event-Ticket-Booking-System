@@ -5,6 +5,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.bookings.selectors import bookings_for_user
 from apps.bookings.serializers import BookingSerializer, BookRequestSerializer
 from apps.bookings.services import get_booking_service, get_cancellation_service
 
@@ -31,3 +32,12 @@ class CancelView(APIView):
         """Cancel the target booking if owned and open, ignoring any request body."""
         booking = get_cancellation_service().cancel(request.user, pk)
         return Response(BookingSerializer(booking).data, status=status.HTTP_200_OK)
+
+
+class MyBookingsView(APIView):
+    """Authenticated endpoint returning the caller's bookings newest first."""
+
+    def get(self, request: Request) -> Response:
+        """Return serialized bookings for the authenticated user."""
+        queryset = bookings_for_user(request.user)
+        return Response(BookingSerializer(queryset, many=True).data)
