@@ -46,17 +46,25 @@ Frontend support libs: lucide-react (icons), @fontsource/inter (self-hosted font
 
 ## 4. Environment variables
 Backend (`backend/.env`, see `.env.example`):
-| Name | Purpose | Default (dev) |
+| Name | Purpose | Default |
 |---|---|---|
-| `SECRET_KEY` | Django secret | dev-only value |
-| `DEBUG` | `True` locally, `False` in prod | `True` |
-| `ALLOWED_HOSTS` | comma separated | `localhost,127.0.0.1` |
-| `DATABASE_URL` | Postgres URL | `postgres://tickets:tickets@localhost:5432/tickets` |
+| `SECRET_KEY` | Django secret (`>=32` chars, non-insecure in prod) | dev-only fallback when `DEBUG=True` |
+| `DEBUG` | `True` locally (in `.env.example`), `False` in prod | `False` |
+| `ALLOWED_HOSTS` | comma separated hostnames (+ `RENDER_EXTERNAL_HOSTNAME`) | `""` |
+| `CSRF_TRUSTED_ORIGINS` | comma separated HTTPS origins (+ `RENDER_EXTERNAL_URL`) | `""` |
+| `DATABASE_URL` | Postgres URL (required) | `postgres://tickets:tickets@localhost:5432/tickets` (in `.env.example`) |
 | `DB_SSL_REQUIRE` | `True` on Render | `False` |
-| `CORS_ALLOWED_ORIGINS` | comma separated frontend origins | `http://localhost:5173` |
+| `DB_CONN_MAX_AGE` | persistent DB connection seconds (`CONN_HEALTH_CHECKS` if `>0`) | `0` |
+| `CORS_ALLOWED_ORIGINS` | comma separated frontend origins (no wildcard) | `""` (`http://localhost:5173` in `.env.example`) |
+| `SECURE_SSL_REDIRECT` | redirect HTTP to HTTPS when `DEBUG=False` | `True` (when `DEBUG=False`) |
+| `SECURE_HSTS_SECONDS` | HSTS max-age when `DEBUG=False` (no subdomains/preload) | `3600` (when `DEBUG=False`) |
 | `JWT_ACCESS_MINUTES` | access token lifetime | `60` |
 | `JWT_REFRESH_DAYS` | refresh token lifetime | `7` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | used by `seed_admin` | none |
+| `SEED_DEMO_DATA` | run `seed_demo_events` during `build.sh` when `true` | `false` |
+| `LOG_LEVEL` | console stdout log level | `INFO` |
+| `PYTHON_VERSION` | Render Python runtime version (in `render.yaml`) | `3.13.9` |
+| `DISABLE_DOTENV` | tests only: skip loading `backend/.env` when truthy | `False` |
 
 Frontend (`frontend/.env`): `VITE_API_BASE_URL` (default `/api` with Vite dev proxy to `http://localhost:8000`), `VITE_CURRENCY` (default `USD`).
 
