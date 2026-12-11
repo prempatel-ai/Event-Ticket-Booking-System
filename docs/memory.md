@@ -5,7 +5,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 ## 1. Status (update every task)
 - Current phase: 0 (complete)
 - Current task: Phase 0 complete (ready for Phase 1)
-- Last commit: a057d74 (Phase 0 code & docs complete; followed by docs(memory))
+- Last commit: 4eb0726 (Phase 0 code & docs complete; followed by docs(memory))
 - Backend tests: 57 passing / coverage: n/a
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
@@ -76,6 +76,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - Git repository initialized with `--object-format=sha256` to match the existing `origin` remote (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`), building on its initial `LICENSE` commit (`47a7027`).
 - `ApiNotFoundView` accepts all standard HTTP methods (`GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS`) on `api/<path:rest>` and raises DRF `NotFound` so unknown `/api/*` routes always return the 404 JSON envelope regardless of `DEBUG`.
 - `config/settings.py` validates `DATABASE_URL` presence and parses `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` via `_env_int`. Settings tests patch `dotenv.load_dotenv` when reloading `config.settings` so local `.env` does not mask missing-env assertions.
+- AI co-author trailers use `Google Antigravity <antigravity@google.com>` and `Claude <noreply@anthropic.com>` instead of `<AI@users.noreply.github.com>` because `AI@users.noreply.github.com` resolves to `github.com/ai` (Andrey Sitnik).
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)

@@ -19,7 +19,7 @@
 ## 3. Git
 1. Small, frequent commits. One purpose each. Conventional prefixes (`test`, `feat`, `fix`, `refactor`, `docs`, `chore`, `build`).
 2. Messages describe the behavior and the Red/Green/Refactor stage. Body explains why when not obvious.
-3. Every commit gets `Co-authored-by: Google Antigravity <AI@users.noreply.github.com>` after two blank lines. Add other AI tool trailers when they contributed.
+3. Every commit gets `Co-authored-by: Google Antigravity <antigravity@google.com>` after two blank lines. Add other AI tool trailers when they contributed (for Claude: `Co-authored-by: Claude <noreply@anthropic.com>`).
 4. Never rewrite pushed history. Never squash. Never commit secrets, `.env`, `node_modules`, `.venv`, build output, coverage HTML.
 5. Commit `docs/` updates (memory.md) as `docs(memory): ...`.
 

@@ -36,9 +36,9 @@ Never write production code without a failing test that demands it (exception: p
 <body>
 
 
-Co-authored-by: Google Antigravity <AI@users.noreply.github.com>
+Co-authored-by: Google Antigravity <antigravity@google.com>
 ```
-- If another AI tool materially contributed to that commit, add one more trailer line for it. The planning docs commit also gets `Co-authored-by: Claude <AI@users.noreply.github.com>`.
+- If another AI tool materially contributed to that commit, add one more trailer line for it. The planning docs commit also gets `Co-authored-by: Claude <noreply@anthropic.com>`.
 - Write messages to a temp file and use `git commit -F <file>` so blank lines are preserved. Never `--amend` or rebase history that is already pushed. Never squash.
 - Work on `main`. Push after each green or refactor commit when `origin` exists.
 
