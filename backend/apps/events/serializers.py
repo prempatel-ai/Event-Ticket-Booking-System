@@ -59,6 +59,23 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
     )
     include_past = QueryBooleanField(required=False, default=False)
 
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Validate cross-field bounds for date and price ranges."""
+        errors: dict[str, list[str]] = {}
+        date_from = attrs.get("date_from")
+        date_to = attrs.get("date_to")
+        if date_from is not None and date_to is not None and date_from > date_to:
+            errors["date_to"] = ["Must not be before date_from."]
+
+        min_price = attrs.get("min_price")
+        max_price = attrs.get("max_price")
+        if min_price is not None and max_price is not None and min_price > max_price:
+            errors["max_price"] = ["Must not be less than min_price."]
+
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
 
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
