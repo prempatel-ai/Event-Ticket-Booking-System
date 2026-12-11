@@ -1,6 +1,6 @@
 """Tests for StrictIntegerField, AwareDateTimeField, and shared validator constants."""
 
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 from rest_framework import serializers
@@ -10,6 +10,8 @@ from apps.common.validators import (
     INT32_MAX,
     MAX_SEATS,
     AwareDateTimeField,
+    QueryBooleanField,
+    StrictDateField,
     StrictIntegerField,
 )
 
@@ -133,3 +135,60 @@ def test_validators_module_constants() -> None:
     """Shared integer limit constants match specification."""
     assert INT32_MAX == 2_147_483_647
     assert MAX_SEATS == 1_000_000
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("true", True),
+        ("TRUE", True),
+        (" True ", True),
+        ("false", False),
+        ("FALSE", False),
+        (" False ", False),
+    ],
+)
+def test_query_boolean_accepts_true_false_any_case_and_whitespace(
+    raw: str,
+    expected: bool,
+) -> None:
+    """QueryBooleanField accepts trimmed true/false strings in any case."""
+    field = QueryBooleanField()
+    assert field.run_validation(raw) is expected
+    assert field.to_representation(expected) is expected
+
+
+@pytest.mark.parametrize("bad_value", ["1", "0", "yes", "on", "maybe"])
+def test_query_boolean_rejects_other_values(bad_value: str) -> None:
+    """QueryBooleanField rejects non-true/false strings with 'Must be true or false.'."""
+    field = QueryBooleanField()
+    with pytest.raises(ValidationError) as exc_info:
+        field.run_validation(bad_value)
+
+    assert exc_info.value.detail == ["Must be true or false."]
+
+
+def test_strict_date_accepts_iso_date() -> None:
+    """StrictDateField accepts standard YYYY-MM-DD strings."""
+    field = StrictDateField()
+    assert field.run_validation("2027-03-01") == date(2027, 3, 1)
+
+
+@pytest.mark.parametrize(
+    "bad_date",
+    [
+        "20270301",
+        "2027-W09-1",
+        "2027/03/01",
+        "01-03-2027",
+        "2027-02-30",
+        "2027-03-01T10:00:00Z",
+    ],
+)
+def test_strict_date_rejects_non_iso_forms(bad_date: str) -> None:
+    """StrictDateField rejects compact, week, slash, DMY, invalid-day, and datetime forms."""
+    field = StrictDateField()
+    with pytest.raises(ValidationError) as exc_info:
+        field.run_validation(bad_date)
+
+    assert exc_info.value.detail == ["Enter a valid date in YYYY-MM-DD format."]
