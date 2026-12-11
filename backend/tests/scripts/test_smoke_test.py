@@ -29,7 +29,7 @@ def test_smoke_script_passes_end_to_end_against_live_server(
     exit_code = main(
         [
             "--base-url",
-            live_server.url,
+            live_server.url.replace("http://localhost:", "http://127.0.0.1:"),
             "--admin-email",
             admin_email,
             "--admin-password",
@@ -53,7 +53,7 @@ def test_smoke_script_returns_nonzero_when_a_step_fails(live_server, fixed_clock
     exit_code = main(
         [
             "--base-url",
-            live_server.url,
+            live_server.url.replace("http://localhost:", "http://127.0.0.1:"),
             "--admin-email",
             "smoke-fail@example.com",
             "--admin-password",
@@ -81,7 +81,7 @@ def test_smoke_script_output_never_contains_passwords_or_tokens(
     exit_code = main(
         [
             "--base-url",
-            live_server.url,
+            live_server.url.replace("http://localhost:", "http://127.0.0.1:"),
             "--admin-email",
             admin_email,
             "--admin-password",
@@ -114,7 +114,7 @@ def test_smoke_script_does_not_modify_demo_events(live_server, fixed_clock) -> N
     exit_code = main(
         [
             "--base-url",
-            live_server.url,
+            live_server.url.replace("http://localhost:", "http://127.0.0.1:"),
             "--admin-email",
             admin_email,
             "--admin-password",
