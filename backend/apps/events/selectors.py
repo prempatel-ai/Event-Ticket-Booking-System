@@ -8,6 +8,7 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from apps.common.clock import Clock
+from apps.common.exceptions import EventNotFound
 from apps.events.models import Event
 
 
@@ -40,6 +41,16 @@ FILTER_RULES: tuple[FilterRule, ...] = (
     FilterRule("min_price", lambda value: Q(ticket_price__gte=value)),
     FilterRule("max_price", lambda value: Q(ticket_price__lte=value)),
 )
+
+
+def get_event(pk: int) -> Event:
+    """Return the Event with the given primary key or raise EventNotFound."""
+    if pk < 1 or pk > 9_223_372_036_854_775_807:
+        raise EventNotFound()
+    try:
+        return Event.objects.get(pk=pk)
+    except Event.DoesNotExist as exc:
+        raise EventNotFound() from exc
 
 
 def upcoming_events(clock: Clock, include_past: bool = False) -> QuerySet[Event]:

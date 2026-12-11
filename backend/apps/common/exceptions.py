@@ -67,3 +67,19 @@ class EventHasBookings(DomainError):
 
     code = "event_has_bookings"
     default_message = "This event has bookings and cannot be deleted."
+
+
+class DomainValidationError(DomainError):
+    """Raised when domain/persistence checks detect field validation failures."""
+
+    code = "validation_error"
+    default_message = "Invalid input."
+
+    def __init__(
+        self,
+        fields: dict[str, list[str]] | None = None,
+        message: str | None = None,
+    ) -> None:
+        """Initialize with optional field-level error lists and custom message."""
+        self.fields = fields if fields is not None else {}
+        super().__init__(message)

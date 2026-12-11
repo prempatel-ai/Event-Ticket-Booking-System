@@ -24,6 +24,7 @@ from apps.common.exceptions import (
     BookingAlreadyCancelled,
     BookingNotFound,
     DomainError,
+    DomainValidationError,
     EventAlreadyStarted,
     EventHasBookings,
     EventNotFound,
@@ -33,6 +34,7 @@ from apps.common.exceptions import (
 )
 
 STATUS_BY_EXCEPTION: dict[type[DomainError], int] = {
+    DomainValidationError: status.HTTP_400_BAD_REQUEST,
     InvalidCredentials: status.HTTP_401_UNAUTHORIZED,
     NotBookingOwner: status.HTTP_403_FORBIDDEN,
     EventNotFound: status.HTTP_404_NOT_FOUND,
@@ -148,7 +150,13 @@ def _resolve_domain_status(exc: DomainError) -> int:
 def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     """Map domain exceptions and DRF exceptions into the JSON error envelope."""
     if isinstance(exc, DomainError):
-        return _build_error_response(_resolve_domain_status(exc), exc.code, exc.message)
+        fields = exc.fields if isinstance(exc, DomainValidationError) else None
+        return _build_error_response(
+            _resolve_domain_status(exc),
+            exc.code,
+            exc.message,
+            fields=fields,
+        )
 
     if isinstance(exc, ValidationError):
         fields = _flatten_validation_detail(exc.detail)
