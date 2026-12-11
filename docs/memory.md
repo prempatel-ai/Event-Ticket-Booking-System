@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 7 (complete)
-- Current task: Phase 7 complete (ready for Phase 8)
-- Last commit: 000370f (Phase 7 code and tests complete; followed by docs(memory))
-- Backend tests: 1048 passing / coverage: 100.00% (849/849 statements across apps/, 0 pragmas)
+- Current phase: 8 (prep complete; awaiting Render URL)
+- Current task: Phase 8 prep complete (awaiting owner Render deploy before Phase 9)
+- Last commit: 2496260 (Phase 8 code, deploy files, seeds, smoke test, and docs complete; followed by docs(memory))
+- Backend tests: 1115 passing / coverage: 100.00% (884/884 statements across apps/, 0 pragmas)
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -59,7 +59,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 5: T5.1 T5.2 T5.3 T5.4 T5.5 T5.6
 - [x] Phase 6: T6.1 T6.2 T6.3 (incl. CR-01)
 - [x] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
-- [ ] Phase 8: T8.1 T8.2
+- [x] Phase 8: T8.1 T8.2
 - [ ] Phase 9: T9.1 T9.2 T9.3 T9.4
 - [ ] Phase 10: T10.1 T10.2 T10.3 T10.4
 - [ ] Phase 11: T11.1
@@ -92,10 +92,13 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - `make_users(n)` in `tests/concurrency/helpers.py` passes `password=None` to `make_user` so parallel setup creates PostgreSQL `User` rows without redundant PBKDF2 hashing; `scripts/repeat_concurrency.py 20` passed `20/20` consecutive runs (`29 passed` each).
 - Phase 7 bugs caught and fixed: (1) `EventService.delete` maps commit-time deferred FK `IntegrityError` to `EventHasBookings`; (2) `Booking.total_price` widened to `DecimalField(20, 2)` (`bookings/0002_alter_booking_total_price.py`) so max price x `INT32_MAX` fits without overflow; (3) `StrictJSONParser` handles deep nesting `RecursionError` and rejects lone UTF-16 surrogates / NUL chars iteratively as `400 ParseError`; (4) `AwareDateTimeField` catches `OverflowError` on boundary UTC offset conversions.
 - Mutation checks confirmed test failure on simulated regressions for `BookingService.book`, `CancellationService._flip_status`, `EventService.update`, and `EventService.add_seats`, with production code restored cleanly after each.
+- Production settings silence `security.W005` and `security.W021` when `DEBUG=False` because HSTS `includeSubDomains` and `preload` remain intentionally `False` on shared `*.onrender.com` hosts while keeping `manage.py check --deploy` warning-free (`System check identified no issues (2 silenced).`).
+- `test_smoke_test.py` targets `127.0.0.1` instead of `localhost` on `live_server.url` to avoid Windows IPv6 `::1` fallback latency in `urllib`; local production-mode proof ran on Windows via `manage.py runserver --noreload` (on an available local port with `SECURE_SSL_REDIRECT=False`), while Gunicorn targets Linux/Render.
+- Unverified until the first live Render Blueprint deploy: `DB_SSL_REQUIRE=True` against Render's internal `DATABASE_URL` and `PYTHON_VERSION=3.13.9` accepted by Render's Python runtime.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
-- [ ] Create Render Postgres + web service (use `render.yaml`), set env vars
+- [ ] Deploy the Render Blueprint (`render.yaml`) per `docs/deploy.md`: enter demo-only `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, verify `<url>/api/events`, run `smoke_test.py`, and record the deployed URL and Postgres creation date in `docs/memory.md` Status (free DB expires ~30 days after creation)
 - [ ] Create Vercel project for `frontend/`, set `VITE_API_BASE_URL`
 - [ ] Export every AI session unedited into `prompts/` and name the tool (Claude for planning, Antigravity for coding). Include the planning chat
 - [ ] Take screenshots for README
