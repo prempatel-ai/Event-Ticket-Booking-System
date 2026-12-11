@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 0 (not started)
-- Current task: T0.1
-- Last commit: none
-- Backend tests: 0 passing / coverage: n/a
+- Current phase: 0 (complete)
+- Current task: Phase 0 complete (ready for Phase 1)
+- Last commit: a057d74 (Phase 0 code & docs complete; followed by docs(memory))
+- Backend tests: 57 passing / coverage: n/a
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
@@ -51,7 +51,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 
 ## 4. Progress checklist
 Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
-- [ ] Phase 0: T0.1 T0.2 T0.3
+- [x] Phase 0: T0.1 T0.2 T0.3
 - [ ] Phase 1: T1.1 T1.2 T1.3 T1.4 T1.5
 - [ ] Phase 2: T2.1 T2.2 T2.3
 - [ ] Phase 3: T3.1 T3.2
@@ -71,10 +71,14 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 (none)
 
 ## 6. Deviations and small decisions (agent logs anything not specified in the docs)
-(none)
+- Python runtime: `Python 3.13.9` with `Django==5.2.20`, `djangorestframework==3.18.3`, `psycopg[binary]==3.3.10`.
+- Local PostgreSQL 16 runs via Docker Compose inside WSL2 Ubuntu (`Docker Compose v2.40.3`) exposing `localhost:5432` to the Windows Python runtime.
+- Git repository initialized with `--object-format=sha256` to match the existing `origin` remote (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`), building on its initial `LICENSE` commit (`47a7027`).
+- `ApiNotFoundView` accepts all standard HTTP methods (`GET/POST/PUT/PATCH/DELETE/HEAD/OPTIONS`) on `api/<path:rest>` and raises DRF `NotFound` so unknown `/api/*` routes always return the 404 JSON envelope regardless of `DEBUG`.
+- `config/settings.py` validates `DATABASE_URL` presence and parses `JWT_ACCESS_MINUTES` / `JWT_REFRESH_DAYS` via `_env_int`. Settings tests patch `dotenv.load_dotenv` when reloading `config.settings` so local `.env` does not mask missing-env assertions.
 
 ## 7. Owner-only actions (agent reminds, owner does)
-- [ ] Create the public GitHub repo and add `origin`
+- [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
 - [ ] Create Render Postgres + web service (use `render.yaml`), set env vars
 - [ ] Create Vercel project for `frontend/`, set `VITE_API_BASE_URL`
 - [ ] Export every AI session unedited into `prompts/` and name the tool (Claude for planning, Antigravity for coding). Include the planning chat
