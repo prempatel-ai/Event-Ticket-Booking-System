@@ -6,9 +6,21 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
 from apps.accounts.serializers import LoginSerializer, RegisterSerializer, UserSerializer
 from apps.accounts.services import authenticate_credentials, register_user
 from apps.accounts.tokens import issue_tokens
+
+
+def auth_response(user: User, http_status: int) -> Response:
+    """Build the unified `{user, access, refresh}` JSON response."""
+    return Response(
+        {
+            "user": UserSerializer(user).data,
+            **issue_tokens(user),
+        },
+        status=http_status,
+    )
 
 
 class RegisterView(APIView):
@@ -22,13 +34,7 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = register_user(**serializer.validated_data)
-        return Response(
-            {
-                "user": UserSerializer(user).data,
-                **issue_tokens(user),
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        return auth_response(user, status.HTTP_201_CREATED)
 
 
 class LoginView(APIView):
@@ -42,10 +48,4 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = authenticate_credentials(**serializer.validated_data)
-        return Response(
-            {
-                "user": UserSerializer(user).data,
-                **issue_tokens(user),
-            },
-            status=status.HTTP_200_OK,
-        )
+        return auth_response(user, status.HTTP_200_OK)
