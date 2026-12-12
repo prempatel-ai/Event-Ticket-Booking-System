@@ -41,6 +41,7 @@ def test_smoke_script_passes_end_to_end_against_live_server(
     captured = capsys.readouterr()
     assert exit_code == 0, captured.out + captured.err
     assert "12/12 steps passed" in captured.out
+    assert "generated codes" in captured.out.lower()
 
 
 @pytest.mark.django_db(transaction=True)
