@@ -98,34 +98,7 @@ function buildBodyProps({ isDesktop, qState, data, events, visible, now, showToa
   };
 }
 
-function buildPaginationProps(isDesktop, qState, data, events, visible) {
-  return {
-    isDesktop,
-    page: qState.page,
-    pageSize: DESKTOP_PAGE_SIZE,
-    total: events.length,
-    visibleCount: visible.length,
-    onPageChange: (p) => qState.update({ page: p }),
-    onLoadMore: () => data.setMobileCount((c) => c + MOBILE_PAGE_SIZE),
-  };
-}
-
-/** Combine URL query params, async loading, quick-add seats, export, and edit state for `EventsPanel`. */
-export function useEventsPanelState() {
-  const isDesktop = useMediaQuery('(min-width: 768px)');
-  const navigate = useNavigate();
-  const now = useNow();
-  const { showToast } = useToast();
-  const qState = useEventQueryParams();
-  const data = useEventsData(qState, now);
-  const closeEdit = useCallback(() => qState.update({ edit: '' }), [qState.update]); // eslint-disable-line react-hooks/exhaustive-deps
-  const editState = useEditEvent({
-    editId: qState.editId,
-    now,
-    showToast,
-    onClose: closeEdit,
-    onSaved: data.reloadAll,
-  });
+function assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate }) {
   const events = data.listState.data || [];
   const visible = isDesktop
     ? events.slice((qState.page - 1) * DESKTOP_PAGE_SIZE, qState.page * DESKTOP_PAGE_SIZE)
@@ -161,6 +134,34 @@ export function useEventsPanelState() {
       showToast,
       navigate,
     }),
-    paginationProps: buildPaginationProps(isDesktop, qState, data, events, visible),
+    paginationProps: {
+      isDesktop,
+      page: qState.page,
+      pageSize: DESKTOP_PAGE_SIZE,
+      total: events.length,
+      visibleCount: visible.length,
+      onPageChange: (p) => qState.update({ page: p }),
+      onLoadMore: () => data.setMobileCount((c) => c + MOBILE_PAGE_SIZE),
+    },
   };
+}
+
+/** Combine URL query params, async loading, quick-add seats, export, and edit state for `EventsPanel`. */
+export function useEventsPanelState() {
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const navigate = useNavigate();
+  const now = useNow();
+  const { showToast } = useToast();
+  const qState = useEventQueryParams();
+  const data = useEventsData(qState, now);
+  const update = qState.update;
+  const closeEdit = useCallback(() => update({ edit: '' }), [update]);
+  const editState = useEditEvent({
+    editId: qState.editId,
+    now,
+    showToast,
+    onClose: closeEdit,
+    onSaved: data.reloadAll,
+  });
+  return assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate });
 }
