@@ -43,7 +43,8 @@ describe('frontend design and code guardrails', () => {
     const arbRe = /\b[a-z:-]+-\[[^\]]+\]/g;
     for (const file of allSrcFiles()) {
       const r = rel(file);
-      if (r.startsWith('ui/') || r.startsWith('admin/layout/') || r === 'design/tokens.js') continue;
+      if (r.startsWith('ui/') || r.startsWith('admin/layout/') || r === 'design/tokens.js')
+        continue;
       const text = fs.readFileSync(file, 'utf8');
       expect(text.match(arbRe) || [], `Arbitrary bracket utility in ${r}`).toEqual([]);
     }
@@ -105,7 +106,9 @@ describe('frontend design and code guardrails', () => {
       for (const m of text.matchAll(/(?:className=|const [A-Z_]+ =\s*)'([^']{40,})'/g)) {
         const cls = m[1].replace(/\s+/g, ' ').trim();
         if (seen.has(cls)) {
-          throw new Error(`Duplicate long class string in ${rel(file)} and ${seen.get(cls)}: ${cls}`);
+          throw new Error(
+            `Duplicate long class string in ${rel(file)} and ${seen.get(cls)}: ${cls}`
+          );
         }
         seen.set(cls, rel(file));
       }

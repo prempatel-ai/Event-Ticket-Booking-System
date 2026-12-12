@@ -1,9 +1,6 @@
 import { forwardRef, useRef } from 'react';
-import { cx, layoutClass } from '../lib/cx.js';
+import { cx, layoutClass, SEG_ITEM_BASE } from '../lib/cx.js';
 import { nextRadioIndex } from '../lib/focusTrap.js';
-
-const ITEM_BASE =
-  'inline-flex items-center min-h-9 px-4.5 border-0 rounded-10 text-14 font-semibold font-sans cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 
 function SegmentedItem({ opt, active, onClick, onKeyDown, setRef }) {
   return (
@@ -16,7 +13,7 @@ function SegmentedItem({ opt, active, onClick, onKeyDown, setRef }) {
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cx(
-        ITEM_BASE,
+        SEG_ITEM_BASE,
         active ? 'bg-surface text-ink shadow-seg' : 'bg-transparent text-muted'
       )}
     >
@@ -25,12 +22,11 @@ function SegmentedItem({ opt, active, onClick, onKeyDown, setRef }) {
   );
 }
 
-/**
- * Segmented control with radiogroup semantics and arrow/Home/End keyboard navigation.
- * @param {{ options: Array<{ value: string, label: string }>, value: string, onChange: (val: string) => void, label: string, className?: string }} props
- */
-export const Segmented = forwardRef(function Segmented(props, ref) {
-  const { options, value, onChange, label, className, ...rest } = props;
+/** Segmented radiogroup control with wrapping arrow/Home/End keyboard navigation. */
+export const Segmented = forwardRef(function Segmented(
+  { options, value, onChange, label, className, ...rest },
+  ref
+) {
   const itemRefs = useRef([]);
   const handleKey = (e, idx) => {
     const nextIdx = nextRadioIndex(e.key, idx, options.length);
