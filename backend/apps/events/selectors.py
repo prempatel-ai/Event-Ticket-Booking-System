@@ -8,9 +8,9 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from apps.common.clock import Clock
-from apps.common.exceptions import EventNotFound
+from apps.common.exceptions import EventImageNotFound, EventNotFound, EventPerformerNotFound
 from apps.events.constants import is_valid_pk
-from apps.events.models import Event
+from apps.events.models import Event, EventImage, EventPerformer
 
 
 @dataclass(frozen=True)
@@ -72,3 +72,45 @@ def search_events(params: Mapping[str, Any], clock: Clock) -> QuerySet[Event]:
         if rule.param in params:
             queryset = queryset.filter(rule.build_q(params[rule.param]))
     return queryset
+
+
+def event_images_for_event(event_id: int) -> QuerySet[EventImage]:
+    """Return ordered EventImage metadata rows for an event, deferring binary bytes."""
+    get_event(event_id)
+    return EventImage.objects.filter(event_id=event_id).defer("data")
+
+
+def get_event_image(event_id: int, image_id: int) -> EventImage:
+    """Return a single EventImage belonging to event_id or raise NotFound."""
+    get_event(event_id)
+    if not is_valid_pk(image_id):
+        raise EventImageNotFound()
+    image = EventImage.objects.filter(pk=image_id, event_id=event_id).first()
+    if image is None:
+        raise EventImageNotFound()
+    return image
+
+
+def event_lineup_for_event(event_id: int) -> QuerySet[EventPerformer]:
+    """Return ordered EventPerformer rows for an event, deferring binary photos."""
+    get_event(event_id)
+    return EventPerformer.objects.filter(event_id=event_id).defer("photo_data")
+
+
+def get_event_performer(event_id: int, performer_id: int) -> EventPerformer:
+    """Return a single EventPerformer belonging to event_id or raise NotFound."""
+    get_event(event_id)
+    if not is_valid_pk(performer_id):
+        raise EventPerformerNotFound()
+    performer = EventPerformer.objects.filter(pk=performer_id, event_id=event_id).first()
+    if performer is None:
+        raise EventPerformerNotFound()
+    return performer
+
+
+def get_event_performer_photo(event_id: int, performer_id: int) -> EventPerformer:
+    """Return a performer that has a stored photo or raise EventPerformerNotFound."""
+    performer = get_event_performer(event_id, performer_id)
+    if performer.photo_data is None or not performer.photo_content_type:
+        raise EventPerformerNotFound()
+    return performer
