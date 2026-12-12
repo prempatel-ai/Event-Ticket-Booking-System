@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Input, Modal } from '../../ui/index.js';
+import { Icon, Modal } from '../../ui/index.js';
 
 const POPULAR_CITIES = [
   'Mumbai',
@@ -29,28 +29,26 @@ export function CityPickerModal({ open, city, onSelect, onClose }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} titleId="city-picker-title" className="w-[720px]">
+    <Modal open={open} onClose={onClose} titleId="city-picker-title" className="w-[680px]">
       <div className="box-border p-6">
         <h2 id="city-picker-title" className="sr-only">
           Select your city
         </h2>
 
-        <div className="relative">
-          <span className="pointer-events-none absolute left-3.5 top-3 text-subtle">
-            <Icon name="search" size={18} />
-          </span>
-          <Input
+        <div className="flex h-11 items-center gap-2.5 rounded-10 border border-solid border-field bg-surface px-3.5 focus-within:border-brand">
+          <Icon name="search" size={18} className="shrink-0 text-subtle" />
+          <input
             aria-label="Search for your city"
             placeholder="Search for your city"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="pl-10"
+            className="w-full border-0 bg-transparent font-sans text-14 font-medium text-ink outline-none placeholder:text-subtle"
           />
         </div>
 
         <div className="mt-5 text-center text-13 font-semibold text-muted">Popular Cities</div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {filtered.map((c) => {
             const active = city === c;
             return (
@@ -60,14 +58,11 @@ export function CityPickerModal({ open, city, onSelect, onClose }) {
                 onClick={() => pick(c)}
                 className={
                   active
-                    ? 'flex cursor-pointer flex-col items-center gap-1.5 rounded-10 border border-solid border-brand bg-brand-soft px-2 py-3 text-13 font-bold text-brand-ink'
-                    : 'flex cursor-pointer flex-col items-center gap-1.5 rounded-10 border border-solid border-line bg-surface px-2 py-3 text-13 font-medium text-ink-2 hover:border-ink hover:bg-canvas-alt'
+                    ? 'cursor-pointer rounded-10 border border-solid border-brand bg-brand-soft px-3 py-3 text-center text-14 font-bold text-brand-ink'
+                    : 'cursor-pointer rounded-10 border border-solid border-transparent bg-transparent px-3 py-3 text-center text-14 font-medium text-ink-2 hover:bg-canvas-alt hover:text-ink'
                 }
               >
-                <span className="grid h-8 w-8 place-items-center rounded-8 bg-canvas-alt text-12 font-bold text-ink">
-                  {c.slice(0, 2).toUpperCase()}
-                </span>
-                <span>{c}</span>
+                {c}
               </button>
             );
           })}
