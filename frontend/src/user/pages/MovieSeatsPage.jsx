@@ -2,51 +2,93 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Button, Card, Muted, useToast } from '../../ui/index.js';
+import { Button, Card, Modal, Muted, useToast } from '../../ui/index.js';
 import { userApi } from '../api/userApi.js';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
-const ROWS = ['A', 'B', 'C', 'D', 'E', 'F'];
-const COLS = [1, 2, 3, 4, 5, 6, 7, 8];
-const TAKEN = new Set(['C4', 'C5', 'D5', 'D6', 'E3']);
+const DATES = [
+  { id: '2026-12-12', day: 'SAT', num: '12', mon: 'DEC' },
+  { id: '2026-12-13', day: 'SUN', num: '13', mon: 'DEC' },
+  { id: '2026-12-14', day: 'MON', num: '14', mon: 'DEC' },
+  { id: '2026-12-15', day: 'TUE', num: '15', mon: 'DEC' },
+];
 
-/** Interactive movie seat selection page matching UMovieSeats.dc.html. */
+const CINEMAS = [
+  {
+    id: 'pvr',
+    name: 'PVR: Phoenix Marketcity, Pune',
+    info: 'Cancellation available',
+    times: ['11:00 AM', '02:15 PM', '05:30 PM', '08:45 PM'],
+  },
+  {
+    id: 'cinepolis',
+    name: 'Cinépolis: Seasons Mall, Pune',
+    info: 'Non-cancellable',
+    times: ['12:10 PM', '03:40 PM', '07:00 PM', '10:15 PM'],
+  },
+];
+
+const TIERS = [
+  { id: 'recliner', label: 'RECLINER', price: 450, rows: ['A'] },
+  { id: 'prime', label: 'PRIME', price: 280, rows: ['B', 'C', 'D'] },
+  { id: 'classic', label: 'CLASSIC', price: 220, rows: ['E', 'F'] },
+];
+
+const COLS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const TAKEN = new Set(['A3', 'A4', 'C4', 'C5', 'D5', 'D6', 'E7', 'E8']);
+
+function seatPrice(seatId) {
+  const row = seatId[0];
+  return TIERS.find((t) => t.rows.includes(row))?.price || 220;
+}
+
+/** BookMyShow-style movie showtime, seat-count modal, and tiered seat map. */
 export function MovieSeatsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { data: event } = useAsync(() => userApi.events.get(id), [id]);
-  const [showtime, setShowtime] = useState('');
+
+  const [dateId, setDateId] = useState(DATES[0].id);
+  const [slot, setSlot] = useState(null); // { cinema, time }
+  const [countModalOpen, setCountModalOpen] = useState(false);
+  const [targetCount, setTargetCount] = useState(2);
   const [selected, setSelected] = useState([]);
   const [saving, setSaving] = useState(false);
 
   if (!event) {
     return (
       <UserLayout>
-        <Muted>Loading event...</Muted>
+        <Muted>Loading movie...</Muted>
       </UserLayout>
     );
   }
 
-  const times = event.showtimes?.length ? event.showtimes : ['5:30 PM', '8:45 PM'];
-  const activeTime = showtime || times[0];
-  const total = selected.length * event.price;
+  const total = selected.reduce((sum, s) => sum + seatPrice(s), 0);
+
+  function openShowtime(cinema, time) {
+    setSlot({ cinema, time });
+    setSelected([]);
+    setCountModalOpen(true);
+  }
 
   function toggleSeat(seatId) {
     if (TAKEN.has(seatId)) return;
-    setSelected((prev) =>
-      prev.includes(seatId) ? prev.filter((s) => s !== seatId) : [...prev, seatId]
-    );
+    setSelected((prev) => {
+      if (prev.includes(seatId)) return prev.filter((s) => s !== seatId);
+      if (prev.length >= targetCount) return [...prev.slice(1), seatId];
+      return [...prev, seatId];
+    });
   }
 
-  async function handleConfirm() {
+  async function handlePay() {
     if (!selected.length || saving) return;
     setSaving(true);
     try {
       await userApi.bookings.create({
         eventId: event.id,
         seats: selected,
-        showtime: activeTime,
+        showtime: slot ? `${slot.cinema} · ${slot.time}` : '',
       });
       showToast({ message: `Booked ${selected.length} seats for ${event.name}` });
       navigate('/bookings');
@@ -57,105 +99,206 @@ export function MovieSeatsPage() {
 
   return (
     <UserLayout>
-      <div className="mb-4">
-        <Link to="/" className="text-14 font-bold text-brand-ink no-underline">
-          ← Back to events
-        </Link>
-      </div>
+      {!slot || countModalOpen ? (
+        <div className="flex flex-col gap-5">
+          <div>
+            <Link to="/" className="text-13 font-semibold text-brand-ink no-underline">
+              ← Back to events
+            </Link>
+            <h1 className="mt-2 text-28 font-semibold tracking-tight-04 text-ink">{event.name}</h1>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {['2h 15m', 'UA16+', 'Sci-Fi · Action'].map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full border border-solid border-field bg-surface px-3 py-0.5 text-12 font-medium text-muted"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
-        <Card>
-          <h1 className="m-0 text-24 font-semibold tracking-tight-04 text-ink">{event.name}</h1>
-          <Muted size={14} className="mt-1">
-            {event.venue} · {event.city}
-          </Muted>
+          <div className="flex gap-2 overflow-x-auto border-0 border-b border-solid border-line pb-3">
+            {DATES.map((d) => {
+              const active = dateId === d.id;
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => setDateId(d.id)}
+                  className={
+                    active
+                      ? 'flex w-14 cursor-pointer flex-col items-center rounded-10 border-0 bg-brand py-2 text-surface'
+                      : 'flex w-14 cursor-pointer flex-col items-center rounded-10 border-0 bg-transparent py-2 text-ink-2 hover:bg-surface'
+                  }
+                >
+                  <span className="text-11 font-medium">{d.day}</span>
+                  <b className="text-16">{d.num}</b>
+                  <span className="text-11">{d.mon}</span>
+                </button>
+              );
+            })}
+          </div>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            {times.map((t) => (
+          <div className="flex flex-col gap-3">
+            {CINEMAS.map((c) => (
+              <Card key={c.id} className="flex flex-col gap-3 p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <b className="text-15 text-ink">{c.name}</b>
+                  <Muted size={12}>{c.info}</Muted>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  {c.times.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => openShowtime(c.name, t)}
+                      className="cursor-pointer rounded-8 border border-solid border-ok bg-surface px-4 py-2 text-13 font-semibold text-ok-ink hover:bg-ok-soft"
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5 pb-20">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-12 border border-solid border-line bg-surface px-5 py-3.5">
+            <div className="flex items-center gap-3">
               <button
-                key={t}
                 type="button"
-                onClick={() => setShowtime(t)}
+                onClick={() => setSlot(null)}
+                className="cursor-pointer rounded-8 border border-solid border-field bg-surface px-2.5 py-1.5 text-13 font-semibold text-ink-2"
+              >
+                ←
+              </button>
+              <div>
+                <b className="text-16 text-ink">{event.name}</b>
+                <Muted size={12}>
+                  {slot.cinema} | {slot.time}
+                </Muted>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => setCountModalOpen(true)}
+              className="min-h-9 px-3 text-13"
+            >
+              {targetCount} Tickets
+            </Button>
+          </div>
+
+          <Card className="overflow-x-auto p-6">
+            <div className="mx-auto flex min-w-[520px] max-w-[680px] flex-col gap-6">
+              {TIERS.map((tier) => (
+                <div key={tier.id}>
+                  <div className="mb-2.5 border-0 border-b border-solid border-line-soft pb-1 text-12 font-semibold text-muted">
+                    {formatPrice(tier.price)} {tier.label}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    {tier.rows.map((row) => (
+                      <div key={row} className="flex items-center gap-2">
+                        <span className="w-5 text-12 font-bold text-muted">{row}</span>
+                        <div className="flex flex-1 justify-center gap-1.5">
+                          {COLS.map((col) => {
+                            const seatId = `${row}${col}`;
+                            const isTaken = TAKEN.has(seatId);
+                            const isSelected = selected.includes(seatId);
+                            return (
+                              <button
+                                key={seatId}
+                                type="button"
+                                disabled={isTaken}
+                                aria-label={`Seat ${seatId}`}
+                                onClick={() => toggleSeat(seatId)}
+                                className={
+                                  isTaken
+                                    ? 'h-7 w-7 cursor-not-allowed rounded-4 border-0 bg-chip text-11 text-subtle'
+                                    : isSelected
+                                      ? 'h-7 w-7 cursor-pointer rounded-4 border-0 bg-ok text-11 font-bold text-surface'
+                                      : 'h-7 w-7 cursor-pointer rounded-4 border border-solid border-ok bg-surface text-11 font-semibold text-ok-ink hover:bg-ok-soft'
+                                }
+                              >
+                                {String(col).padStart(2, '0')}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              <div className="mt-4 text-center">
+                <div className="mx-auto h-2 w-2/3 rounded-full bg-brand-soft" />
+                <Muted size={11} className="mt-1.5">
+                  All eyes this way please!
+                </Muted>
+              </div>
+            </div>
+          </Card>
+
+          <div className="fixed bottom-0 left-0 right-0 z-20 flex items-center justify-between border-0 border-t border-solid border-line bg-surface px-6 py-3 shadow-nav">
+            <div className="text-13 text-muted">
+              {selected.length ? (
+                <span>
+                  Selected: <b className="text-ink">{selected.join(', ')}</b>
+                </span>
+              ) : (
+                `Select ${targetCount} seat${targetCount > 1 ? 's' : ''}`
+              )}
+            </div>
+            <Button onClick={handlePay} disabled={!selected.length || saving} className="min-w-[180px]">
+              {saving ? 'Booking...' : `Pay ${formatPrice(total)}`}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <Modal
+        open={countModalOpen}
+        onClose={() => setCountModalOpen(false)}
+        titleId="seat-count-title"
+      >
+        <div className="box-border p-6 text-center">
+          <h2 id="seat-count-title" className="m-0 text-18 font-bold text-ink">
+            How many seats?
+          </h2>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onClick={() => setTargetCount(n)}
                 className={
-                  activeTime === t
-                    ? 'box-border h-10 cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft px-4 text-14 font-bold text-brand-ink'
-                    : 'box-border h-10 cursor-pointer rounded-8 border border-solid border-field bg-surface px-4 text-14 font-semibold text-ink-2'
+                  targetCount === n
+                    ? 'h-9 w-9 cursor-pointer rounded-full border-0 bg-brand text-14 font-bold text-surface'
+                    : 'h-9 w-9 cursor-pointer rounded-full border-0 bg-transparent text-14 font-semibold text-ink hover:bg-canvas-alt'
                 }
               >
-                {t}
+                {n}
               </button>
             ))}
           </div>
 
-          <div className="mt-8 text-center">
-            <div className="mx-auto mb-6 h-2 w-3/4 rounded-full bg-field" />
-            <Muted size={12} className="mb-4 uppercase tracking-wider">
-              Screen this way
-            </Muted>
-
-            <div className="inline-flex flex-col gap-2">
-              {ROWS.map((row) => (
-                <div key={row} className="flex items-center gap-2">
-                  <span className="w-5 text-12 font-bold text-muted">{row}</span>
-                  {COLS.map((col) => {
-                    const seatId = `${row}${col}`;
-                    const isTaken = TAKEN.has(seatId);
-                    const isSelected = selected.includes(seatId);
-                    return (
-                      <button
-                        key={seatId}
-                        type="button"
-                        disabled={isTaken}
-                        aria-label={`Seat ${seatId}`}
-                        onClick={() => toggleSeat(seatId)}
-                        className={
-                          isTaken
-                            ? 'h-8 w-8 cursor-not-allowed rounded-6 border-0 bg-chip text-11 font-semibold text-subtle'
-                            : isSelected
-                              ? 'h-8 w-8 cursor-pointer rounded-6 border-0 bg-brand text-11 font-bold text-surface'
-                              : 'h-8 w-8 cursor-pointer rounded-6 border border-solid border-field bg-surface text-11 font-semibold text-ink-2 hover:border-brand'
-                        }
-                      >
-                        {col}
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-        </Card>
-
-        <Card className="h-fit">
-          <h2 className="m-0 text-18 font-bold text-ink">Booking summary</h2>
-          <Muted size={13} className="mt-1">
-            Showtime: {activeTime}
-          </Muted>
-
-          <div className="mt-4 border-t border-solid border-line-soft pt-4 text-14">
-            <div className="flex justify-between">
-              <Muted>Selected seats</Muted>
-              <b className="text-ink">{selected.length ? selected.join(', ') : 'None'}</b>
-            </div>
-            <div className="mt-2 flex justify-between">
-              <Muted>Price per seat</Muted>
-              <span>{formatPrice(event.price)}</span>
-            </div>
-            <div className="mt-3 flex justify-between border-t border-solid border-line-soft pt-3 text-18">
-              <b>Total</b>
-              <b>{formatPrice(total)}</b>
-            </div>
+          <div className="mt-5 grid grid-cols-3 gap-2 border-0 border-t border-solid border-line-soft pt-4 text-12">
+            {TIERS.map((t) => (
+              <div key={t.id}>
+                <div className="font-medium text-muted">{t.label}</div>
+                <b className="text-14 text-ink">{formatPrice(t.price)}</b>
+                <div className="text-11 font-semibold text-ok-ink">AVAILABLE</div>
+              </div>
+            ))}
           </div>
 
-          <Button
-            onClick={handleConfirm}
-            disabled={!selected.length || saving}
-            className="mt-5 w-full"
-          >
-            {saving ? 'Confirming...' : `Confirm seats · ${formatPrice(total)}`}
+          <Button onClick={() => setCountModalOpen(false)} className="mt-6 w-full">
+            Select Seats
           </Button>
-        </Card>
-      </div>
+        </div>
+      </Modal>
     </UserLayout>
   );
 }

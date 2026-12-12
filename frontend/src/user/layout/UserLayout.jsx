@@ -18,7 +18,8 @@ export function UserLayout({
   onSearchChange,
   category = '',
   onCategoryChange,
-  city = 'Pune',
+  city = 'All cities',
+  onCityChange,
 }) {
   const { pathname } = useLocation();
 
@@ -53,9 +54,24 @@ export function UserLayout({
             )}
 
             <div className="ml-auto flex items-center gap-3 md:gap-5">
-              <span className="hidden items-center gap-1.5 text-14 font-semibold text-ink-2 sm:inline-flex">
-                {city}
-              </span>
+              {onCityChange ? (
+                <select
+                  aria-label="City"
+                  value={city}
+                  onChange={(e) => onCityChange(e.target.value)}
+                  className="h-9 cursor-pointer rounded-8 border border-solid border-field bg-surface px-2.5 text-14 font-semibold text-ink-2 outline-none hover:border-ink"
+                >
+                  <option value="All cities">All cities</option>
+                  <option value="Pune">Pune</option>
+                  <option value="Mumbai">Mumbai</option>
+                  <option value="Delhi">Delhi</option>
+                  <option value="Kolkata">Kolkata</option>
+                </select>
+              ) : (
+                <span className="hidden items-center gap-1.5 text-14 font-semibold text-ink-2 sm:inline-flex">
+                  {city}
+                </span>
+              )}
               <Link
                 to="/bookings"
                 className={
@@ -65,12 +81,6 @@ export function UserLayout({
                 }
               >
                 My Bookings
-              </Link>
-              <Link
-                to="/admin"
-                className="hidden text-13 font-medium text-muted no-underline hover:text-ink sm:inline"
-              >
-                Admin
               </Link>
               <Link
                 to="/profile"

@@ -129,6 +129,8 @@ export function UserEventsPage() {
       onSearchChange={setSearch}
       category={category}
       onCategoryChange={setCategory}
+      city={city}
+      onCityChange={setCity}
     >
       <div className="flex flex-col gap-6">
         {featured && !category && !debouncedSearch && (
@@ -160,19 +162,6 @@ export function UserEventsPage() {
           aria-label="Filter events"
           className="flex flex-wrap items-center gap-2.5"
         >
-          <Select
-            aria-label="City"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            className="w-auto min-w-[140px]"
-          >
-            <option value="All cities">All cities</option>
-            <option value="Pune">Pune</option>
-            <option value="Mumbai">Mumbai</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Kolkata">Kolkata</option>
-          </Select>
-
           <label className="m-0 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-10 border border-solid border-field bg-surface px-3.5 text-14 font-semibold text-ink-2">
             <input
               type="checkbox"

@@ -32,11 +32,14 @@ describe('MovieSeatsPage, UserBookingsPage, and UserProfilePage', () => {
     renderFlow(['/events/evt-movie-1/seats']);
 
     expect(await screen.findByRole('heading', { name: 'Neon Harbor' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Seat A1' }));
+    await user.click(screen.getByRole('button', { name: '11:00 AM' }));
+    await user.click(await screen.findByRole('button', { name: 'Select Seats' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Seat A1' }));
     await user.click(screen.getByRole('button', { name: 'Seat A2' }));
 
     expect(screen.getByText('A1, A2')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Confirm seats · ₹440/i }));
+    await user.click(screen.getByRole('button', { name: /Pay ₹900/i }));
     expect(await screen.findByRole('status')).toHaveTextContent('Booked 2 seats for Neon Harbor');
     expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeInTheDocument();
   });
