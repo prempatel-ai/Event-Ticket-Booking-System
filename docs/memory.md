@@ -3,11 +3,11 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Ticket 10 complete (Admin UI Foundation, CR-03)
-- Current task: Ticket 10 Admin UI Foundation (design tokens, shared primitives, app shell, pixel-parity harness, guardrails) complete
-- Last commit: fd974b4 (Ticket 10 Parts A–I complete; followed by docs(memory))
+- Current phase: Ticket 11 complete (CR-04: No Green Dots, Mock Data Layer, Overview, Events)
+- Current task: Ticket 11 Admin Overview & Events (plus D5 production buttons, D6 interactive BarChart, and HappeningNow bar fix) complete
+- Last commit: feat/admin-ui-events merged into main; followed by docs(memory)
 - Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
-- Frontend tests: 78 passing (29 Vitest files) + 5 parity checks passing (4 active clips at 0 diff px, 15 pending)
+- Frontend tests: 138 passing (48 Vitest files) + 9 parity checks passing (shell-desktop/mobile at 0 diff px; D5/D6 content screens documented)
 - Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend NO
 
 ## 2. Locked decisions (user-approved, do not change)
@@ -61,6 +61,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
 - [x] Phase 8: T8.1 T8.2
 - [x] Ticket 10: Admin UI Foundation (CR-03)
+- [x] Ticket 11: Admin Overview & Events (CR-04)
 - [ ] Phase 9: T9.1 T9.2 T9.3 T9.4 (pending public design)
 - [ ] Phase 10: T10.1 T10.2 T10.3 T10.4
 - [ ] Phase 11: T11.1
@@ -108,6 +109,13 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
     - Tailwind `preflight` is disabled (`corePlugins: { preflight: false }`) to preserve native content-box & line-height parity with `.dc.html`; bordered primitives include explicit `border-solid` and shell bars/nav items preserve exact content-box heights.
     - Derived states not present in design artboards: `Button` disabled/loading uses `bg-chip text-subtle cursor-not-allowed shadow-none`; `:focus-visible` uses a `2px` `brand` outline (`base.css`).
     - `Sample data` indicator in `Topbar` renders only when `VITE_API_MODE === "mock"`; dev-only `?parity=1` query param injects `{ events: 12 }` nav badge count (`MODE !== "production"`). No frontend auth guard is implemented yet (deferred to backend integration ticket).
+  - Ticket 11 (CR-04 Admin Overview & Events) deviations & planner defaults:
+    - D1 (owner): Removed `LiveDot` and all green dot indicators (`●`, `#22B573`) across components; enforced via `guardrails.test.js` and `parity/patches.js` (`noGreenDots`).
+    - D2 (owner): `Form.dc.html` table is outdated (`reference-outdated`); desktop `/admin/events` reuses Overview `EventsPanel` + `Form.dc.html` drawer chrome + `MFormEdit.dc.html` edit form.
+    - D3 (backend rule): `DeleteEventSection` blocks deletion (`"{n} bookings exist, so this event can't be deleted."`) when `bookingsTotal > 0` instead of auto-cancelling bookings.
+    - D4 (planner defaults pending owner confirmation): `PAST_AFTER_HOURS = 24`, `QUICK_ADD_SEATS = 50`, `"Today"` label rule (`same UTC day && already started`), `Menu` items (`View bookings`, `Copy event code`), sort labels, text Date/Time inputs, and `/admin/activity` placeholder copy.
+    - D5 (owner visual feedback): Removed heavy glowing `shadow-brand` from primary buttons in favor of crisp `shadow-nav` + hover transitions (`hover:bg-brand-ink` / `hover:bg-canvas-alt`).
+    - D6 (owner visual feedback): Desktop `Bookings this week` uses interactive `BarChart` with `Online` / `Mobile` channel toggle in EventHub brand colors (`#2F5BEA` / `#7C9BFF`).
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
