@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { formatPrice } from '../../lib/format.js';
-import { Button, Icon, Input, Muted, Select } from '../../ui/index.js';
+import { Button, Icon, Input, Modal, Muted, Select } from '../../ui/index.js';
 
 const HISTOGRAM = [22, 38, 56, 74, 92, 100, 82, 66, 50, 38, 26, 18];
 const DATE_OPTIONS = [
@@ -88,7 +88,7 @@ export function EventFilterBar({
     >
       <button
         type="button"
-        onClick={activeCount > 0 ? onClearAll : undefined}
+        onClick={() => toggle('all')}
         className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-10 border border-solid border-ink bg-ink px-3.5 text-14 font-semibold text-surface"
       >
         <Icon name="filter" size={16} />
@@ -99,6 +99,79 @@ export function EventFilterBar({
           </span>
         )}
       </button>
+
+      <Modal open={openMenu === 'all'} onClose={() => setOpenMenu('')} titleId="all-filters-title">
+        <div className="box-border p-6">
+          <div className="flex items-center justify-between">
+            <h2 id="all-filters-title" className="m-0 text-18 font-bold text-ink">
+              All filters
+            </h2>
+            <button
+              type="button"
+              onClick={() => setOpenMenu('')}
+              aria-label="Close"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-8 border-0 bg-transparent text-muted hover:bg-canvas-alt hover:text-ink"
+            >
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-5">
+            <div>
+              <div className="mb-2 text-13 font-bold text-ink">Date</div>
+              <div className="flex flex-wrap gap-2">
+                {DATE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id || 'any'}
+                    type="button"
+                    onClick={() => onDateChange(opt.id)}
+                    className={
+                      dateFilter === opt.id
+                        ? 'cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft px-3.5 py-2 text-13 font-bold text-brand-ink'
+                        : 'cursor-pointer rounded-8 border border-solid border-field bg-surface px-3.5 py-2 text-13 font-medium text-ink-2 hover:bg-canvas-alt'
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-13 font-bold text-ink">Venue</div>
+              <Select value={venue} onChange={(e) => onVenueChange(e.target.value)}>
+                <option value="">All venues</option>
+                {VENUES.map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <label className="m-0 flex cursor-pointer items-center gap-2.5 text-14 font-semibold text-ink">
+              <input
+                type="checkbox"
+                checked={hideSoldOut}
+                onChange={(e) => onHideSoldOutChange(e.target.checked)}
+                className="m-0 h-4 w-4 accent-brand"
+              />
+              Hide sold out events
+            </label>
+          </div>
+
+          <div className="mt-6 flex items-center justify-between border-0 border-t border-solid border-line-soft pt-4">
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="cursor-pointer border-0 bg-transparent text-14 font-bold text-brand-ink"
+            >
+              Clear all
+            </button>
+            <Button onClick={() => setOpenMenu('')}>Show {resultCount} events</Button>
+          </div>
+        </div>
+      </Modal>
 
       <div className="relative">
         <FilterPill
