@@ -21,6 +21,25 @@ export const MENU_POPOVER_CLS =
   'absolute right-0 mt-1 w-44 bg-surface border border-solid border-line rounded-10 shadow-hairline py-1 z-30';
 export const MENU_ITEM_CLS =
   'w-full text-left bg-transparent border-0 px-3.5 py-2 text-14 text-ink hover:bg-canvas-alt cursor-pointer';
+export const AVATAR_MENU_CLS =
+  'absolute right-0 mt-2 w-60 bg-surface border border-solid border-line rounded-12 shadow-seg p-1.5 z-50';
+export const AVATAR_BTN_CLS =
+  'rounded-full border-0 bg-transparent p-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
+export const AVATAR_ITEM_CLS =
+  'relative w-full flex items-center justify-between px-3 py-2 rounded-8 text-14 font-medium bg-transparent border border-solid cursor-pointer transition-colors';
+
+/** Computes class string for an AvatarDropdown menu item with left indicator bar on hover/active. */
+export function avatarItemClasses(danger, active) {
+  if (danger) {
+    return cx(AVATAR_ITEM_CLS, 'border-transparent text-danger-deep hover:bg-danger-soft');
+  }
+  return cx(
+    AVATAR_ITEM_CLS,
+    active
+      ? 'bg-canvas-alt border-line text-ink font-semibold shadow-row-active'
+      : 'border-transparent text-ink-2 hover:bg-canvas-alt hover:text-ink'
+  );
+}
 
 /** Joins truthy class name strings and nested arrays. */
 export function cx(...parts) {

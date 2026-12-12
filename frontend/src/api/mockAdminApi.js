@@ -1,4 +1,5 @@
 import { ApiError } from './ApiError.js';
+import { DESIGN_BOOKINGS, DESIGN_BOOKING_STATS } from './fixtures/bookingsSample.js';
 import { createMockStore, toAdminEvent } from './mockStore.js';
 
 const VALID_CATEGORIES = new Set(['concert', 'conference', 'sports', 'theatre', 'comedy']);
@@ -188,6 +189,66 @@ function buildExportCsv(listFn) {
   };
 }
 
+function filterBookings(list, { search, eventId, range }) {
+  const q = (search || '').trim().toLowerCase();
+  const maxDays = range === '7d' ? 7 : 30;
+  return list.filter((b) => {
+    if (eventId && b.eventId !== eventId) return false;
+    if (b.daysAgo > maxDays) return false;
+    if (!q) return true;
+    return [b.reference, b.guestName, b.guestEmail, b.eventName].some((f) =>
+      f.toLowerCase().includes(q)
+    );
+  });
+}
+
+function buildExportBookingsCsv(list) {
+  return async (params = {}) => {
+    const rows = await list(params);
+    const header = 'reference,guest_name,guest_email,event,tickets,total,status,booked';
+    const lines = rows.map((b) =>
+      [
+        b.reference,
+        b.guestName,
+        b.guestEmail,
+        b.eventName,
+        b.tickets,
+        b.total,
+        b.status,
+        b.bookedLabel,
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+    return [header, ...lines].join('\n');
+  };
+}
+
+function buildBookingsApi() {
+  const list = async (params = {}) => {
+    await maybeDelay();
+    const base = filterBookings(DESIGN_BOOKINGS, params);
+    return params.status ? base.filter((b) => b.status === params.status) : base;
+  };
+  return {
+    list,
+    async counts(params = {}) {
+      await maybeDelay();
+      const base = filterBookings(DESIGN_BOOKINGS, params);
+      return {
+        all: base.length,
+        confirmed: base.filter((b) => b.status === 'confirmed').length,
+        cancelled: base.filter((b) => b.status === 'cancelled').length,
+      };
+    },
+    async stats() {
+      await maybeDelay();
+      return structuredClone(DESIGN_BOOKING_STATS);
+    },
+    exportCsv: buildExportBookingsCsv(list),
+  };
+}
+
 /**
  * Create an isolated mock admin API instance backed by an in-memory store.
  * @param {() => Date} [getNow]
@@ -211,5 +272,6 @@ export function createMockAdminApi(getNow = () => new Date()) {
       return structuredClone(store.overview);
     },
     events: { ...eventsBase, exportCsv: buildExportCsv(eventsBase.list) },
+    bookings: buildBookingsApi(),
   };
 }

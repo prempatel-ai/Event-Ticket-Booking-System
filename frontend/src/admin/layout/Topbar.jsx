@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Avatar, Button, Input, SidebarTrigger } from '../../ui/index.js';
+import { useSidebar } from '../../lib/sidebarContext.jsx';
+import { Input, SidebarTrigger } from '../../ui/index.js';
+import { AccountMenu } from './AccountMenu.jsx';
+import { NotificationDropdown } from './NotificationDropdown.jsx';
+
+const ACCOUNT_ROUTES = { profile: '/admin', settings: '/admin/events', help: '/admin/activity' };
 
 function TopbarSearch({ onSubmitQuery }) {
   const [query, setQuery] = useState('');
@@ -23,13 +28,18 @@ function TopbarSearch({ onSubmitQuery }) {
 }
 
 /**
- * Desktop 64px topbar with sidebar trigger, global search bar, notifications button, and avatar.
+ * Desktop 64px topbar with sidebar trigger, search bar, notifications, and account menu.
  * @param {{ className?: string }} props
  */
 export function Topbar({ className }) {
   const navigate = useNavigate();
+  const { toggleSidebar } = useSidebar();
   const handleSearch = (q) =>
     navigate(q ? `/admin/events?search=${encodeURIComponent(q)}` : '/admin/events');
+  const handleAccount = (id) => {
+    if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
+    else if (id === 'shortcuts') toggleSidebar();
+  };
   return (
     <header
       className={cx(
@@ -42,22 +52,8 @@ export function Topbar({ className }) {
         <TopbarSearch onSubmitQuery={handleSearch} />
       </div>
       <div className="flex items-center gap-3">
-        <div className="relative">
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            icon="bell"
-            iconSize={18}
-            aria-label="Notifications"
-            onClick={() => navigate('/admin/activity')}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand"
-          />
-        </div>
-        <Avatar initials="AD" size={36} />
+        <NotificationDropdown />
+        <AccountMenu onSelect={handleAccount} />
       </div>
     </header>
   );
