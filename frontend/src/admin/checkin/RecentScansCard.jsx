@@ -17,7 +17,7 @@ const TONE = { valid: 'ok', used: 'wa', cancelled: 'no', wrong: 'no' };
 export function RecentScansCard({ scans, filter, onFilter, rejectedCount }) {
   const options = [
     { value: 'all', label: 'All' },
-    { value: 'rejected', label: `Rejected ${rejectedCount}` },
+    { value: 'rejected', label: `Rejected (${rejectedCount})` },
   ];
   const rows = filter === 'rejected' ? scans.filter((s) => s.result !== 'valid') : scans;
   return (
