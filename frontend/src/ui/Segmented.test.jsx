@@ -11,7 +11,9 @@ const OPTIONS = [
 
 describe('Segmented', () => {
   test('renders radiogroup with checked item and only checked item tabbable', () => {
-    render(<Segmented options={OPTIONS} value="confirmed" onChange={() => {}} label="Filter bookings" />);
+    render(
+      <Segmented options={OPTIONS} value="confirmed" onChange={() => {}} label="Filter bookings" />
+    );
     expect(screen.getByRole('radiogroup', { name: 'Filter bookings' })).toBeInTheDocument();
     const radios = screen.getAllByRole('radio');
     expect(radios).toHaveLength(3);

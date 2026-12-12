@@ -1,0 +1,47 @@
+import { forwardRef } from 'react';
+import { cx, layoutClass } from '../lib/cx.js';
+
+/** Scrollable data table wrapper matching EventHub table cell and border tokens. */
+export const Table = forwardRef(function Table({ caption, className, children, ...rest }, ref) {
+  return (
+    <div className={cx('overflow-x-auto', layoutClass(className))}>
+      <table ref={ref} className="w-full border-collapse" {...rest}>
+        {caption && <caption className="sr-only">{caption}</caption>}
+        {children}
+      </table>
+    </div>
+  );
+});
+
+/** Table header section wrapper. */
+export const Thead = ({ children, ...rest }) => <thead {...rest}>{children}</thead>;
+
+/** Table row wrapper. */
+export const Tr = ({ children, ...rest }) => <tr {...rest}>{children}</tr>;
+
+/** Column header cell with default scope="col". */
+export const Th = ({ scope = 'col', className, children, ...rest }) => (
+  <th
+    scope={scope}
+    className={cx(
+      'py-3.5 px-2.5 text-left text-12 text-muted font-semibold border-b border-line-soft',
+      layoutClass(className)
+    )}
+    {...rest}
+  >
+    {children}
+  </th>
+);
+
+/** Standard table data cell. */
+export const Td = ({ className, children, ...rest }) => (
+  <td
+    className={cx(
+      'py-3.5 px-2.5 text-left text-14 border-b border-line-soft',
+      layoutClass(className)
+    )}
+    {...rest}
+  >
+    {children}
+  </td>
+);
