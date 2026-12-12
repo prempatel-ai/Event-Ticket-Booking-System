@@ -1,4 +1,4 @@
-import { Badge, Field, FilterChips, Input, Muted } from '../../ui/index.js';
+import { Badge, Field, FilterChips, Input, Muted, Textarea } from '../../ui/index.js';
 import { CATEGORIES } from './constants.js';
 import { DeleteEventSection } from './DeleteEventSection.jsx';
 import { LocationFields, MediaAndSeats, ScheduleAndPriceFields } from './EditEventFields.jsx';
@@ -43,6 +43,26 @@ export function EditEventForm({ event, form, errors, deleteError, onField, onDel
         />
       </div>
       <LocationFields form={form} errors={errors} onField={onField} />
+      <Field label="Description" htmlFor="edit-description" error={errors.description}>
+        <Textarea
+          id="edit-description"
+          rows={3}
+          value={form.description || ''}
+          onChange={(e) => onField('description', e.target.value)}
+        />
+      </Field>
+      <Field
+        label="Gates"
+        htmlFor="edit-gates"
+        hint="Comma-separated gates used for live gate check-in."
+      >
+        <Input
+          id="edit-gates"
+          value={form.gates || 'Gate A, Gate B, Gate C'}
+          onChange={(e) => onField('gates', e.target.value)}
+          placeholder="Gate A, Gate B, Gate C"
+        />
+      </Field>
       <ScheduleAndPriceFields
         form={form}
         errors={errors}

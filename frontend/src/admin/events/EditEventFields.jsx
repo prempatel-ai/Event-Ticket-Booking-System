@@ -15,6 +15,13 @@ export function LocationFields({ form, errors, onField }) {
           aria-invalid={Boolean(errors.venue)}
         />
       </Field>
+      <Field label="Street address" htmlFor="edit-street" error={errors.streetAddress}>
+        <Input
+          id="edit-street"
+          value={form.streetAddress || ''}
+          onChange={(e) => onField('streetAddress', e.target.value)}
+        />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="City" htmlFor="edit-city" error={errors.city}>
           <Input
@@ -40,6 +47,13 @@ export function LocationFields({ form, errors, onField }) {
 export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
   return (
     <>
+      <Field label="Street address" htmlFor="edit-street" error={errors.streetAddress}>
+        <Input
+          id="edit-street"
+          value={form.streetAddress || ''}
+          onChange={(e) => onField('streetAddress', e.target.value)}
+        />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date" htmlFor="edit-date" error={errors.date || errors.startsAt}>
           <Input
@@ -58,6 +72,13 @@ export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
           />
         </Field>
       </div>
+      <Field label="Street address" htmlFor="edit-street" error={errors.streetAddress}>
+        <Input
+          id="edit-street"
+          value={form.streetAddress || ''}
+          onChange={(e) => onField('streetAddress', e.target.value)}
+        />
+      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Price (₹)" htmlFor="edit-price" error={errors.ticket_price}>
           <Input

@@ -605,6 +605,24 @@ export function NewEventPage() {
           </Section>
 
           <Section
+            title="Gates"
+            subtitle="Optional. Define entry gates used later in Gate check-in."
+          >
+            <Field
+              label="Entry gates"
+              htmlFor="new-event-gates"
+              hint="Comma-separated gate names (e.g. Gate A, Gate B, Gate C)."
+            >
+              <Input
+                id="new-event-gates"
+                value={form.gates || ''}
+                onChange={(e) => updateForm('gates', e.target.value)}
+                placeholder="Gate A, Gate B, Gate C"
+              />
+            </Field>
+          </Section>
+
+          <Section
             title="Lineup"
             subtitle="Optional. Add each performer with a photo and a short description."
           >
