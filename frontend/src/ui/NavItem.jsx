@@ -5,7 +5,7 @@ import { Badge } from './Badge.jsx';
 import { Icon } from './Icon.jsx';
 
 const BASE =
-  'flex items-center gap-3 min-h-control px-3.5 rounded-10 no-underline text-15 box-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+  'flex items-center gap-3 min-h-control px-3.5 rounded-10 no-underline text-15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 const ACTIVE = 'bg-surface shadow-nav border border-solid border-line font-bold text-ink';
 
 /**
@@ -35,7 +35,7 @@ export const NavItem = forwardRef(function NavItem(
           />
           <span>{children}</span>
           {count !== undefined && (
-            <Badge tone="ps" className="ml-auto">
+            <Badge tone="neutral" className="ml-auto">
               {count}
             </Badge>
           )}

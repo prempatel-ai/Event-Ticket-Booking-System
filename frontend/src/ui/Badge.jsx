@@ -6,6 +6,7 @@ const TONES = {
   no: 'bg-danger-soft text-danger-ink',
   wa: 'bg-warning-soft text-warning-ink',
   ps: 'bg-chip text-badge-ink',
+  neutral: 'bg-chip text-ink-2',
   brand: 'bg-brand-soft text-brand-ink',
 };
 

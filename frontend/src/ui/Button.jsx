@@ -7,6 +7,7 @@ const BASE =
 const VARIANTS = {
   primary: 'border-0 bg-brand text-surface shadow-brand',
   ghost: 'border border-solid border-field bg-surface text-ink shadow-none',
+  plain: 'border-0 bg-transparent text-ink-2 shadow-none',
 };
 const SIZES = { default: 'min-h-control px-5.5', sm: 'min-h-9 px-3.5' };
 const ICON_ONLY = { default: 'w-control h-control px-0', sm: 'w-9 h-9 px-0' };
@@ -23,7 +24,7 @@ function getClasses({ variant, size, iconOnly, fullWidth, isDisabled, className 
   );
 }
 
-/** Primary or ghost action button matching EventHub tokens. */
+/** Primary, ghost, or plain action button matching EventHub tokens. */
 export const Button = forwardRef(function Button(props, ref) {
   const {
     variant = 'primary',
@@ -33,6 +34,7 @@ export const Button = forwardRef(function Button(props, ref) {
     loading,
     disabled,
     icon,
+    iconSize,
     as: Component = 'button',
     type,
     className,
@@ -53,7 +55,7 @@ export const Button = forwardRef(function Button(props, ref) {
       {...compProps}
       {...rest}
     >
-      {icon && <Icon name={icon} size={size === 'sm' ? 18 : 20} />}
+      {icon && <Icon name={icon} size={iconSize ?? (size === 'sm' ? 18 : 20)} />}
       {children}
     </Component>
   );
