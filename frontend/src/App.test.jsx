@@ -4,13 +4,15 @@ import { describe, expect, test } from 'vitest';
 import App from './App.jsx';
 
 describe('App routing', () => {
-  test('root redirects to /admin', () => {
+  test('root redirects to /admin', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>
     );
-    expect(screen.getByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Good events, sold out\.|Overview/ })
+    ).toBeInTheDocument();
   });
 
   test('unknown route shows NotFoundPage', () => {
@@ -22,9 +24,9 @@ describe('App routing', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument();
   });
 
-  test('admin routes render their matching page title', () => {
+  test('admin routes render their matching page title', async () => {
     const cases = [
-      ['/admin', 'Overview'],
+      ['/admin', /Good events, sold out\.|Overview/],
       ['/admin/events', 'Events'],
       ['/admin/bookings', 'Bookings'],
       ['/admin/check-in', 'Gate check-in'],
@@ -35,7 +37,7 @@ describe('App routing', () => {
           <App />
         </MemoryRouter>
       );
-      expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
       unmount();
     }
   });

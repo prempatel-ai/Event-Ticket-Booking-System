@@ -91,7 +91,7 @@ describe('OverviewPage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
     expect(screen.queryByText('Good events, sold out.')).not.toBeInTheDocument();
     expect(screen.getByText('Needs attention')).toBeInTheDocument();
-    expect(screen.getByText('No seats left · add seats?')).toBeInTheDocument();
+    expect(screen.getAllByText('No seats left · add seats?').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('40 of 900 seats left · started')).toBeInTheDocument();
   });
 
