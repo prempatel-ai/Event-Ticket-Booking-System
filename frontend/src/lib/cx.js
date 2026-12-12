@@ -1,17 +1,20 @@
 const DISALLOWED = /^(?:[a-z-]+:)*(?:bg-|text-|rounded|shadow|border|font-|p[xytrbl]?-|min-h-|h-)/;
 
 const BTN_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-10 text-14 font-bold font-sans box-border cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+  'inline-flex items-center justify-center gap-2 rounded-8 text-14 font-semibold font-sans box-border cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 const BTN_VARIANTS = {
-  primary: 'border-0 bg-brand text-surface shadow-nav hover:bg-brand-ink',
+  primary:
+    'border border-solid border-brand-ink bg-brand text-surface shadow-nav hover:bg-brand-ink',
   ghost: 'border border-solid border-field bg-surface text-ink shadow-none hover:bg-canvas-alt',
   plain: 'border-0 bg-transparent text-ink-2 shadow-none hover:text-ink',
 };
-const BTN_SIZES = { default: 'min-h-control px-5.5', sm: 'min-h-9 px-3.5' };
+const BTN_SIZES = { default: 'min-h-10 px-4', sm: 'min-h-8 px-3 text-13' };
 const BTN_ICON_ONLY = { default: 'w-control h-control px-0', sm: 'w-9 h-9 px-0' };
 const BTN_DISABLED = 'bg-chip text-subtle border-line cursor-not-allowed shadow-none';
 export const SEG_ITEM_BASE =
   'inline-flex items-center min-h-9 px-4.5 border-0 rounded-10 text-14 font-semibold font-sans cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+export const CHART_TOOLTIP_CLS =
+  'pointer-events-none absolute z-10 bg-surface border border-solid border-line rounded-8 shadow-nav px-3 py-1.5 text-12 whitespace-nowrap';
 
 /** Joins truthy class name strings and nested arrays. */
 export function cx(...parts) {

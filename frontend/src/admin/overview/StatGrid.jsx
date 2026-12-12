@@ -24,7 +24,7 @@ export function StatGrid({ stats, compact = false }) {
     );
   }
   return (
-    <Card padding="none" className="grid grid-cols-4 py-2">
+    <Card padding="none" className="grid grid-cols-4">
       {stats.map((s, idx) => (
         <StatCard
           key={s.label}

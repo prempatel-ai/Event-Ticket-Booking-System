@@ -4,6 +4,7 @@ export { BarChart } from './BarChart.jsx';
 export { BottomSheet } from './BottomSheet.jsx';
 export { Button } from './Button.jsx';
 export { Card } from './Card.jsx';
+export { ChartTabs } from './ChartTabs.jsx';
 export { DonutGauge } from './DonutGauge.jsx';
 export { Drawer } from './Drawer.jsx';
 export { EmptyState } from './EmptyState.jsx';

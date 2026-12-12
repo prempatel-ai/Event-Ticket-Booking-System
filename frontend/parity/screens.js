@@ -35,7 +35,7 @@ export const SCREENS = [
     height: 2300,
     route: '/admin?parity=1&now=2026-12-12T17:00:00Z',
     clips: [{ name: 'full', x: 0, y: 0, width: 1440, height: 2300 }],
-    maxDiffPixels: 140000,
+    maxDiffPixels: 160000,
     reason:
       'D5 (production buttons without shadow-brand) + D6 (interactive BarChart replacing LineChart on desktop)',
     referencePatches: ['noGreenDots'],

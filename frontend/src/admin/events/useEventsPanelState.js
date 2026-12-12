@@ -98,23 +98,33 @@ function buildBodyProps({ isDesktop, qState, data, events, visible, now, showToa
   };
 }
 
+function buildPaginationProps(isDesktop, qState, data, total, visibleCount) {
+  return {
+    isDesktop,
+    page: qState.page,
+    pageSize: DESKTOP_PAGE_SIZE,
+    total,
+    visibleCount,
+    onPageChange: (p) => qState.update({ page: p }),
+    onLoadMore: () => data.setMobileCount((c) => c + MOBILE_PAGE_SIZE),
+  };
+}
+
 function assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate }) {
   const events = data.listState.data || [];
   const visible = isDesktop
     ? events.slice((qState.page - 1) * DESKTOP_PAGE_SIZE, qState.page * DESKTOP_PAGE_SIZE)
     : events.slice(0, data.mobileCount);
-  const onExport = async () =>
-    downloadText(
-      'events.csv',
-      await adminApi.events.exportCsv({
-        search: data.debounced,
-        category: qState.category,
-        status: qState.status,
-        sort: qState.sort,
-        now,
-      }),
-      'text/csv;charset=utf-8'
-    );
+  const onExport = async () => {
+    const csv = await adminApi.events.exportCsv({
+      search: data.debounced,
+      category: qState.category,
+      status: qState.status,
+      sort: qState.sort,
+      now,
+    });
+    downloadText('events.csv', csv, 'text/csv;charset=utf-8');
+  };
   return {
     isDesktop,
     events,
@@ -134,15 +144,7 @@ function assemble({ isDesktop, qState, data, editState, closeEdit, now, showToas
       showToast,
       navigate,
     }),
-    paginationProps: {
-      isDesktop,
-      page: qState.page,
-      pageSize: DESKTOP_PAGE_SIZE,
-      total: events.length,
-      visibleCount: visible.length,
-      onPageChange: (p) => qState.update({ page: p }),
-      onLoadMore: () => data.setMobileCount((c) => c + MOBILE_PAGE_SIZE),
-    },
+    paginationProps: buildPaginationProps(isDesktop, qState, data, events.length, visible.length),
   };
 }
 

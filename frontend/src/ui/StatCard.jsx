@@ -7,17 +7,19 @@ import { Muted } from './Muted.jsx';
  */
 export function StatCard({ label, value, caption, compact = false, className }) {
   return (
-    <div className={cx(compact ? 'p-4' : 'py-[18px] px-6', className)}>
-      <Muted size={compact ? 13 : 14}>{label}</Muted>
+    <div className={cx(compact ? 'p-4' : 'py-5 px-6', className)}>
+      <Muted size={compact ? 12 : 13} className="font-medium">
+        {label}
+      </Muted>
       <div
         className={cx(
-          'font-semibold text-ink',
-          compact ? 'text-28 tracking-tight my-0.5' : 'text-36'
+          'font-semibold text-ink tracking-tight leading-none',
+          compact ? 'text-28 my-1' : 'text-32 my-2'
         )}
       >
         {value}
       </div>
-      <Muted size={compact ? 12 : 14}>{caption}</Muted>
+      <Muted size={compact ? 12 : 13}>{caption}</Muted>
     </div>
   );
 }

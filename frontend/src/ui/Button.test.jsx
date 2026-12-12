@@ -58,7 +58,7 @@ describe('Button', () => {
     const btn = screen.getByRole('button', { name: /Publishing/i });
     expect(btn).toBeDisabled();
     expect(btn).toHaveAttribute('aria-busy', 'true');
-    expect(btn.className).toContain('px-5.5');
+    expect(btn.className).toContain('px-4');
     await user.click(btn);
     expect(onClick).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe('Button', () => {
     const btn = screen.getByRole('button', { name: 'Publish' });
     expect(btn.className).toContain('mt-4');
     expect(btn.className).toContain('bg-brand');
-    expect(btn.className).toContain('rounded-10');
+    expect(btn.className).toContain('rounded-8');
     expect(btn.className).not.toContain('bg-danger');
     expect(btn.className).not.toContain('rounded-none');
     expect(btn.className).not.toContain('shadow-none');
