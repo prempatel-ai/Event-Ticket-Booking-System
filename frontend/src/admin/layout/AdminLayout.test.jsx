@@ -18,7 +18,8 @@ describe('Admin shell layout', () => {
         <Sidebar navCounts={{ events: 12 }} />
       </MemoryRouter>
     );
-    expect(screen.getByText('Event operations')).toBeInTheDocument();
+    expect(screen.getByText('Event operations')).toHaveTextContent(/^Event operations$/);
+    expect(screen.queryByText(/●/)).not.toBeInTheDocument();
     expect(screen.getByText('Administrator')).toBeInTheDocument();
     expect(screen.getByText(/Workspace settings/)).toBeInTheDocument();
     expect(screen.getByText(/Help and shortcuts/)).toBeInTheDocument();
@@ -32,7 +33,8 @@ describe('Admin shell layout', () => {
     vi.stubEnv('VITE_API_MODE', 'mock');
     const { rerender } = render(<Topbar crumb="Bookings" />);
     expect(screen.getByText('EventHub').parentElement).toHaveTextContent('EventHub › Bookings');
-    expect(screen.getByText(/Sample data/)).toBeInTheDocument();
+    expect(screen.getByText(/Sample data/)).toHaveTextContent(/^Sample data$/);
+    expect(screen.queryByText(/●/)).not.toBeInTheDocument();
 
     vi.stubEnv('VITE_API_MODE', 'live');
     rerender(<Topbar crumb="Bookings" />);
