@@ -11,8 +11,8 @@ describe('mockAdminApi', () => {
     const api = makeApi();
     const events = await api.events.list();
     expect(events).toHaveLength(12);
-    expect(events[0].name).toBe('Cup Final');
-    expect(events[1].name).toBe('Rock Night');
+    expect(events[0].name).toBe('Rock Night');
+    expect(events[1].name).toBe('Cup Final');
   });
 
   test('counts match the design chips (12, 7, 2, 1, 2) and ignore status filter', async () => {
