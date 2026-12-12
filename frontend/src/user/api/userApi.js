@@ -1,3 +1,14 @@
+import { apiRequest, getStoredUser, IS_LIVE } from '../../api/httpClient.js';
+
+const CATEGORY_IMAGE = {
+  movie: 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800&auto=format&fit=crop&q=80',
+  comedy: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=800&auto=format&fit=crop&q=80',
+  concert: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=800&auto=format&fit=crop&q=80',
+  theatre: 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop&q=80',
+  conference: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80',
+  sports: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&auto=format&fit=crop&q=80',
+};
+
 const SEED_EVENTS = [
   {
     id: 'evt-movie-1',
@@ -13,6 +24,7 @@ const SEED_EVENTS = [
     seatsLeft: 42,
     capacity: 120,
     status: 'upcoming',
+    imageUrl: CATEGORY_IMAGE.movie,
     showtimes: ['11:00 AM', '2:15 PM', '5:30 PM', '8:45 PM', '10:30 PM'],
   },
   {
@@ -29,6 +41,7 @@ const SEED_EVENTS = [
     seatsLeft: 250,
     capacity: 250,
     status: 'upcoming',
+    imageUrl: CATEGORY_IMAGE.comedy,
     featured: true,
   },
   {
@@ -45,6 +58,7 @@ const SEED_EVENTS = [
     seatsLeft: 18,
     capacity: 500,
     status: 'selling_fast',
+    imageUrl: CATEGORY_IMAGE.concert,
   },
   {
     id: 'evt-theatre-1',
@@ -60,6 +74,7 @@ const SEED_EVENTS = [
     seatsLeft: 120,
     capacity: 300,
     status: 'upcoming',
+    imageUrl: CATEGORY_IMAGE.theatre,
   },
   {
     id: 'evt-conf-1',
@@ -75,6 +90,7 @@ const SEED_EVENTS = [
     seatsLeft: 0,
     capacity: 500,
     status: 'sold_out',
+    imageUrl: CATEGORY_IMAGE.conference,
   },
   {
     id: 'evt-sports-1',
@@ -90,6 +106,7 @@ const SEED_EVENTS = [
     seatsLeft: 40,
     capacity: 900,
     status: 'started',
+    imageUrl: CATEGORY_IMAGE.sports,
   },
   {
     id: 'evt-comedy-2',
@@ -105,6 +122,7 @@ const SEED_EVENTS = [
     seatsLeft: 180,
     capacity: 220,
     status: 'upcoming',
+    imageUrl: 'https://images.unsplash.com/photo-1527224857830-43a7acc85260?w=800&auto=format&fit=crop&q=80',
   },
   {
     id: 'evt-movie-2',
@@ -120,6 +138,7 @@ const SEED_EVENTS = [
     seatsLeft: 64,
     capacity: 120,
     status: 'upcoming',
+    imageUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&auto=format&fit=crop&q=80',
     showtimes: ['1:30 PM', '4:15 PM', '7:00 PM', '9:45 PM'],
   },
 ];
@@ -189,94 +208,77 @@ export function resetUserStore() {
   };
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-const IS_LIVE = import.meta.env.VITE_API_MODE === 'live';
-
-async function liveRequest(path, options = {}) {
-  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') : '';
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.message || `Request failed (${res.status})`);
-  }
-  return res.status === 204 ? null : res.json();
-}
-
 function mapBackendEvent(e) {
+  const dt = e.starts_at ? new Date(e.starts_at) : null;
+  const hour = dt ? dt.getHours() : 19;
+  const timeSlot = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  const seatsLeft = Number(e.seats_available ?? 0);
+  const status = e.is_sold_out
+    ? 'sold_out'
+    : e.has_started
+      ? 'started'
+      : seatsLeft > 0 && seatsLeft <= 20
+        ? 'selling_fast'
+        : 'upcoming';
+
   return {
     id: String(e.id),
     name: e.name,
     category: e.category,
     venue: e.venue,
     city: e.city || 'Pune',
-    dateLabel: e.starts_at ? new Date(e.starts_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '',
+    dateLabel: dt
+      ? dt.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+      : '',
     subLabel: e.description || '',
     price: Number(e.ticket_price || 0),
-    seatsLeft: Number(e.seats_available ?? 0),
-    capacity: Number(e.seats_available ?? 0),
-    status: e.is_sold_out ? 'sold_out' : e.has_started ? 'started' : 'upcoming',
-    imageUrl: e.image_url || '',
+    language: 'English',
+    timeSlot,
+    seatsLeft,
+    capacity: Math.max(seatsLeft, 100),
+    status,
+    imageUrl: e.cover_image_url || e.image_url || CATEGORY_IMAGE[e.category] || CATEGORY_IMAGE.concert,
   };
+}
+
+function applyClientFilters(events, { search = '', category = '', city = '', venue = '', dateFilter = '', timeOfDay = '', language = '', sellingFastOnly = false, minPrice = null, maxPrice = null, hideSoldOut = false, sort = 'soonest' }) {
+  const q = search.trim().toLowerCase();
+  let rows = events.filter((e) => {
+    if (category && e.category !== category) return false;
+    if (city && city !== 'All cities' && e.city !== city) return false;
+    if (venue && e.venue !== venue) return false;
+    if (timeOfDay && e.timeSlot !== timeOfDay) return false;
+    if (language && e.language !== language) return false;
+    if (sellingFastOnly && e.status !== 'selling_fast') return false;
+    if (dateFilter === 'today' && !e.dateLabel.startsWith('Today')) return false;
+    if (dateFilter === 'weekend' && !e.dateLabel.includes('Sat') && !e.dateLabel.includes('Sun')) return false;
+    if (minPrice !== null && e.price < minPrice) return false;
+    if (maxPrice !== null && e.price > maxPrice) return false;
+    if (hideSoldOut && (e.seatsLeft === 0 || e.status === 'sold_out')) return false;
+    if (q && !`${e.name} ${e.venue} ${e.city}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (sort === 'price_asc') rows = [...rows].sort((a, b) => a.price - b.price);
+  if (sort === 'price_desc') rows = [...rows].sort((a, b) => b.price - a.price);
+  return rows;
 }
 
 export const userApi = {
   events: {
-    async list({
-      search = '',
-      category = '',
-      city = '',
-      venue = '',
-      dateFilter = '',
-      timeOfDay = '',
-      language = '',
-      sellingFastOnly = false,
-      minPrice = null,
-      maxPrice = null,
-      hideSoldOut = false,
-      sort = 'soonest',
-    } = {}) {
+    async list(filters = {}) {
       if (IS_LIVE) {
         const params = new URLSearchParams();
-        if (search.trim()) params.set('search', search.trim());
-        if (category) params.set('category', category);
-        const data = await liveRequest(`/api/events/?${params.toString()}`);
+        if (filters.search?.trim()) params.set('name', filters.search.trim());
+        if (filters.category) params.set('category', filters.category);
+        const path = params.toString() ? `/api/events/search?${params.toString()}` : '/api/events';
+        const data = await apiRequest(path);
         const items = Array.isArray(data) ? data : data?.results || [];
-        return items.map(mapBackendEvent);
+        return applyClientFilters(items.map(mapBackendEvent), filters);
       }
-      const q = search.trim().toLowerCase();
-      let rows = getStore().events.filter((e) => {
-        if (category && e.category !== category) return false;
-        if (city && city !== 'All cities' && e.city !== city) return false;
-        if (venue && e.venue !== venue) return false;
-        if (timeOfDay && e.timeSlot !== timeOfDay) return false;
-        if (language && e.language !== language) return false;
-        if (sellingFastOnly && e.status !== 'selling_fast') return false;
-        if (dateFilter === 'today' && !e.dateLabel.startsWith('Today')) return false;
-        if (
-          dateFilter === 'weekend' &&
-          !e.dateLabel.includes('Sat') &&
-          !e.dateLabel.includes('Sun')
-        )
-          return false;
-        if (minPrice !== null && e.price < minPrice) return false;
-        if (maxPrice !== null && e.price > maxPrice) return false;
-        if (hideSoldOut && (e.seatsLeft === 0 || e.status === 'sold_out')) return false;
-        if (q && !`${e.name} ${e.venue} ${e.city}`.toLowerCase().includes(q)) return false;
-        return true;
-      });
-      if (sort === 'price_asc') rows = [...rows].sort((a, b) => a.price - b.price);
-      if (sort === 'price_desc') rows = [...rows].sort((a, b) => b.price - a.price);
-      return rows;
+      return applyClientFilters(getStore().events, filters);
     },
     async get(id) {
-      if (IS_LIVE) return mapBackendEvent(await liveRequest(`/api/events/${id}/`));
+      if (IS_LIVE) return mapBackendEvent(await apiRequest(`/api/events/${id}`));
       const ev = getStore().events.find((e) => e.id === id);
       if (!ev) throw new Error('Event not found');
       return { ...ev };
@@ -285,9 +287,9 @@ export const userApi = {
   bookings: {
     async list({ status = '' } = {}) {
       if (IS_LIVE) {
-        const data = await liveRequest('/api/bookings/me/');
+        const data = await apiRequest('/api/bookings/me');
         const items = Array.isArray(data) ? data : data?.results || [];
-        return items.map((b) => ({
+        const mapped = items.map((b) => ({
           id: String(b.id),
           reference: b.reference || `EVT-${b.id}`,
           eventId: String(b.event?.id || b.event_id),
@@ -300,13 +302,14 @@ export const userApi = {
           total: Number(b.total_price || 0),
           status: b.status === 'cancelled' ? 'cancelled' : 'upcoming',
         }));
+        return status ? mapped.filter((b) => b.status === status) : mapped;
       }
       const rows = getStore().bookings;
       return status ? rows.filter((b) => b.status === status) : [...rows];
     },
     async create({ eventId, quantity, seats = [], showtime = '' }) {
       if (IS_LIVE) {
-        return liveRequest(`/api/events/${eventId}/book/`, {
+        return apiRequest(`/api/events/${eventId}/book`, {
           method: 'POST',
           body: JSON.stringify({ quantity: seats.length || quantity }),
         });
@@ -336,7 +339,7 @@ export const userApi = {
     },
     async cancel(id) {
       if (IS_LIVE) {
-        return liveRequest(`/api/bookings/${id}/cancel/`, { method: 'POST' });
+        return apiRequest(`/api/bookings/${id}/cancel`, { method: 'POST' });
       }
       const s = getStore();
       const bk = s.bookings.find((b) => b.id === id);
@@ -352,6 +355,13 @@ export const userApi = {
   },
   profile: {
     async get() {
+      if (IS_LIVE) {
+        const user = getStoredUser();
+        if (user) {
+          const initials = (user.name || user.email || 'U').slice(0, 2).toUpperCase();
+          return { ...SEED_PROFILE, ...user, initials };
+        }
+      }
       return { ...getStore().profile };
     },
     async update(patch) {
