@@ -36,8 +36,17 @@ function EventCard({ event, onBook, onSelectSeats }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-12 border border-solid border-line bg-surface">
-      <div className={`relative grid h-[140px] place-items-center ${tint}`}>
-        <Icon name="calendar" size={40} />
+      <div className={`relative grid h-[140px] place-items-center overflow-hidden ${tint}`}>
+        {event.imageUrl ? (
+          <img
+            src={event.imageUrl}
+            alt={event.name}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <Icon name="calendar" size={40} />
+        )}
         <span className="absolute left-3 top-3 rounded-6 bg-surface px-2 py-0.5 text-12 font-bold text-ink">
           {CATEGORY_LABEL[event.category] || event.category}
         </span>

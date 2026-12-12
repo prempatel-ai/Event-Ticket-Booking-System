@@ -7,10 +7,19 @@ const SLIDE_BG = ['bg-ink text-surface', 'bg-brand-ink text-surface', 'bg-ink-2 
 function SlideCard({ slide, bgClass, isCenter, onAction }) {
   return (
     <div
-      className={`relative flex min-h-[210px] flex-col justify-center rounded-12 px-8 py-6 transition-opacity ${bgClass} ${
+      className={`relative flex min-h-[210px] flex-col justify-center overflow-hidden rounded-12 px-8 py-6 transition-opacity ${bgClass} ${
         isCenter ? 'opacity-100' : 'hidden opacity-55 md:flex'
       }`}
     >
+      {slide.imageUrl && (
+        <img
+          src={slide.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+        />
+      )}
+      <div className="relative z-10">
       <h1 className="m-0 text-28 font-semibold tracking-tight-12 text-surface md:text-32">
         {slide.name}
       </h1>
@@ -30,6 +39,7 @@ function SlideCard({ slide, bgClass, isCenter, onAction }) {
           </Button>
         </div>
       )}
+      </div>
     </div>
   );
 }
