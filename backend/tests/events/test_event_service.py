@@ -427,6 +427,24 @@ def test_failed_generation_leaves_outer_transaction_usable() -> None:
 
 
 @pytest.mark.django_db
+def test_generated_code_reraises_non_code_integrity_errors() -> None:
+    """Non-code DB constraint violations re-raise immediately instead of retrying."""
+    calls = 0
+
+    def next_suffix() -> str:
+        nonlocal calls
+        calls += 1
+        return "AAAA"
+
+    service = EventService(suffix_factory=next_suffix)
+    payload = _valid_event_data(name="Rock Night", ticket_price=Decimal("-5.00"))
+    payload.pop("code")
+    with pytest.raises(IntegrityError):
+        service.create(payload)
+    assert calls == 1
+
+
+@pytest.mark.django_db
 def test_generated_code_fits_32_characters_for_very_long_names() -> None:
     """Even 200-character event names produce a 7-character code well within 32 chars."""
     payload = _valid_event_data(name="Supercalifragilistic " * 9 + "Show")
