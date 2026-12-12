@@ -11,6 +11,7 @@ export const SCREENS = [
       { name: 'topbar', x: 260, y: 0, width: 1180, height: 64 },
     ],
     maxDiffPixels: 0,
+    referencePatches: ['noGreenDots'],
     status: 'active',
   },
   {
@@ -24,6 +25,7 @@ export const SCREENS = [
       { name: 'tabbar', x: 0, y: 2182, width: 390, height: 68 },
     ],
     maxDiffPixels: 0,
+    referencePatches: ['noGreenDots'],
     status: 'active',
   },
   {

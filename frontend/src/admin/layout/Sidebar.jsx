@@ -1,5 +1,5 @@
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Card, LiveDot, Logo, Muted, NavItem } from '../../ui/index.js';
+import { Card, Logo, Muted, NavItem } from '../../ui/index.js';
 import { ADMIN_NAV } from '../adminNav.js';
 
 /**
@@ -16,9 +16,7 @@ export function Sidebar({ navCounts, className }) {
     >
       <Logo size={40} />
       <Card padding="md">
-        <div className="font-semibold text-14 text-ink">
-          <LiveDot /> Event operations
-        </div>
+        <div className="font-semibold text-14 text-ink">Event operations</div>
         <Muted className="mt-1.5">Administrator</Muted>
       </Card>
       <nav aria-label="Admin navigation" className="flex flex-col gap-1">
