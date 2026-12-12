@@ -1,4 +1,5 @@
 dist/
 node_modules/
 parity/output/
+test-results/
 src/design/extracted.json

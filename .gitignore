@@ -24,6 +24,7 @@ node_modules/
 dist/
 frontend/dist/
 frontend/parity/output/
+frontend/test-results/
 build/
 .vercel/
 
