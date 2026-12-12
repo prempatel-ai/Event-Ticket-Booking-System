@@ -4,13 +4,17 @@ import {
   BarChart,
   Badge,
   Card,
-  ChartTabs,
   LineChart,
   Muted,
   SectionTitle,
+  Segmented,
 } from '../../ui/index.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const RANGE_OPTIONS = [
+  { value: '7d', label: '7 days' },
+  { value: '21d', label: '21 days' },
+];
 
 function CompactBookingsChart({ weeklyBookings }) {
   return (
@@ -44,44 +48,31 @@ function CompactBookingsChart({ weeklyBookings }) {
 
 /**
  * Interactive daily bookings bar chart on desktop and compact sparkline on mobile.
- * @param {{ weeklyBookings: { totalLabel: string, deltaLabel: string, caption: string, values: number[], mobileY: number[], series: { label: string, fullDate: string, online: number, mobile: number }[] }, compact?: boolean }} props
+ * @param {{ weeklyBookings: { totalLabel: string, deltaLabel: string, caption: string, values: number[], mobileY: number[], series: { label: string, fullDate: string, online: number }[] }, compact?: boolean }} props
  */
 export function BookingsChart({ weeklyBookings, compact = false }) {
-  const [mode, setMode] = useState('online');
+  const [range, setRange] = useState('21d');
   if (compact) return <CompactBookingsChart weeklyBookings={weeklyBookings} />;
   const series = weeklyBookings.series || [];
-  const totals = {
-    online: series.reduce((sum, d) => sum + d.online, 0),
-    mobile: series.reduce((sum, d) => sum + d.mobile, 0),
-  };
-  const data = series.map((d) => ({
-    label: d.label,
-    fullDate: d.fullDate,
-    value: mode === 'online' ? d.online : d.mobile,
-  }));
+  const slice = range === '7d' ? series.slice(-7) : series;
+  const total = slice.reduce((sum, d) => sum + d.online, 0);
+  const data = slice.map((d) => ({ label: d.label, fullDate: d.fullDate, value: d.online }));
   return (
     <Card padding="none" className="col-span-3 flex flex-col overflow-hidden">
-      <div className="flex items-stretch justify-between border-0 border-b border-solid border-line">
-        <div className="flex-1 flex flex-col justify-center gap-0.5 px-6 py-4">
-          <SectionTitle>Bookings overview</SectionTitle>
-          <Muted size={13}>{weeklyBookings.caption}</Muted>
+      <div className="flex items-center justify-between gap-4 flex-wrap px-6 py-4 border-0 border-b border-solid border-line">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <SectionTitle>Bookings overview</SectionTitle>
+            <Badge tone="ok">{weeklyBookings.deltaLabel}</Badge>
+          </div>
+          <Muted size={13} className="mt-0.5">
+            {`${formatCount(total)} confirmed bookings in the last ${range === '7d' ? '7' : '21'} days`}
+          </Muted>
         </div>
-        <ChartTabs
-          label="Booking channel"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'online', label: 'Online', total: formatCount(totals.online) },
-            { value: 'mobile', label: 'Mobile', total: formatCount(totals.mobile) },
-          ]}
-        />
+        <Segmented label="Date range" options={RANGE_OPTIONS} value={range} onChange={setRange} />
       </div>
       <div className="p-6 pt-5 flex-1 flex flex-col justify-center">
-        <BarChart
-          data={data}
-          tone={mode === 'online' ? 'brand' : 'light'}
-          label="Bookings rose from 40 on Monday to 110 on Sunday"
-        />
+        <BarChart data={data} label="Bookings rose from 40 on Monday to 110 on Sunday" />
       </div>
     </Card>
   );

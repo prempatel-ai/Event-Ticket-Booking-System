@@ -29,16 +29,17 @@ describe('Admin shell layout', () => {
     expect(within(eventsLink).getByText('12')).toBeInTheDocument();
   });
 
-  test('topbar breadcrumb uses route crumb and shows Sample data only in mock mode', () => {
-    vi.stubEnv('VITE_API_MODE', 'mock');
-    const { rerender } = render(<Topbar crumb="Bookings" />);
-    expect(screen.getByText('EventHub').parentElement).toHaveTextContent('EventHub › Bookings');
-    expect(screen.getByText(/Sample data/)).toHaveTextContent(/^Sample data$/);
-    expect(screen.queryByText(/●/)).not.toBeInTheDocument();
-
-    vi.stubEnv('VITE_API_MODE', 'live');
-    rerender(<Topbar crumb="Bookings" />);
-    expect(screen.queryByText(/Sample data/)).not.toBeInTheDocument();
+  test('topbar renders search bar, notifications button, and avatar without breadcrumb or sample data', () => {
+    render(
+      <MemoryRouter>
+        <Topbar />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('textbox', { name: 'Search events' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.getByText('AD')).toBeInTheDocument();
+    expect(screen.queryByText(/Sample data/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/EventHub ›/i)).not.toBeInTheDocument();
   });
 
   test('mobile header has notifications button and avatar', () => {
