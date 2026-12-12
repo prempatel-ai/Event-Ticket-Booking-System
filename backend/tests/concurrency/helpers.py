@@ -96,9 +96,11 @@ def api_request(method: str, user: Any, path: str, body: Any = None) -> tuple[in
         client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
     caller = getattr(client, method.lower())
     response = caller(path) if body is None else caller(path, body, format="json")
+    if not response.content:
+        return response.status_code, ""
     try:
         payload = response.json()
-    except ValueError:
+    except (ValueError, TypeError):
         payload = response.content.decode("utf-8", errors="replace")
     return response.status_code, payload
 
