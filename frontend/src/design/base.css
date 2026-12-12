@@ -1,0 +1,8 @@
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-family: Inter, sans-serif;
+}
