@@ -15,7 +15,7 @@ export const Avatar = forwardRef(function Avatar({ initials, size = 40, classNam
     <span
       ref={ref}
       className={cx(
-        'rounded-full border border-field grid place-items-center text-ink',
+        'rounded-full border border-solid border-field grid place-items-center text-ink',
         SIZES[size] ?? SIZES[40],
         layoutClass(className)
       )}

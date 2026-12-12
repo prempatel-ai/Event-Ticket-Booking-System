@@ -1,29 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../lib/cx.js';
-import { getFocusable, trapTabKey } from '../lib/focusTrap.js';
-
-function useDialogEffects(open, panelRef, initialFocusRef, onClose, dismissible) {
-  useEffect(() => {
-    if (!open) return undefined;
-    const prevFocus = document.activeElement;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const target =
-      initialFocusRef?.current ?? getFocusable(panelRef.current)[0] ?? panelRef.current;
-    target?.focus?.();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && dismissible) onClose?.();
-      else trapTabKey(e, panelRef.current);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      prevFocus?.focus?.();
-    };
-  }, [open, panelRef, initialFocusRef, onClose, dismissible]);
-}
+import { useDialogEffects } from '../lib/focusTrap.js';
 
 /**
  * Accessible portal overlay base providing focus trap, Escape/scrim close, and scroll lock.

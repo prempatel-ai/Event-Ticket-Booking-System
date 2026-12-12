@@ -24,7 +24,7 @@ export const Th = ({ scope = 'col', className, children, ...rest }) => (
   <th
     scope={scope}
     className={cx(
-      'py-3.5 px-2.5 text-left text-12 text-muted font-semibold border-b border-line-soft',
+      'py-3.5 px-2.5 text-left text-12 text-muted font-semibold border-0 border-b border-solid border-line-soft',
       layoutClass(className)
     )}
     {...rest}
@@ -37,7 +37,7 @@ export const Th = ({ scope = 'col', className, children, ...rest }) => (
 export const Td = ({ className, children, ...rest }) => (
   <td
     className={cx(
-      'py-3.5 px-2.5 text-left text-14 border-b border-line-soft',
+      'py-3.5 px-2.5 text-left text-14 border-0 border-b border-solid border-line-soft',
       layoutClass(className)
     )}
     {...rest}

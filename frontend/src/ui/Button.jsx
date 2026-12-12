@@ -6,7 +6,7 @@ const BASE =
   'inline-flex items-center justify-center gap-2 rounded-10 text-14 font-bold font-sans box-border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 const VARIANTS = {
   primary: 'border-0 bg-brand text-surface shadow-brand',
-  ghost: 'border border-field bg-surface text-ink shadow-none',
+  ghost: 'border border-solid border-field bg-surface text-ink shadow-none',
 };
 const SIZES = { default: 'min-h-control px-5.5', sm: 'min-h-9 px-3.5' };
 const ICON_ONLY = { default: 'w-control h-control px-0', sm: 'w-9 h-9 px-0' };
@@ -23,18 +23,15 @@ function getClasses({ variant, size, iconOnly, fullWidth, isDisabled, className 
   );
 }
 
-/**
- * Primary or ghost action button matching the EventHub button tokens.
- * @param {{ variant?: 'primary'|'ghost', size?: 'default'|'sm', fullWidth?: boolean, iconOnly?: boolean, loading?: boolean, icon?: string, as?: React.ElementType, className?: string }} props
- */
+/** Primary or ghost action button matching EventHub tokens. */
 export const Button = forwardRef(function Button(props, ref) {
   const {
     variant = 'primary',
     size = 'default',
-    fullWidth = false,
-    iconOnly = false,
-    loading = false,
-    disabled = false,
+    fullWidth,
+    iconOnly,
+    loading,
+    disabled,
     icon,
     as: Component = 'button',
     type,
@@ -42,7 +39,7 @@ export const Button = forwardRef(function Button(props, ref) {
     children,
     ...rest
   } = props;
-  const isDisabled = disabled || loading;
+  const isDisabled = Boolean(disabled || loading);
   if (iconOnly && !rest['aria-label'] && !rest['aria-labelledby'] && !rest.title && !children) {
     console.warn('Button with iconOnly requires an accessible name (aria-label).');
   }

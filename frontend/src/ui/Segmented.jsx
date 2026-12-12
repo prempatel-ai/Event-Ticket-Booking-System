@@ -1,16 +1,9 @@
 import { forwardRef, useRef } from 'react';
 import { cx, layoutClass } from '../lib/cx.js';
+import { nextRadioIndex } from '../lib/focusTrap.js';
 
 const ITEM_BASE =
   'inline-flex items-center min-h-9 px-4.5 border-0 rounded-10 text-14 font-semibold font-sans cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
-
-function nextIndexForKey(key, index, count) {
-  if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
-  if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + count) % count;
-  if (key === 'Home') return 0;
-  if (key === 'End') return count - 1;
-  return -1;
-}
 
 function SegmentedItem({ opt, active, onClick, onKeyDown, setRef }) {
   return (
@@ -40,7 +33,7 @@ export const Segmented = forwardRef(function Segmented(props, ref) {
   const { options, value, onChange, label, className, ...rest } = props;
   const itemRefs = useRef([]);
   const handleKey = (e, idx) => {
-    const nextIdx = nextIndexForKey(e.key, idx, options.length);
+    const nextIdx = nextRadioIndex(e.key, idx, options.length);
     if (nextIdx === -1) return;
     e.preventDefault();
     itemRefs.current[nextIdx]?.focus();

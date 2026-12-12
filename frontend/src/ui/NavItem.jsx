@@ -6,6 +6,7 @@ import { Icon } from './Icon.jsx';
 
 const BASE =
   'flex items-center gap-3 min-h-control px-3.5 rounded-10 no-underline text-15 box-border focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+const ACTIVE = 'bg-surface shadow-nav border border-solid border-line font-bold text-ink';
 
 /**
  * Desktop sidebar navigation item wrapping React Router NavLink.
@@ -21,13 +22,7 @@ export const NavItem = forwardRef(function NavItem(
       to={to}
       end={end}
       className={({ isActive }) =>
-        cx(
-          BASE,
-          isActive
-            ? 'bg-surface shadow-nav border border-line font-bold text-ink'
-            : 'font-medium text-ink-2',
-          layoutClass(className)
-        )
+        cx(BASE, isActive ? ACTIVE : 'font-medium text-ink-2', layoutClass(className))
       }
       {...rest}
     >

@@ -15,7 +15,7 @@ export const Card = forwardRef(function Card(
     <Component
       ref={ref}
       className={cx(
-        'bg-surface border border-line rounded-12 box-border',
+        'bg-surface border border-solid border-line rounded-12 box-border',
         PADDINGS[padding],
         layoutClass(className)
       )}
