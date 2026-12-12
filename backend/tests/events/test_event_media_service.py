@@ -13,7 +13,13 @@ from apps.common.exceptions import (
 )
 from apps.events.constants import MAX_IMAGE_BYTES, PerformerRole
 from apps.events.models import EventImage, EventPerformer
-from apps.events.services import EventImageService, LineupService, media_service
+from apps.events.services import (
+    EventImageService,
+    LineupService,
+    get_event_image_service,
+    get_lineup_service,
+    media_service,
+)
 from tests.factories import (
     TINY_JPEG,
     TINY_PNG,
@@ -199,6 +205,16 @@ def test_add_performer_validates_name_role_photo_and_event() -> None:
     with pytest.raises(DomainValidationError) as photo_err:
         svc.add_performer(event.id, name="A", role=PerformerRole.HOST, photo_bytes=b"bad")
     assert "photo" in photo_err.value.fields
+    with pytest.raises(DomainValidationError) as long_name_err:
+        svc.add_performer(event.id, name="N" * 151, role=PerformerRole.HOST)
+    assert "name" in long_name_err.value.fields
+    with pytest.raises(DomainValidationError) as long_desc_err:
+        svc.add_performer(
+            event.id, name="Valid", role=PerformerRole.HOST, short_description="D" * 161
+        )
+    assert "short_description" in long_desc_err.value.fields
+    assert isinstance(get_event_image_service(), EventImageService)
+    assert isinstance(get_lineup_service(), LineupService)
 
 
 @pytest.mark.django_db
@@ -249,6 +265,8 @@ def test_update_and_delete_performer_lifecycle() -> None:
         svc.delete_performer(10**25, perf.id)
     with pytest.raises(EventPerformerNotFound):
         svc.delete_performer(other.id, perf.id)
+    with pytest.raises(EventPerformerNotFound):
+        svc.delete_performer(event.id, 10**25)
 
     svc.delete_performer(event.id, perf.id)
     assert EventPerformer.objects.filter(pk=perf.id).count() == 0

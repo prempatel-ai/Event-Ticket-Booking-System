@@ -44,6 +44,28 @@ def _lock_event(event_id: int) -> Event:
         raise EventNotFound() from exc
 
 
+def _lock_event_image(event_id: int, image_id: int) -> EventImage:
+    """Lock parent Event and return owned EventImage, or raise NotFound."""
+    _lock_event(event_id)
+    if not is_valid_pk(image_id):
+        raise EventImageNotFound()
+    image = EventImage.objects.filter(pk=image_id, event_id=event_id).first()
+    if image is None:
+        raise EventImageNotFound()
+    return image
+
+
+def _lock_event_performer(event_id: int, performer_id: int) -> EventPerformer:
+    """Lock parent Event and return owned EventPerformer, or raise NotFound."""
+    _lock_event(event_id)
+    if not is_valid_pk(performer_id):
+        raise EventPerformerNotFound()
+    performer = EventPerformer.objects.filter(pk=performer_id, event_id=event_id).first()
+    if performer is None:
+        raise EventPerformerNotFound()
+    return performer
+
+
 def _validate_performer_fields(
     name: str,
     role: str,
@@ -70,6 +92,23 @@ def _validate_performer_fields(
             }
         )
     return cleaned_name, role, cleaned_desc
+
+
+def _apply_performer_photo(
+    performer: EventPerformer,
+    photo_bytes: bytes | None,
+    photo_ct: str | None,
+    remove_photo: bool,
+) -> None:
+    """Apply photo replacement or removal onto an EventPerformer instance."""
+    if remove_photo:
+        performer.photo_data = None
+        performer.photo_content_type = ""
+        performer.photo_size_bytes = None
+    elif photo_bytes is not None and photo_ct is not None:
+        performer.photo_data = photo_bytes
+        performer.photo_content_type = photo_ct
+        performer.photo_size_bytes = len(photo_bytes)
 
 
 class EventImageService:
@@ -100,15 +139,8 @@ class EventImageService:
 
     def set_cover(self, event_id: int, image_id: int) -> EventImage:
         """Promote the target image to cover, clearing any previous cover atomically."""
-        if not is_valid_pk(event_id):
-            raise EventNotFound()
-        if not is_valid_pk(image_id):
-            raise EventImageNotFound()
         with transaction.atomic():
-            _lock_event(event_id)
-            image = EventImage.objects.filter(pk=image_id, event_id=event_id).first()
-            if image is None:
-                raise EventImageNotFound()
+            image = _lock_event_image(event_id, image_id)
             if not image.is_cover:
                 EventImage.objects.filter(event_id=event_id, is_cover=True).update(is_cover=False)
                 image.is_cover = True
@@ -117,15 +149,8 @@ class EventImageService:
 
     def delete_image(self, event_id: int, image_id: int) -> None:
         """Delete an event image and promote the next remaining image if it was cover."""
-        if not is_valid_pk(event_id):
-            raise EventNotFound()
-        if not is_valid_pk(image_id):
-            raise EventImageNotFound()
         with transaction.atomic():
-            _lock_event(event_id)
-            image = EventImage.objects.filter(pk=image_id, event_id=event_id).first()
-            if image is None:
-                raise EventImageNotFound()
+            image = _lock_event_image(event_id, image_id)
             was_cover = image.is_cover
             image.delete()
             if was_cover:
@@ -191,40 +216,20 @@ class LineupService:
             name, role, short_description
         )
         photo_ct = _validate_image_bytes(photo_bytes, "photo") if photo_bytes is not None else None
-        if not is_valid_pk(event_id):
-            raise EventNotFound()
-        if not is_valid_pk(performer_id):
-            raise EventPerformerNotFound()
         with transaction.atomic():
-            _lock_event(event_id)
-            performer = EventPerformer.objects.filter(pk=performer_id, event_id=event_id).first()
-            if performer is None:
-                raise EventPerformerNotFound()
+            performer = _lock_event_performer(event_id, performer_id)
             performer.name = cleaned_name
             performer.role = valid_role
             performer.short_description = cleaned_desc
-            if remove_photo:
-                performer.photo_data = None
-                performer.photo_content_type = ""
-                performer.photo_size_bytes = None
-            elif photo_bytes is not None and photo_ct is not None:
-                performer.photo_data = photo_bytes
-                performer.photo_content_type = photo_ct
-                performer.photo_size_bytes = len(photo_bytes)
+            _apply_performer_photo(performer, photo_bytes, photo_ct, remove_photo)
             performer.save()
             return performer
 
     def delete_performer(self, event_id: int, performer_id: int) -> None:
         """Remove a performer from an event's lineup."""
-        if not is_valid_pk(event_id):
-            raise EventNotFound()
-        if not is_valid_pk(performer_id):
-            raise EventPerformerNotFound()
         with transaction.atomic():
-            _lock_event(event_id)
-            deleted, _ = EventPerformer.objects.filter(pk=performer_id, event_id=event_id).delete()
-            if deleted == 0:
-                raise EventPerformerNotFound()
+            performer = _lock_event_performer(event_id, performer_id)
+            performer.delete()
 
 
 def get_event_image_service() -> EventImageService:
