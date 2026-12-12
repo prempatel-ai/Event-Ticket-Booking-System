@@ -82,6 +82,17 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
         return attrs
 
 
+def _optional_text_field(max_length: int) -> SafeCharField:
+    """Build an optional trimmed text field defaulting to empty string."""
+    return SafeCharField(
+        max_length=max_length,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
+    )
+
+
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
 
@@ -91,39 +102,15 @@ class EventWriteSerializer(serializers.Serializer):
         trim_whitespace=True,
         allow_blank=False,
     )
-    description = SafeCharField(
-        max_length=DESCRIPTION_MAX_LENGTH,
-        allow_blank=True,
-        required=False,
-        default="",
-        trim_whitespace=True,
-    )
+    description = _optional_text_field(DESCRIPTION_MAX_LENGTH)
     venue = SafeCharField(
         max_length=NAME_MAX_LENGTH,
         trim_whitespace=True,
         allow_blank=False,
     )
-    street_address = SafeCharField(
-        max_length=STREET_ADDRESS_MAX_LENGTH,
-        allow_blank=True,
-        required=False,
-        default="",
-        trim_whitespace=True,
-    )
-    city = SafeCharField(
-        max_length=CITY_MAX_LENGTH,
-        allow_blank=True,
-        required=False,
-        default="",
-        trim_whitespace=True,
-    )
-    state = SafeCharField(
-        max_length=STATE_MAX_LENGTH,
-        allow_blank=True,
-        required=False,
-        default="",
-        trim_whitespace=True,
-    )
+    street_address = _optional_text_field(STREET_ADDRESS_MAX_LENGTH)
+    city = _optional_text_field(CITY_MAX_LENGTH)
+    state = _optional_text_field(STATE_MAX_LENGTH)
     category = serializers.ChoiceField(choices=Category.choices)
     starts_at = AwareDateTimeField()
     ticket_price = serializers.DecimalField(
