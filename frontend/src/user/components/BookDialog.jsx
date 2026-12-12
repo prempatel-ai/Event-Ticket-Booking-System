@@ -88,7 +88,7 @@ export function BookDialog({ event, onClose, onConfirm }) {
           </div>
         </div>
 
-        <div className="mt-5 border-t border-solid border-line-soft pt-4 text-14">
+        <div className="mt-5 border-0 border-t border-solid border-line-soft pt-4 text-14">
           <div className="flex justify-between">
             <Muted>Ticket price</Muted>
             <span>{formatPrice(event.price)}</span>
@@ -97,7 +97,7 @@ export function BookDialog({ event, onClose, onConfirm }) {
             <Muted>Tickets</Muted>
             <span>× {qty}</span>
           </div>
-          <div className="mt-3 flex justify-between border-t border-solid border-line-soft pt-3 text-18">
+          <div className="mt-3 flex justify-between border-0 border-t border-solid border-line-soft pt-3 text-18">
             <b>Total</b>
             <b>{formatPrice(total)}</b>
           </div>

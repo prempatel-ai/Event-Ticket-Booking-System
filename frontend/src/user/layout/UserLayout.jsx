@@ -85,7 +85,7 @@ export function UserLayout({
           {onCategoryChange && (
             <nav
               aria-label="Categories"
-              className="flex gap-6 overflow-x-auto border-t border-solid border-line-soft md:gap-8"
+              className="flex gap-6 overflow-x-auto overflow-y-hidden border-0 border-t border-solid border-line-soft md:gap-8 md:overflow-visible"
             >
               {USER_CATEGORIES.map((c) => {
                 const active = category === c.id;
