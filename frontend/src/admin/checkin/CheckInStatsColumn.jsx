@@ -35,37 +35,37 @@ export function CheckInStatsColumn({ stats, activeGate }) {
       <ProgressMetricCard stats={stats} />
       <Card>
         <SectionTitle className="mb-3">By gate</SectionTitle>
-        {stats.byGate.map((g) => (
-          <div key={g.id} className="py-3 border-0 border-t border-solid border-line-soft">
-            <div className="flex justify-between text-14 mb-2">
-              <span>
-                <b className="font-semibold text-ink">{g.gate}</b>
-                {g.id === activeGate && (
-                  <Badge tone="ps" className="ml-1.5">
-                    This device
-                  </Badge>
-                )}
-              </span>
-              <b className="font-semibold text-ink">{g.count}</b>
+        <div className="flex flex-col divide-y divide-line-soft">
+          {stats.byGate.map((g) => (
+            <div key={g.id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="flex items-center gap-2 min-w-0">
+                <b className="text-14 font-semibold text-ink">{g.gate}</b>
+                {g.id === activeGate && <Badge tone="ps">This device</Badge>}
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <ProgressBar value={g.pct} max={100} width={72} label={`${g.gate} share`} className="h-1.5" />
+                <b className="text-14 font-semibold text-ink w-8 text-right">{g.count}</b>
+              </div>
             </div>
-            <ProgressBar value={g.pct} max={100} width="100%" label={`${g.gate} share`} />
-          </div>
-        ))}
+          ))}
+        </div>
       </Card>
       <Card>
-        <div className="flex justify-between items-baseline mb-2">
+        <div className="flex justify-between items-baseline mb-3">
           <SectionTitle>Rejected scans</SectionTitle>
           <b className="text-20 font-semibold text-ink">{stats.rejectedTotal}</b>
         </div>
-        {stats.rejected.map((r) => (
-          <div key={r.label} className="py-2.5 border-0 border-t border-solid border-line-soft">
-            <div className="flex justify-between text-14 mb-1.5">
-              <span className="text-ink-2">{r.label}</span>
+        <div className="flex flex-col divide-y divide-line-soft">
+          {stats.rejected.map((r) => (
+            <div key={r.label} className="flex items-center justify-between py-2.5 text-14">
+              <span className="flex items-center gap-2 text-ink-2">
+                <span className={`w-2 h-2 rounded-3 ${r.tone === 'warning' ? 'bg-warning' : 'bg-danger'}`} />
+                <span>{r.label}</span>
+              </span>
               <b className="font-semibold text-ink">{r.count}</b>
             </div>
-            <ProgressBar value={r.pct} max={100} width="100%" tone={r.tone} label={r.label} />
-          </div>
-        ))}
+          ))}
+        </div>
       </Card>
     </div>
   );
