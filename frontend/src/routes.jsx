@@ -9,6 +9,11 @@ import { NewEventPage } from './admin/pages/NewEventPage.jsx';
 import { NotFoundPage } from './admin/pages/NotFoundPage.jsx';
 import { OverviewPage } from './admin/pages/OverviewPage.jsx';
 import { ClockProvider, resolveNowFromSearch } from './lib/clock.js';
+import { ToastProvider } from './ui/index.js';
+import { MovieSeatsPage } from './user/pages/MovieSeatsPage.jsx';
+import { UserBookingsPage } from './user/pages/UserBookingsPage.jsx';
+import { UserEventsPage } from './user/pages/UserEventsPage.jsx';
+import { UserProfilePage } from './user/pages/UserProfilePage.jsx';
 
 const PAGES = {
   overview: OverviewPage,
@@ -32,7 +37,38 @@ export function AppRoutes() {
   return (
     <ClockProvider now={resolveNowFromSearch(search)}>
       <Routes>
-        <Route path="/" element={<Navigate to="/admin" replace />} />
+        <Route
+          path="/"
+          element={
+            <ToastProvider>
+              <UserEventsPage />
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="/events/:id/seats"
+          element={
+            <ToastProvider>
+              <MovieSeatsPage />
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="/bookings"
+          element={
+            <ToastProvider>
+              <UserBookingsPage />
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ToastProvider>
+              <UserProfilePage />
+            </ToastProvider>
+          }
+        />
         {ADMIN_NAV.map((item) => {
           const Page = PAGES[item.id];
           return (
