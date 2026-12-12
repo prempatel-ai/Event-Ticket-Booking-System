@@ -66,7 +66,8 @@ describe('UserEventsPage and BookDialog', () => {
     const user = userEvent.setup();
     renderEvents();
 
-    const card = (await screen.findByText('Neon Harbor')).closest('article');
+    const matches = await screen.findAllByText('Neon Harbor');
+    const card = matches.find((el) => el.closest('article')).closest('article');
     await user.click(within(card).getByRole('button', { name: 'Select seats' }));
     expect(await screen.findByText('Seat Selection Page')).toBeInTheDocument();
   });
