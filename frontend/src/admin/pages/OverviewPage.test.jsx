@@ -45,7 +45,9 @@ describe('OverviewPage', () => {
 
   test('renders four stat cards, chart, happening now, and activity summary with design numbers', async () => {
     renderOverview(true);
-    expect(await screen.findByText('Good events, sold out.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument();
+    expect(screen.queryByText(/Good events, sold out/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Seats, bookings and the gate/i)).not.toBeInTheDocument();
     expect(screen.getByText('1,840')).toBeInTheDocument();
     expect(screen.getByText('77% of 2,400')).toBeInTheDocument();
     expect(
@@ -108,6 +110,6 @@ describe('OverviewPage', () => {
     spy.mockRestore();
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Good events, sold out.')).toBeInTheDocument();
+    expect(await screen.findByText('1,840')).toBeInTheDocument();
   });
 });

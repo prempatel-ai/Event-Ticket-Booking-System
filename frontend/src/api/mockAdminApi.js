@@ -2,7 +2,7 @@ import { ApiError } from './ApiError.js';
 import { DESIGN_BOOKINGS, DESIGN_BOOKING_STATS } from './fixtures/bookingsSample.js';
 import { createMockStore, toAdminEvent } from './mockStore.js';
 
-const VALID_CATEGORIES = new Set(['concert', 'conference', 'sports', 'theatre', 'comedy']);
+const VALID_CATEGORIES = new Set(['concert', 'conference', 'sports', 'theatre', 'comedy', 'movie']);
 
 function checkMaxLen(fields, payload, key, max) {
   if (payload[key] !== undefined && String(payload[key]).trim().length > max) {
@@ -90,8 +90,56 @@ function applyEventUpdate(raw, payload) {
   if (payload.streetAddress !== undefined) raw.streetAddress = String(payload.streetAddress).trim();
 }
 
+function makeCreatedEvent(payload, seats, code) {
+  return {
+    id: `event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    code,
+    name: String(payload.name).trim(),
+    category: payload.category,
+    venue: String(payload.venue).trim(),
+    city: String(payload.city ?? '').trim(),
+    state: String(payload.state ?? '').trim(),
+    description: String(payload.description ?? '').trim(),
+    streetAddress: String(payload.streetAddress ?? '').trim(),
+    startsAt: new Date(payload.startsAt).toISOString(),
+    price: Number(payload.price),
+    seatsLeft: seats,
+    capacity: seats,
+    bookingsTotal: 0,
+    isDraft: Boolean(payload.isDraft),
+    coverImage: String(payload.coverImage ?? ''),
+    performerCount: Number(payload.performerCount ?? 0),
+    images: payload.images ?? [],
+    lineup: payload.lineup ?? [],
+  };
+}
+
+async function createEvent(store, payload, now, getNow) {
+  await maybeDelay();
+  validateUpdate(payload);
+  const fields = {};
+  const seats = Number(payload.seats);
+  const code = String(payload.code ?? '')
+    .trim()
+    .toUpperCase();
+  if (!Number.isInteger(seats) || seats < 1 || seats > 1_000_000) {
+    fields.seats_available = ['Enter a whole number from 1 to 1,000,000.'];
+  }
+  if (!code || code.length > 32) fields.code = ['Enter a valid event code.'];
+  if (store.events.some((event) => event.code.toUpperCase() === code)) {
+    fields.code = ['An event with this code already exists.'];
+  }
+  if (Object.keys(fields).length) {
+    throw new ApiError(400, 'validation_error', 'Validation failed.', fields);
+  }
+  const raw = makeCreatedEvent(payload, seats, code);
+  store.events.push(raw);
+  return toAdminEvent(raw, now ?? getNow());
+}
+
 function buildEventsMutations(store, findRaw, listAll, getNow) {
   return {
+    create: (payload, now) => createEvent(store, payload, now, getNow),
     async list(params = {}) {
       await maybeDelay();
       const base = filterBase(listAll(params.now), params);

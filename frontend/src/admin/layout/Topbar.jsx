@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cx, layoutClass } from '../../lib/cx.js';
 import { useSidebar } from '../../lib/sidebarContext.jsx';
+import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { Input, SidebarTrigger } from '../../ui/index.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { NotificationDropdown } from './NotificationDropdown.jsx';
@@ -15,7 +16,7 @@ function TopbarSearch({ onSubmitQuery }) {
     onSubmitQuery(query.trim());
   };
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-sm">
+    <form onSubmit={handleSubmit} className="w-44 xl:w-72 shrink">
       <Input
         leadingIcon="search"
         value={query}
@@ -27,12 +28,30 @@ function TopbarSearch({ onSubmitQuery }) {
   );
 }
 
+function TopbarTitle({ crumb, isDesktop }) {
+  if (!crumb) return null;
+  const cls = 'm-0 font-semibold text-18 tracking-tight-04 text-ink truncate';
+  return (
+    <>
+      <span className="h-5 w-px bg-line shrink-0" aria-hidden="true" />
+      {isDesktop ? (
+        <h1 className={cls}>{crumb}</h1>
+      ) : (
+        <span className={cls} aria-hidden="true">
+          {crumb}
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
- * Desktop 64px topbar with sidebar trigger, search bar, notifications, and account menu.
- * @param {{ className?: string }} props
+ * Desktop 64px topbar with sidebar trigger, page title, search, page actions slot, and account menu.
+ * @param {{ className?: string, crumb?: string, actionsRef?: React.Ref<HTMLDivElement> }} props
  */
-export function Topbar({ className }) {
+export function Topbar({ className, crumb, actionsRef }) {
   const navigate = useNavigate();
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const { toggleSidebar } = useSidebar();
   const handleSearch = (q) =>
     navigate(q ? `/admin/events?search=${encodeURIComponent(q)}` : '/admin/events');
@@ -47,11 +66,13 @@ export function Topbar({ className }) {
         layoutClass(className) || 'flex'
       )}
     >
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <SidebarTrigger />
-        <TopbarSearch onSubmitQuery={handleSearch} />
+        <TopbarTitle crumb={crumb} isDesktop={isDesktop} />
       </div>
       <div className="flex items-center gap-3">
+        <TopbarSearch onSubmitQuery={handleSearch} />
+        <div ref={actionsRef} className="flex items-center gap-2.5 empty:hidden shrink-0" />
         <NotificationDropdown />
         <AccountMenu onSelect={handleAccount} />
       </div>

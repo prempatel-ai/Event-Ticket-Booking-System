@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { PageHeader } from '../../lib/topbarSlot.jsx';
 import { AdminLayout } from './AdminLayout.jsx';
 import { MobileHeader } from './MobileHeader.jsx';
 import { MobileTabBar } from './MobileTabBar.jsx';
@@ -83,5 +84,26 @@ describe('Admin shell layout', () => {
     expect(document.querySelector('aside').className).toContain('hidden');
     expect(document.querySelector('aside').className).toContain('md:flex');
     expect(screen.getByRole('navigation', { name: 'Primary' }).className).toContain('md:hidden');
+  });
+
+  test('desktop layout shows crumb as h1 and portals PageHeader actions into topbar', () => {
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    render(
+      <MemoryRouter initialEntries={['/admin/bookings']}>
+        <AdminLayout crumb="Bookings">
+          <PageHeader title="Bookings" actions={<button type="button">Export CSV</button>} />
+          <div>Content</div>
+        </AdminLayout>
+      </MemoryRouter>
+    );
+    const headings = screen.getAllByRole('heading', { level: 1, name: 'Bookings' });
+    expect(headings).toHaveLength(1);
+    const header = headings[0].closest('header');
+    expect(header).toBeInTheDocument();
+    expect(within(header).getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
   });
 });

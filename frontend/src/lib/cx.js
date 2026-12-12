@@ -79,6 +79,14 @@ const CHIP_UNDERLINE =
 const CHIP_PILL =
   'flex-none flex items-center gap-1.5 h-9 px-3.5 rounded-10 border border-solid font-semibold text-14 cursor-pointer';
 
+export const CALENDAR_TRIGGER_CLS =
+  'inline-flex h-10 items-center justify-between gap-1 rounded-12 border border-solid border-line bg-canvas-alt px-3 text-15 font-semibold text-ink hover:bg-chip focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
+export const CALENDAR_ITEM_CLS =
+  'block w-full rounded-8 px-3 py-1.5 text-left text-14 text-ink-2 hover:bg-canvas-alt focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
+export const CALENDAR_ITEM_ACTIVE_CLS = 'bg-brand-soft font-semibold text-brand-ink';
+export const CALENDAR_PANEL_CLS =
+  'absolute left-0 top-full z-50 mt-1.5 max-h-56 w-full overflow-auto rounded-12 border border-solid border-line bg-surface p-1 shadow-seg';
+
 /** Computes class string for FilterChips item (`underline` or `pills`). */
 export function filterChipClasses(variant, on) {
   if (variant === 'underline') {

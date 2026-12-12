@@ -1,13 +1,6 @@
 import { cx } from '../../lib/cx.js';
-import {
-  Button,
-  Card,
-  EmptyState,
-  InlineLoading,
-  PageTitle,
-  Segmented,
-  StatCard,
-} from '../../ui/index.js';
+import { PageHeader } from '../../lib/topbarSlot.jsx';
+import { Button, Card, EmptyState, InlineLoading, Segmented, StatCard } from '../../ui/index.js';
 import { BookingDetailsPanel } from '../bookings/BookingDetailsPanel.jsx';
 import { BookingsTable } from '../bookings/BookingsTable.jsx';
 import { BookingsToolbar } from '../bookings/BookingsToolbar.jsx';
@@ -17,12 +10,14 @@ import { Pagination } from '../events/Pagination.jsx';
 function BookingsHeader({ isDesktop, stats, onExport }) {
   return (
     <>
-      <div className="flex justify-between items-center gap-4">
-        <PageTitle>Bookings</PageTitle>
-        <Button variant="ghost" onClick={onExport}>
-          {isDesktop ? 'Export CSV' : 'Export'}
-        </Button>
-      </div>
+      <PageHeader
+        title="Bookings"
+        actions={
+          <Button variant="ghost" onClick={onExport}>
+            {isDesktop ? 'Export CSV' : 'Export'}
+          </Button>
+        }
+      />
       <Card padding="none" className={cx('grid', isDesktop ? 'grid-cols-4' : 'grid-cols-3')}>
         {stats.map((s, i) => (
           <StatCard

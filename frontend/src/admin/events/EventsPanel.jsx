@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Button, Card, Icon, Muted, PageTitle, SectionTitle } from '../../ui/index.js';
+import { PageHeader } from '../../lib/topbarSlot.jsx';
+import { Button, Card, Icon, Muted, SectionTitle } from '../../ui/index.js';
 import { EditEventDrawer } from './EditEventDrawer.jsx';
 import { EditEventSheet } from './EditEventSheet.jsx';
 import { EventFilters } from './EventFilters.jsx';
@@ -8,27 +9,25 @@ import { Pagination } from './Pagination.jsx';
 import { useEventsPanelState } from './useEventsPanelState.js';
 
 function EventsPageHeader({ isDesktop, onExport }) {
-  return (
-    <div className="flex justify-between items-center gap-4">
-      <PageTitle>Events</PageTitle>
-      <div className="flex items-center gap-2.5">
-        {isDesktop && (
-          <Button variant="ghost" onClick={onExport}>
-            Export
-          </Button>
-        )}
-        <Button as={Link} to="/admin/events/new" className="no-underline">
-          {isDesktop ? (
-            '+ New event'
-          ) : (
-            <>
-              <Icon name="plus" size={18} /> New
-            </>
-          )}
+  const actions = (
+    <>
+      {isDesktop && (
+        <Button variant="ghost" onClick={onExport}>
+          Export
         </Button>
-      </div>
-    </div>
+      )}
+      <Button as={Link} to="/admin/events/new" className="no-underline">
+        {isDesktop ? (
+          '+ New event'
+        ) : (
+          <>
+            <Icon name="plus" size={18} /> New
+          </>
+        )}
+      </Button>
+    </>
   );
+  return <PageHeader title="Events" actions={actions} />;
 }
 
 function PanelTop({ onExport }) {

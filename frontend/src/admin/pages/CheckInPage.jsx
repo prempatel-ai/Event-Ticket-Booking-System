@@ -1,6 +1,6 @@
-import { PageTitle } from '../../ui/index.js';
+import { PageHeader } from '../../lib/topbarSlot.jsx';
 
-/** Placeholder Gate check-in page rendering PageTitle for Ticket 10 shell review. */
+/** Placeholder Gate check-in page for Ticket 10 shell review. */
 export function CheckInPage() {
-  return <PageTitle>Gate check-in</PageTitle>;
+  return <PageHeader title="Gate check-in" />;
 }

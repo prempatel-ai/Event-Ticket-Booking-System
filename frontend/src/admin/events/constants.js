@@ -10,6 +10,7 @@ export const CATEGORIES = [
   { value: 'sports', label: 'Sports' },
   { value: 'theatre', label: 'Theatre' },
   { value: 'comedy', label: 'Comedy' },
+  { value: 'movie', label: 'Movie' },
 ];
 
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]));
@@ -20,6 +21,7 @@ export const CATEGORY_TILES = {
   conference: 'bg-success-tint',
   comedy: 'bg-violet-soft',
   theatre: 'bg-rose-soft',
+  movie: 'bg-brand-tint',
 };
 
 export const STATUS_BADGES = {

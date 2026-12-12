@@ -3,11 +3,11 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Ticket 11 complete (CR-04: No Green Dots, Mock Data Layer, Overview, Events)
-- Current task: Ticket 11 Admin Overview & Events (plus D5 production buttons, D6 interactive BarChart, and HappeningNow bar fix) complete
+- Current phase: Phase 12 Admin UI (new event form underway)
+- Current task: Part 2 new event form UI and date picker integrated; create/draft/publish and media remain mock-only
 - Last commit: feat/admin-ui-events merged into main; followed by docs(memory)
 - Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
-- Frontend tests: 138 passing (48 Vitest files) + 9 parity checks passing (shell-desktop/mobile at 0 diff px; D5/D6 content screens documented)
+- Frontend tests: Previous baseline 138 passing (48 Vitest files) + 9 parity checks passing; not rerun for this task
 - Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend NO
 
 ## 2. Locked decisions (user-approved, do not change)
@@ -116,6 +116,7 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
     - D4 (planner defaults pending owner confirmation): `PAST_AFTER_HOURS = 24`, `QUICK_ADD_SEATS = 50`, `"Today"` label rule (`same UTC day && already started`), `Menu` items (`View bookings`, `Copy event code`), sort labels, text Date/Time inputs, and `/admin/activity` placeholder copy.
     - D5 (owner visual feedback): Removed heavy glowing `shadow-brand` from primary buttons in favor of crisp `shadow-nav` + hover transitions (`hover:bg-brand-ink` / `hover:bg-canvas-alt`).
     - D6 (owner visual feedback): Desktop `Bookings this week` uses interactive `BarChart` with `Online` / `Mobile` channel toggle in EventHub brand colors (`#2F5BEA` / `#7C9BFF`).
+  - Phase 12 T12.1 progress: New event form follows `NewEvent.dc.html` and `MNewEvent.dc.html`, including generated code preview, event fields, image selection/cover handling, performer lineup, live preview, draft/publish actions, and a React DayPicker date selector (1930–2030). Follow-up fixed missing card padding, removed the extra page title/description block, gave calendar navigation arrows dedicated grid columns, and restyled the picker to match the supplied reference in the light palette (348px panel, padded seven-column grid, compact month/year controls, soft selected day). Creation currently uses the in-memory mock API; image and performer files are retained only in that mock store. Backend integration and persistence remain pending. Targeted ESLint and Vite build passed; frontend tests were not rerun.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)

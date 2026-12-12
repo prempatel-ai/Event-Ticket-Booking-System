@@ -1,11 +1,13 @@
 import { cx, layoutClass } from '../../lib/cx.js';
 import { Avatar, Button, Logo } from '../../ui/index.js';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * Mobile 56px top bar with compact Logo, notifications button, and 36px avatar.
  * @param {{ className?: string }} props
  */
-export function MobileHeader({ className }) {
+export function MobileHeader({ className, crumb }) {
+  const navigate = useNavigate();
   return (
     <header
       className={cx(
@@ -13,11 +15,27 @@ export function MobileHeader({ className }) {
         layoutClass(className) || 'flex'
       )}
     >
-      <Logo size={32} />
-      <span className="flex items-center gap-1">
-        <Button variant="plain" iconOnly icon="bell" iconSize={22} aria-label="Notifications" />
-        <Avatar initials="AD" size={36} className="mr-2" />
-      </span>
+      {crumb === 'New event' ? (
+        <>
+          <Button
+            variant="plain"
+            iconOnly
+            icon="chevronLeft"
+            iconSize={22}
+            aria-label="Back to events"
+            onClick={() => navigate('/admin/events')}
+          />
+          <b className="mr-auto text-17 font-semibold text-ink">New event</b>
+        </>
+      ) : (
+        <>
+          <Logo size={32} />
+          <span className="flex items-center gap-1">
+            <Button variant="plain" iconOnly icon="bell" iconSize={22} aria-label="Notifications" />
+            <Avatar initials="AD" size={36} className="mr-2" />
+          </span>
+        </>
+      )}
     </header>
   );
 }
