@@ -120,6 +120,21 @@ def _binary_image_response(data: bytes | memoryview, content_type: str) -> HttpR
     return response
 
 
+def _parse_performer_payload(request_data: dict) -> dict:
+    """Validate EventPerformerWriteSerializer input and read optional photo bytes."""
+    serializer = EventPerformerWriteSerializer(data=request_data)
+    serializer.is_valid(raise_exception=True)
+    validated = serializer.validated_data
+    photo = validated.get("photo")
+    return {
+        "name": validated["name"],
+        "role": validated["role"],
+        "short_description": validated["short_description"],
+        "photo_bytes": photo.read() if photo is not None else None,
+        "remove_photo": validated["remove_photo"],
+    }
+
+
 class EventImageListCreateView(APIView):
     """List event image metadata (public GET) or upload a photo (admin POST)."""
 
@@ -200,16 +215,13 @@ class EventLineupListCreateView(APIView):
     def post(self, request: Request, pk: int) -> Response:
         """Add a performer with optional photo to an event lineup."""
         get_event(pk)
-        serializer = EventPerformerWriteSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        validated = serializer.validated_data
-        photo = validated.get("photo")
+        payload = _parse_performer_payload(request.data)
         performer = get_lineup_service().add_performer(
             pk,
-            name=validated["name"],
-            role=validated["role"],
-            short_description=validated["short_description"],
-            photo_bytes=photo.read() if photo is not None else None,
+            name=payload["name"],
+            role=payload["role"],
+            short_description=payload["short_description"],
+            photo_bytes=payload["photo_bytes"],
         )
         return Response(EventPerformerSerializer(performer).data, status=status.HTTP_201_CREATED)
 
@@ -223,19 +235,8 @@ class EventLineupDetailView(APIView):
     def put(self, request: Request, pk: int, performer_id: int) -> Response:
         """Replace a lineup performer's fields and optionally update or clear photo."""
         get_event_performer(pk, performer_id)
-        serializer = EventPerformerWriteSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        validated = serializer.validated_data
-        photo = validated.get("photo")
-        performer = get_lineup_service().update_performer(
-            pk,
-            performer_id,
-            name=validated["name"],
-            role=validated["role"],
-            short_description=validated["short_description"],
-            photo_bytes=photo.read() if photo is not None else None,
-            remove_photo=validated["remove_photo"],
-        )
+        payload = _parse_performer_payload(request.data)
+        performer = get_lineup_service().update_performer(pk, performer_id, **payload)
         return Response(EventPerformerSerializer(performer).data)
 
     def delete(self, request: Request, pk: int, performer_id: int) -> Response:
