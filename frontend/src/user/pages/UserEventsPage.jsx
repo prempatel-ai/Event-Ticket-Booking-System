@@ -100,6 +100,9 @@ export function UserEventsPage() {
   const [city, setCity] = useState('All cities');
   const [venue, setVenue] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [timeOfDay, setTimeOfDay] = useState('');
+  const [language, setLanguage] = useState('');
+  const [sellingFastOnly, setSellingFastOnly] = useState(false);
   const [minPrice, setMinPrice] = useState(null);
   const [maxPrice, setMaxPrice] = useState(null);
   const [hideSoldOut, setHideSoldOut] = useState(false);
@@ -115,17 +118,36 @@ export function UserEventsPage() {
         city,
         venue,
         dateFilter,
+        timeOfDay,
+        language,
+        sellingFastOnly,
         minPrice,
         maxPrice,
         hideSoldOut,
         sort,
       }),
-    [debouncedSearch, category, city, venue, dateFilter, minPrice, maxPrice, hideSoldOut, sort]
+    [
+      debouncedSearch,
+      category,
+      city,
+      venue,
+      dateFilter,
+      timeOfDay,
+      language,
+      sellingFastOnly,
+      minPrice,
+      maxPrice,
+      hideSoldOut,
+      sort,
+    ]
   );
 
   function clearAllFilters() {
     setVenue('');
     setDateFilter('');
+    setTimeOfDay('');
+    setLanguage('');
+    setSellingFastOnly(false);
     setMinPrice(null);
     setMaxPrice(null);
     setHideSoldOut(false);
@@ -177,6 +199,12 @@ export function UserEventsPage() {
         <EventFilterBar
           dateFilter={dateFilter}
           onDateChange={setDateFilter}
+          timeOfDay={timeOfDay}
+          onTimeOfDayChange={setTimeOfDay}
+          language={language}
+          onLanguageChange={setLanguage}
+          sellingFastOnly={sellingFastOnly}
+          onSellingFastChange={setSellingFastOnly}
           minPrice={minPrice}
           maxPrice={maxPrice}
           onPriceChange={(min, max) => {

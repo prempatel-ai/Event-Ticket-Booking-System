@@ -8,6 +8,8 @@ const SEED_EVENTS = [
     dateLabel: 'Today · 5 shows',
     subLabel: 'Shows from 11:00 AM',
     price: 220,
+    language: 'English',
+    timeSlot: 'morning',
     seatsLeft: 42,
     capacity: 120,
     status: 'upcoming',
@@ -22,6 +24,8 @@ const SEED_EVENTS = [
     dateLabel: 'Sat, 20 Dec · 8:00 PM',
     subLabel: 'with Rohan Joshi and Anubhav Singh',
     price: 899,
+    language: 'Hindi',
+    timeSlot: 'evening',
     seatsLeft: 250,
     capacity: 250,
     status: 'upcoming',
@@ -36,6 +40,8 @@ const SEED_EVENTS = [
     dateLabel: 'Sun, 21 Dec · 5:00 PM',
     subLabel: 'Selling fast',
     price: 1500,
+    language: 'English',
+    timeSlot: 'evening',
     seatsLeft: 18,
     capacity: 500,
     status: 'selling_fast',
@@ -49,6 +55,8 @@ const SEED_EVENTS = [
     dateLabel: 'Mon, 22 Dec · 6:30 PM',
     subLabel: '',
     price: 650,
+    language: 'English',
+    timeSlot: 'evening',
     seatsLeft: 120,
     capacity: 300,
     status: 'upcoming',
@@ -62,6 +70,8 @@ const SEED_EVENTS = [
     dateLabel: 'Sat, 20 Dec · 9:00 AM',
     subLabel: '',
     price: 800,
+    language: 'English',
+    timeSlot: 'morning',
     seatsLeft: 0,
     capacity: 500,
     status: 'sold_out',
@@ -75,6 +85,8 @@ const SEED_EVENTS = [
     dateLabel: 'Today · 4:00 PM',
     subLabel: '',
     price: 500,
+    language: 'Hindi',
+    timeSlot: 'afternoon',
     seatsLeft: 40,
     capacity: 900,
     status: 'started',
@@ -88,6 +100,8 @@ const SEED_EVENTS = [
     dateLabel: 'Fri, 26 Dec · 7:30 PM',
     subLabel: '',
     price: 749,
+    language: 'Hindi',
+    timeSlot: 'evening',
     seatsLeft: 180,
     capacity: 220,
     status: 'upcoming',
@@ -101,6 +115,8 @@ const SEED_EVENTS = [
     dateLabel: 'Today · 4 shows',
     subLabel: 'Shows from 1:30 PM',
     price: 180,
+    language: 'Marathi',
+    timeSlot: 'afternoon',
     seatsLeft: 64,
     capacity: 120,
     status: 'upcoming',
@@ -181,6 +197,9 @@ export const userApi = {
       city = '',
       venue = '',
       dateFilter = '',
+      timeOfDay = '',
+      language = '',
+      sellingFastOnly = false,
       minPrice = null,
       maxPrice = null,
       hideSoldOut = false,
@@ -191,6 +210,9 @@ export const userApi = {
         if (category && e.category !== category) return false;
         if (city && city !== 'All cities' && e.city !== city) return false;
         if (venue && e.venue !== venue) return false;
+        if (timeOfDay && e.timeSlot !== timeOfDay) return false;
+        if (language && e.language !== language) return false;
+        if (sellingFastOnly && e.status !== 'selling_fast') return false;
         if (dateFilter === 'today' && !e.dateLabel.startsWith('Today')) return false;
         if (
           dateFilter === 'weekend' &&

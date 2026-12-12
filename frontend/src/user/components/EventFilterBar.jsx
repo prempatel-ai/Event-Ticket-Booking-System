@@ -8,6 +8,18 @@ const DATE_OPTIONS = [
   { id: 'today', label: 'Today' },
   { id: 'weekend', label: 'This weekend' },
 ];
+const TIME_OPTIONS = [
+  { id: '', label: 'Any time' },
+  { id: 'morning', label: 'Morning' },
+  { id: 'afternoon', label: 'Afternoon' },
+  { id: 'evening', label: 'Evening' },
+];
+const LANGUAGES = ['English', 'Hindi', 'Marathi'];
+const PRICE_PRESETS = [
+  { label: 'Under ₹500', min: 0, max: 500 },
+  { label: '₹500 – ₹1,000', min: 500, max: 1000 },
+  { label: '₹1,000+', min: 1000, max: 2000 },
+];
 const VENUES = [
   'PVR Phoenix',
   'Comedy Cellar Hall',
@@ -41,6 +53,12 @@ function FilterPill({ label, active, open, onClick }) {
 export function EventFilterBar({
   dateFilter,
   onDateChange,
+  timeOfDay,
+  onTimeOfDayChange,
+  language,
+  onLanguageChange,
+  sellingFastOnly,
+  onSellingFastChange,
   minPrice,
   maxPrice,
   onPriceChange,
@@ -59,6 +77,9 @@ export function EventFilterBar({
 
   const activeCount =
     (dateFilter ? 1 : 0) +
+    (timeOfDay ? 1 : 0) +
+    (language ? 1 : 0) +
+    (sellingFastOnly ? 1 : 0) +
     (minPrice !== null || maxPrice !== null ? 1 : 0) +
     (venue ? 1 : 0) +
     (hideSoldOut ? 1 : 0);
@@ -138,6 +159,46 @@ export function EventFilterBar({
             </div>
 
             <div>
+              <div className="mb-2 text-13 font-bold text-ink">Time of day</div>
+              <div className="flex flex-wrap gap-2">
+                {TIME_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id || 'any'}
+                    type="button"
+                    onClick={() => onTimeOfDayChange(opt.id)}
+                    className={
+                      timeOfDay === opt.id
+                        ? 'cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft px-3.5 py-2 text-13 font-bold text-brand-ink'
+                        : 'cursor-pointer rounded-8 border border-solid border-field bg-surface px-3.5 py-2 text-13 font-medium text-ink-2 hover:bg-canvas-alt'
+                    }
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 text-13 font-bold text-ink">Language</div>
+              <div className="flex flex-wrap gap-2">
+                {['', ...LANGUAGES].map((lang) => (
+                  <button
+                    key={lang || 'all'}
+                    type="button"
+                    onClick={() => onLanguageChange(lang)}
+                    className={
+                      language === lang
+                        ? 'cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft px-3.5 py-2 text-13 font-bold text-brand-ink'
+                        : 'cursor-pointer rounded-8 border border-solid border-field bg-surface px-3.5 py-2 text-13 font-medium text-ink-2 hover:bg-canvas-alt'
+                    }
+                  >
+                    {lang || 'All'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
               <div className="mb-2 text-13 font-bold text-ink">Venue</div>
               <Select value={venue} onChange={(e) => onVenueChange(e.target.value)}>
                 <option value="">All venues</option>
@@ -149,15 +210,26 @@ export function EventFilterBar({
               </Select>
             </div>
 
-            <label className="m-0 flex cursor-pointer items-center gap-2.5 text-14 font-semibold text-ink">
-              <input
-                type="checkbox"
-                checked={hideSoldOut}
-                onChange={(e) => onHideSoldOutChange(e.target.checked)}
-                className="m-0 h-4 w-4 accent-brand"
-              />
-              Hide sold out events
-            </label>
+            <div className="flex flex-col gap-2.5">
+              <label className="m-0 flex cursor-pointer items-center gap-2.5 text-14 font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  checked={hideSoldOut}
+                  onChange={(e) => onHideSoldOutChange(e.target.checked)}
+                  className="m-0 h-4 w-4 accent-brand"
+                />
+                Hide sold out events
+              </label>
+              <label className="m-0 flex cursor-pointer items-center gap-2.5 text-14 font-semibold text-ink">
+                <input
+                  type="checkbox"
+                  checked={sellingFastOnly}
+                  onChange={(e) => onSellingFastChange(e.target.checked)}
+                  className="m-0 h-4 w-4 accent-brand"
+                />
+                Selling fast only
+              </label>
+            </div>
           </div>
 
           <div className="mt-6 flex items-center justify-between border-0 border-t border-solid border-line-soft pt-4">
@@ -245,6 +317,22 @@ export function EventFilterBar({
               onChange={(e) => setDraftMax(Number(e.target.value))}
               className="mt-2 w-full accent-brand"
             />
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {PRICE_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => {
+                    setDraftMin(p.min);
+                    setDraftMax(p.max);
+                  }}
+                  className="cursor-pointer rounded-8 border border-solid border-field bg-surface px-2.5 py-1 text-12 font-semibold text-ink-2 hover:bg-canvas-alt"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
 
             <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
               <div>
