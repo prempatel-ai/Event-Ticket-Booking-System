@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -89,25 +89,16 @@ describe('EventsPage and EventsPanel', () => {
   });
 
   test('typing in search filters after debounce and empty state clears filters', async () => {
-    vi.useFakeTimers();
+    const user = userEvent.setup();
     renderEvents('/admin/events', true);
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await screen.findByText('Rock Night');
 
     const input = screen.getByLabelText('Search events');
-    fireEvent.change(input, { target: { value: 'zzzzz-missing' } });
-    await act(async () => {
-      vi.advanceTimersByTime(300);
-      await Promise.resolve();
-    });
-    expect(screen.getByText('No events match your filters.')).toBeInTheDocument();
+    await user.type(input, 'zzzzz-missing');
+    expect(await screen.findByText('No events match your filters.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(screen.getByText('Rock Night')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Rock Night')).toBeInTheDocument();
   });
 
   test('started event hides Add seats, mobile load more appends cards, and export downloads CSV', async () => {
@@ -137,7 +128,10 @@ describe('EventsPage and EventsPanel', () => {
   test('more menu copies code with toast and navigates to bookings', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
 
     renderEvents('/admin/events', true);
     await screen.findByText('Rock Night');
@@ -161,16 +155,18 @@ describe('EventsPage and EventsPanel', () => {
 
     await user.click(within(techRow).getByRole('button', { name: 'Add seats' }));
     expect(await screen.findByRole('status')).toHaveTextContent('50 seats added to Tech Summit');
-    expect(within(techRow).getByText('Upcoming')).toBeInTheDocument();
+    const updatedRow = (await screen.findByText('Tech Summit')).closest('tr');
+    expect(within(updatedRow).getByText('Upcoming')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(within(techRow).getByText('Sold out')).toBeInTheDocument();
+    const undoneRow = (await screen.findByText('Tech Summit')).closest('tr');
+    expect(within(undoneRow).getByText('Sold out')).toBeInTheDocument();
 
-    await user.click(within(techRow).getByRole('button', { name: 'Add seats' }));
+    await user.click(within(undoneRow).getByRole('button', { name: 'Add seats' }));
     vi.spyOn(adminApi.events, 'removeSeats').mockRejectedValueOnce(
       new ApiError(409, 'not_enough_seats', 'Not enough')
     );
-    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       "Couldn't undo: some of those seats were already booked."
     );
@@ -228,6 +224,6 @@ describe('EventsPage and EventsPanel', () => {
   test('edit sheet renders on mobile', async () => {
     renderEvents('/admin/events?edit=rock-night', false);
     const dialog = await screen.findByRole('dialog', { name: 'Edit event' });
-    expect(dialog.className).toContain('rounded-t-16');
+    expect(dialog.className).toContain('rounded-sheet');
   });
 });

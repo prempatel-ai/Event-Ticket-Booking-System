@@ -53,6 +53,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 - Cancel confirmation reuses `Modal` with a danger button "Cancel booking" and a secondary "Keep booking".
 
 ## 6. Hooks, context, API layer
+- **Admin routes (Ticket 10–11):** `/admin` (`OverviewPage`), `/admin/events` (`EventsPage`, drawer/sheet via `?edit=<id>`), `/admin/events/new` (`NewEventPage` placeholder), `/admin/bookings` (`BookingsPage` placeholder), `/admin/check-in` (`CheckInPage` placeholder), `/admin/activity` (`ActivityPage` placeholder).
 - `AuthContext`: `{ user, isAuthenticated, isAdmin, login(email,pw), register(data), logout() }`. Persists `{user, access, refresh}` in `localStorage` (try/catch every access). Exposes the token getter to `api/client.js`.
 - `api/client.js`: `request(path, {method, body, params, auth=true})`; JSON in/out; adds `Authorization`; on non-2xx throws `ApiError(status, code, message, fields)` parsed from the envelope; non-JSON or network failure throws `ApiError` with code `network_error`. Has an `onUnauthorized` hook (used in Phase 13 for refresh).
 - `api/events.js`: `list({includePast})`, `search(filters)`, `create`, `update`, `remove`, `addSeats`. `api/bookings.js`: `book`, `mine`, `cancel`. `api/auth.js`: `register`, `login`, `refresh`.

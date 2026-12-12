@@ -51,6 +51,7 @@ describe('OverviewPage', () => {
     expect(
       screen.getByRole('img', { name: 'Bookings rose from 40 on Monday to 110 on Sunday' })
     ).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Booking channel' })).toBeInTheDocument();
     expect(screen.getByText('842')).toBeInTheDocument();
     expect(screen.getByText('38/min')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open gate check-in' })).toHaveAttribute(
@@ -72,7 +73,9 @@ describe('OverviewPage', () => {
     await user.click(within(activityGroup).getByRole('radio', { name: 'Cancellations' }));
     expect(screen.getByText('Ravi Menon')).toBeInTheDocument();
     expect(screen.queryByText('Asha Kapoor')).not.toBeInTheDocument();
-    expect(screen.getByText('Today')).toBeInTheDocument();
+    expect(
+      within(activityGroup.closest('div').parentElement).getByText('Today')
+    ).toBeInTheDocument();
   });
 
   test('view full log links to /admin/activity placeholder', async () => {

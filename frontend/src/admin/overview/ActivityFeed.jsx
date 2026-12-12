@@ -36,26 +36,25 @@ function ActivitySummaryStrip({ summary }) {
   );
 }
 
-function ActivityGroup({ group, items, compact }) {
-  if (items.length === 0) return null;
-  return (
-    <div>
-      <div className="text-12 font-semibold tracking-wider text-muted uppercase mt-5">{group}</div>
-      {items.map((item) => (
-        <ActivityRow key={item.id} item={item} compact={compact} />
-      ))}
-    </div>
-  );
+function ActivityGroups({ filtered, compact }) {
+  return ['Today', 'Yesterday'].map((grp) => {
+    const items = filtered.filter((a) => a.group === grp);
+    if (items.length === 0) return null;
+    return (
+      <div key={grp}>
+        <div className="text-12 font-semibold tracking-wider text-muted uppercase mt-5">{grp}</div>
+        {items.map((item) => (
+          <ActivityRow key={item.id} item={item} compact={compact} />
+        ))}
+      </div>
+    );
+  });
 }
 
-/**
- * Recent activity card with filter tabs, summary strip, and Today/Yesterday groups.
- * @param {{ activity: import('../../api/types.js').ActivityItem[], summary: { bookingsToday: number, cancellations: number, seatsAdded: number, rejectedScans: number }, compact?: boolean }} props
- */
+/** Recent activity card with filter tabs, summary strip, and Today/Yesterday groups. */
 export function ActivityFeed({ activity, summary, compact = false }) {
   const [tab, setTab] = useState('all');
   const filtered = tab === 'all' ? activity : activity.filter((a) => a.type === tab);
-  const chipCls = compact ? 'mt-3.5 -mx-4 px-4' : 'mt-4';
   return (
     <Card padding={compact ? 'md' : 'lg'} className={compact ? 'pb-3' : undefined}>
       <div className="flex justify-between items-center">
@@ -70,17 +69,10 @@ export function ActivityFeed({ activity, summary, compact = false }) {
         value={tab}
         onChange={setTab}
         variant={compact ? 'pills' : 'underline'}
-        className={chipCls}
+        className={compact ? 'mt-3.5 -mx-4 px-4' : 'mt-4'}
       />
       {!compact && <ActivitySummaryStrip summary={summary} />}
-      {['Today', 'Yesterday'].map((grp) => (
-        <ActivityGroup
-          key={grp}
-          group={grp}
-          items={filtered.filter((a) => a.group === grp)}
-          compact={compact}
-        />
-      ))}
+      <ActivityGroups filtered={filtered} compact={compact} />
       {compact && (
         <Button
           as={Link}

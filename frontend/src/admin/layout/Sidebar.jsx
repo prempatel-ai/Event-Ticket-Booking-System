@@ -10,7 +10,7 @@ export function Sidebar({ navCounts, className }) {
   return (
     <aside
       className={cx(
-        'w-sidebar flex-none bg-surface border-0 border-r border-solid border-line py-6 px-5 box-border flex-col gap-5',
+        'w-sidebar h-screen sticky top-0 flex-none bg-surface border-0 border-r border-solid border-line py-6 px-5 box-border flex-col gap-5',
         layoutClass(className) || 'flex'
       )}
     >

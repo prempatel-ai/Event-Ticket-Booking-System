@@ -1,6 +1,19 @@
-import { Badge, Card, LineChart, Muted, SectionTitle } from '../../ui/index.js';
+import { useState } from 'react';
+import {
+  BarChart,
+  Badge,
+  Card,
+  LineChart,
+  Muted,
+  SectionTitle,
+  Segmented,
+} from '../../ui/index.js';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SERIES_MODES = [
+  { value: 'online', label: 'Online' },
+  { value: 'mobile', label: 'Mobile' },
+];
 
 function CompactBookingsChart({ weeklyBookings }) {
   return (
@@ -33,17 +46,29 @@ function CompactBookingsChart({ weeklyBookings }) {
 }
 
 /**
- * Weekly bookings card with desktop 600x220 or mobile compact 300x90 chart.
+ * Weekly bookings card with interactive brand-colored bar chart on desktop and compact sparkline on mobile.
  * @param {{ weeklyBookings: { totalLabel: string, deltaLabel: string, caption: string, values: number[], mobileY: number[] }, compact?: boolean }} props
  */
 export function BookingsChart({ weeklyBookings, compact = false }) {
+  const [mode, setMode] = useState('online');
   if (compact) return <CompactBookingsChart weeklyBookings={weeklyBookings} />;
+  const data = DAYS.map((d, i) => ({
+    label: d,
+    value:
+      mode === 'online' ? weeklyBookings.values[i] : Math.round(weeklyBookings.values[i] * 0.72),
+  }));
   return (
     <Card className="col-span-3">
-      <SectionTitle>Bookings this week</SectionTitle>
-      <Muted>{weeklyBookings.caption}</Muted>
-      <LineChart
-        values={weeklyBookings.values}
+      <div className="flex justify-between items-start gap-4 flex-wrap">
+        <div>
+          <SectionTitle>Bookings this week</SectionTitle>
+          <Muted>{weeklyBookings.caption}</Muted>
+        </div>
+        <Segmented label="Booking channel" options={SERIES_MODES} value={mode} onChange={setMode} />
+      </div>
+      <BarChart
+        data={data}
+        tone={mode === 'online' ? 'brand' : 'light'}
         label="Bookings rose from 40 on Monday to 110 on Sunday"
       />
     </Card>

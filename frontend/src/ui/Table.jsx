@@ -2,10 +2,13 @@ import { forwardRef } from 'react';
 import { cx, layoutClass } from '../lib/cx.js';
 
 /** Scrollable data table wrapper matching EventHub table cell and border tokens. */
-export const Table = forwardRef(function Table({ caption, className, children, ...rest }, ref) {
+export const Table = forwardRef(function Table(
+  { caption, wide = false, className, children, ...rest },
+  ref
+) {
   return (
     <div className={cx('overflow-x-auto', layoutClass(className))}>
-      <table ref={ref} className="w-full border-collapse" {...rest}>
+      <table ref={ref} className={cx('w-full border-collapse', wide && 'min-w-[980px]')} {...rest}>
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
       </table>

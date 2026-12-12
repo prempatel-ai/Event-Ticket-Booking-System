@@ -87,19 +87,34 @@ Non-24px SVGs (`600x220` line chart, `300x90` sparkline, `120x120` gauge, `220x2
 
 ## 4. Shared UI Primitives (`src/ui/index.js`)
 
-`Icon`, `Button` (`primary` / `ghost` / `plain`, `iconOnly`, `loading`, `disabled`, `fullWidth`, `as`), `Field`, `Input` (`leadingIcon`), `Select`, `Textarea`, `Card`, `PageTitle`, `SectionTitle`, `Muted`, `TextLink`, `Badge` (`ok` / `no` / `wa` / `ps` / `neutral` / `brand`), `ProgressBar`, `Segmented`, `Table`/`Thead`/`Tr`/`Th`/`Td`, `NavItem`, `TabItem`, `Logo`, `Avatar`, `LiveDot`, `Overlay`, `Modal`, `Drawer`, `BottomSheet`.
+`Icon`, `Button` (`primary` / `ghost` / `plain`, `iconOnly`, `loading`, `disabled`, `fullWidth`, `as`), `Field`, `Input` (`leadingIcon`), `Select`, `Textarea`, `Card`, `PageTitle`, `SectionTitle`, `Muted`, `TextLink`, `Badge` (`ok` / `no` / `wa` / `ps` / `neutral` / `brand`), `ProgressBar`, `Segmented`, `FilterChips`, `Stepper`, `Toast`/`ToastProvider`/`useToast`, `Menu`, `StatCard`, `LineChart`, `BarChart`, `DonutGauge`, `ErrorBanner`, `EmptyState`, `InlineLoading`, `Table`/`Thead`/`Tr`/`Th`/`Td`, `NavItem`, `TabItem`, `Logo`, `Avatar`, `Overlay`, `Modal`, `Drawer`, `BottomSheet`.
 
 ---
 
-## 5. Screen Map & Parity Registry (`frontend/parity/screens.js`)
+## 5. Owner Deviations & Contradictions (CR-04 / Ticket 11+)
+
+- **D1 (no green dots):** Removed `LiveDot` and all `●` / `#22B573` dot indicators from `Sidebar` ("Event operations"), `Topbar` ("Sample data"), and future check-in headers; enforced via `parity/patches.js` (`noGreenDots`) and `guardrails.test.js`.
+- **D2 (Events desktop target):** `Form.dc.html` table is outdated; desktop `/admin/events` reuses the richer Overview `EventsPanel` table + `Form.dc.html` drawer/toast chrome + `MFormEdit.dc.html` edit form fields.
+- **D3 (Delete event rule):** Backend/assessment forbids cancelling confirmed bookings on event delete (`409 event_has_bookings`), so `DeleteEventSection` blocks deletion with `"{n} bookings exist, so this event can't be deleted."` when `bookingsTotal > 0`.
+- **D4 (Derived states & planner defaults):** `PAST_AFTER_HOURS = 24`, `QUICK_ADD_SEATS = 50`, `"Today"` label rule (`same UTC day && already started`, matching Cup Final "Today" vs Rock Night "12 Dec"), `Menu` items (`View bookings`, `Copy event code`), sort labels, text Date/Time inputs, and `/admin/activity` placeholder copy.
+- **D5 (Production-grade buttons):** Removed heavy glowing `shadow-brand` from primary buttons in favor of crisp `shadow-nav` + `hover:bg-brand-ink` / `hover:bg-canvas-alt`.
+- **D6 (Interactive BarChart):** Desktop `Bookings this week` uses interactive `BarChart` with `Online` / `Mobile` channel toggle in EventHub brand palette (`#2F5BEA` / `#7C9BFF`).
+- **Design contradictions:** Overview KPI `"Upcoming events: 12"` vs Events status chip `"Upcoming: 7"` (both preserved in `designSample.js`); `Rock Night` shows `"Upcoming"` in table while `"Happening now"` shows `842 / 1,200 checked in`.
+
+---
+
+## 6. Screen Map & Parity Registry (`frontend/parity/screens.js`)
 
 | Parity ID | Artboard | Size | Route | Status |
 |---|---|---:|---|---|
-| `shell-desktop` | `Main.dc.html` | 1440x2300 | `/admin?parity=1` | `active` (0 diff) |
-| `shell-mobile` | `MMain.dc.html` | 390x2250 | `/admin?parity=1` | `active` (0 diff) |
-| `events-desktop` | `Form.dc.html` | 1440x960 | `/admin/events` | `pending` |
-| `events-mobile` | `MForm.dc.html` | 390x1400 | `/admin/events` | `pending` |
-| `events-edit-mobile` | `MFormEdit.dc.html` | 390x1320 | `/admin/events` | `pending` |
+| `shell-desktop` | `Main.dc.html` | 1440x2300 | `/admin?parity=1` | `active` (`noGreenDots`) |
+| `shell-mobile` | `MMain.dc.html` | 390x2250 | `/admin?parity=1` | `active` (`noGreenDots`) |
+| `overview-desktop` | `Main.dc.html` | 1440x2300 | `/admin?parity=1&now=2026-12-12T17:00:00Z` | `active` (D5/D6 apply) |
+| `overview-mobile` | `MMain.dc.html` | 390x2250 | `/admin?parity=1&now=2026-12-12T17:00:00Z` | `active` (D5 applies) |
+| `events-desktop` | `Form.dc.html` | 1440x960 | `/admin/events` | `reference-outdated` (D2) |
+| `events-desktop-drawer-chrome` | `Form.dc.html` | 1440x960 | `/admin/events?parity=1&now=2026-12-12T17:00:00Z&edit=rock-night` | `active` |
+| `events-mobile-list` | `MForm.dc.html` | 390x1400 | `/admin/events?parity=1&now=2026-12-12T17:00:00Z` | `active` |
+| `events-mobile-edit` | `MFormEdit.dc.html` | 390x1320 | `/admin/events?parity=1&now=2026-12-12T17:00:00Z&edit=rock-night` | `active` |
 | `new-event-desktop` | `NewEvent.dc.html` | 1440x2500 | `/admin/events` | `pending` |
 | `new-event-mobile` | `MNewEvent.dc.html` | 390x2650 | `/admin/events` | `pending` |
 | `bookings-desktop` | `Bookings.dc.html` | 1440x1250 | `/admin/bookings` | `pending` |

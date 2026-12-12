@@ -4,6 +4,7 @@ import { useNow } from '../../lib/clock.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { Button, ErrorBanner, Icon, InlineLoading, Muted, PageTitle } from '../../ui/index.js';
+import { EventsPanel } from '../events/EventsPanel.jsx';
 import { ActivityFeed } from '../overview/ActivityFeed.jsx';
 import { BookingsChart } from '../overview/BookingsChart.jsx';
 import { HappeningNow } from '../overview/HappeningNow.jsx';
@@ -55,6 +56,7 @@ function DesktopOverview({ overview }) {
         <BookingsChart weeklyBookings={overview.weeklyBookings} />
         <HappeningNow happeningNow={overview.happeningNow} />
       </div>
+      <EventsPanel embedded />
       <ActivityFeed activity={overview.activity} summary={overview.activitySummary} />
     </div>
   );
