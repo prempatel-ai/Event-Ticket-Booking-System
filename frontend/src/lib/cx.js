@@ -17,6 +17,10 @@ export const CHART_TOOLTIP_CLS =
   'pointer-events-none absolute z-10 bg-surface border border-solid border-line rounded-8 shadow-nav px-3 py-1.5 text-12 whitespace-nowrap';
 export const SIDEBAR_RAIL_CLS =
   'hidden md:block absolute top-0 -right-1.5 bottom-0 w-3 bg-transparent border-0 cursor-ew-resize hover:bg-brand-soft/60 transition-colors';
+export const MENU_POPOVER_CLS =
+  'absolute right-0 mt-1 w-44 bg-surface border border-solid border-line rounded-10 shadow-hairline py-1 z-30';
+export const MENU_ITEM_CLS =
+  'w-full text-left bg-transparent border-0 px-3.5 py-2 text-14 text-ink hover:bg-canvas-alt cursor-pointer';
 
 /** Joins truthy class name strings and nested arrays. */
 export function cx(...parts) {

@@ -1,11 +1,31 @@
+import { MENU_ITEM_CLS, MENU_POPOVER_CLS } from '../lib/cx.js';
 import { useMenu } from '../lib/useMenu.js';
 import { Button } from './Button.jsx';
-import { Icon } from './Icon.jsx';
 
-const MENU_CLS =
-  'absolute right-0 mt-1 w-44 bg-surface border border-solid border-line rounded-10 shadow-hairline py-1 z-30';
-const ITEM_CLS =
-  'w-full text-left bg-transparent border-0 px-3.5 py-2 text-14 text-ink hover:bg-canvas-alt cursor-pointer';
+function MenuList({ items, itemRefs, onMenuKeyDown, onClose }) {
+  return (
+    <div role="menu" className={MENU_POPOVER_CLS}>
+      {items.map((item, idx) => (
+        <button
+          key={item.id}
+          ref={(el) => {
+            itemRefs.current[idx] = el;
+          }}
+          type="button"
+          role="menuitem"
+          onKeyDown={(e) => onMenuKeyDown(idx, e)}
+          onClick={() => {
+            onClose();
+            item.onSelect();
+          }}
+          className={MENU_ITEM_CLS}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
  * Accessible row-action popover menu with keyboard navigation and focus return.
@@ -18,35 +38,22 @@ export function Menu({ label, items }) {
       <Button
         ref={btnRef}
         variant="ghost"
+        size="sm"
+        iconOnly
+        icon="more"
+        iconSize={18}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="min-h-[36px] w-[36px] px-0"
-      >
-        <Icon name="more" size={18} />
-      </Button>
+      />
       {open && (
-        <div role="menu" className={MENU_CLS}>
-          {items.map((item, idx) => (
-            <button
-              key={item.id}
-              ref={(el) => {
-                itemRefs.current[idx] = el;
-              }}
-              type="button"
-              role="menuitem"
-              onKeyDown={(e) => onMenuKeyDown(idx, e)}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={ITEM_CLS}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <MenuList
+          items={items}
+          itemRefs={itemRefs}
+          onMenuKeyDown={onMenuKeyDown}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );

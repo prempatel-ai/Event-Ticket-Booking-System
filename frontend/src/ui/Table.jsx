@@ -23,11 +23,12 @@ export const Thead = ({ children, ...rest }) => <thead {...rest}>{children}</the
 export const Tr = ({ children, ...rest }) => <tr {...rest}>{children}</tr>;
 
 /** Column header cell with default scope="col". */
-export const Th = ({ scope = 'col', className, children, ...rest }) => (
+export const Th = ({ scope = 'col', align = 'left', className, children, ...rest }) => (
   <th
     scope={scope}
     className={cx(
-      'py-3.5 px-2.5 text-left text-12 text-muted font-semibold border-0 border-b border-solid border-line-soft',
+      'py-3.5 px-2.5 text-12 text-muted font-semibold border-0 border-b border-solid border-line-soft',
+      align === 'right' ? 'text-right' : 'text-left',
       layoutClass(className)
     )}
     {...rest}
@@ -37,10 +38,11 @@ export const Th = ({ scope = 'col', className, children, ...rest }) => (
 );
 
 /** Standard table data cell. */
-export const Td = ({ className, children, ...rest }) => (
+export const Td = ({ align = 'left', className, children, ...rest }) => (
   <td
     className={cx(
-      'py-3.5 px-2.5 text-left text-14 border-0 border-b border-solid border-line-soft',
+      'py-3.5 px-2.5 text-14 border-0 border-b border-solid border-line-soft',
+      align === 'right' ? 'text-right' : 'text-left',
       layoutClass(className)
     )}
     {...rest}

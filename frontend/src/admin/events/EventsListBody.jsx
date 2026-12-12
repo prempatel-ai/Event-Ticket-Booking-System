@@ -13,7 +13,7 @@ function DesktopTable({ rows, onEdit, onAddSeats, onBookings, onCopy }) {
           <Th>Price</Th>
           <Th>Seats</Th>
           <Th>Status</Th>
-          <Th className="text-right">Actions</Th>
+          <Th align="right">Actions</Th>
         </Tr>
       </Thead>
       <tbody>

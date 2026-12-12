@@ -91,7 +91,7 @@ function DesktopFilters({ p, statusOptions, catOptions }) {
           options={SORT_OPTIONS}
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value)}
-          className="w-44 ml-auto"
+          className="w-56 ml-auto"
         />
       </div>
     </>
