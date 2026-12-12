@@ -1,0 +1,215 @@
+import { ApiError } from './ApiError.js';
+import { createMockStore, toAdminEvent } from './mockStore.js';
+
+const VALID_CATEGORIES = new Set(['concert', 'conference', 'sports', 'theatre', 'comedy']);
+
+function checkMaxLen(fields, payload, key, max) {
+  if (payload[key] !== undefined && String(payload[key]).trim().length > max) {
+    fields[key] = [`Ensure this field has no more than ${max} characters.`];
+  }
+}
+
+function validateUpdate(payload) {
+  const fields = {};
+  for (const [key, label] of [
+    ['name', 'Name'],
+    ['venue', 'Venue'],
+  ]) {
+    const v = String(payload[key] ?? '').trim();
+    if (!v) fields[key] = [`${label} is required.`];
+    else if (v.length > 200) fields[key] = ['Ensure this field has no more than 200 characters.'];
+  }
+  checkMaxLen(fields, payload, 'city', 100);
+  checkMaxLen(fields, payload, 'state', 100);
+  checkMaxLen(fields, payload, 'description', 500);
+  checkMaxLen(fields, payload, 'streetAddress', 200);
+  if (!VALID_CATEGORIES.has(payload.category)) fields.category = ['Select a valid category.'];
+  const dt = new Date(payload.startsAt);
+  if (!payload.startsAt || Number.isNaN(dt.getTime())) {
+    fields.startsAt = ['Enter a valid date and time.'];
+  }
+  const price = Number(payload.price);
+  if (
+    !Number.isFinite(price) ||
+    price < 0 ||
+    price > 99999999.99 ||
+    Math.round(price * 100) !== price * 100
+  ) {
+    fields.ticket_price = ['Enter a valid price up to 99,999,999.99.'];
+  }
+  if (Object.keys(fields).length > 0) {
+    throw new ApiError(400, 'validation_error', 'Validation failed.', fields);
+  }
+}
+
+function escapeCsv(val) {
+  const s = String(val ?? '');
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function sortEvents(list, sort = 'date_asc') {
+  const items = [...list];
+  if (sort === 'name_asc') return items.sort((a, b) => a.name.localeCompare(b.name));
+  if (sort === 'seats_asc') return items.sort((a, b) => a.seatsLeft - b.seatsLeft);
+  if (sort === 'price_desc') return items.sort((a, b) => b.price - a.price);
+  if (sort === 'date_desc') {
+    return items.sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+  }
+  return items.sort((a, b) => {
+    const aPast = a.status === 'past' ? 1 : 0;
+    const bPast = b.status === 'past' ? 1 : 0;
+    if (aPast !== bPast) return aPast - bPast;
+    return a.startsAt.slice(0, 10).localeCompare(b.startsAt.slice(0, 10));
+  });
+}
+
+function filterBase(events, { search = '', category = '' } = {}) {
+  const q = search.trim().toLowerCase();
+  return events.filter((ev) => {
+    if (category && ev.category !== category) return false;
+    if (!q) return true;
+    return [ev.name, ev.venue, ev.city, ev.code].some((f) => f.toLowerCase().includes(q));
+  });
+}
+
+function maybeDelay() {
+  const ms = Number(import.meta.env.VITE_MOCK_LATENCY_MS || 0);
+  return ms > 0 ? new Promise((res) => setTimeout(res, ms)) : Promise.resolve();
+}
+
+function applyEventUpdate(raw, payload) {
+  raw.name = String(payload.name).trim();
+  raw.venue = String(payload.venue).trim();
+  raw.city = String(payload.city ?? '').trim();
+  raw.state = String(payload.state ?? '').trim();
+  raw.category = payload.category;
+  raw.startsAt = new Date(payload.startsAt).toISOString();
+  raw.price = Number(payload.price);
+  if (payload.description !== undefined) raw.description = String(payload.description).trim();
+  if (payload.streetAddress !== undefined) raw.streetAddress = String(payload.streetAddress).trim();
+}
+
+function buildEventsMutations(store, findRaw, listAll, getNow) {
+  return {
+    async list(params = {}) {
+      await maybeDelay();
+      const base = filterBase(listAll(), params);
+      const filtered = params.status ? base.filter((e) => e.status === params.status) : base;
+      return sortEvents(filtered, params.sort);
+    },
+    async counts(params = {}) {
+      await maybeDelay();
+      const base = filterBase(listAll(), params);
+      return {
+        all: base.length,
+        upcoming: base.filter((e) => e.status === 'upcoming').length,
+        sold_out: base.filter((e) => e.status === 'sold_out').length,
+        started: base.filter((e) => e.status === 'started').length,
+        past: base.filter((e) => e.status === 'past').length,
+      };
+    },
+    async get(id) {
+      await maybeDelay();
+      return toAdminEvent(findRaw(id), getNow());
+    },
+    async update(id, payload) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      validateUpdate(payload);
+      applyEventUpdate(raw, payload);
+      return toAdminEvent(raw, getNow());
+    },
+  };
+}
+
+function buildSeatAndDeleteMutations(store, findRaw, getNow) {
+  return {
+    async addSeats(id, n) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      const delta = Number(n);
+      if (!Number.isInteger(delta) || delta < 1) {
+        throw new ApiError(400, 'validation_error', 'Invalid seat count.', {
+          seats: ['Enter a positive integer.'],
+        });
+      }
+      raw.seatsLeft += delta;
+      raw.capacity += delta;
+      return toAdminEvent(raw, getNow());
+    },
+    async removeSeats(id, n) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      const delta = Number(n);
+      if (raw.seatsLeft - delta < 0) {
+        throw new ApiError(409, 'not_enough_seats', 'Not enough seats remaining to undo.');
+      }
+      raw.seatsLeft -= delta;
+      raw.capacity = Math.max(0, raw.capacity - delta);
+      return toAdminEvent(raw, getNow());
+    },
+    async remove(id) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      if (raw.bookingsTotal > 0) {
+        throw new ApiError(
+          409,
+          'event_has_bookings',
+          `${raw.bookingsTotal} bookings exist, so this event can't be deleted.`
+        );
+      }
+      store.events = store.events.filter((e) => e.id !== id);
+    },
+  };
+}
+
+function buildExportCsv(listFn) {
+  const header = 'Code,Name,Category,Venue,City,State,Starts at,Price,Seats left,Capacity,Status';
+  return async (params = {}) => {
+    const rows = await listFn(params);
+    const lines = rows.map((e) =>
+      [
+        e.code,
+        e.name,
+        e.category,
+        e.venue,
+        e.city,
+        e.state,
+        e.startsAt,
+        e.price,
+        e.seatsLeft,
+        e.capacity,
+        e.status,
+      ]
+        .map(escapeCsv)
+        .join(',')
+    );
+    return [header, ...lines].join('\n');
+  };
+}
+
+/**
+ * Create an isolated mock admin API instance backed by an in-memory store.
+ * @param {() => Date} [getNow]
+ */
+export function createMockAdminApi(getNow = () => new Date()) {
+  const store = createMockStore();
+  const findRaw = (id) => {
+    const ev = store.events.find((item) => item.id === id);
+    if (!ev) throw new ApiError(404, 'not_found', 'Event not found.');
+    return ev;
+  };
+  const listAll = () => store.events.map((ev) => toAdminEvent(ev, getNow()));
+  const eventsBase = {
+    ...buildEventsMutations(store, findRaw, listAll, getNow),
+    ...buildSeatAndDeleteMutations(store, findRaw, getNow),
+  };
+
+  return {
+    async overview() {
+      await maybeDelay();
+      return structuredClone(store.overview);
+    },
+    events: { ...eventsBase, exportCsv: buildExportCsv(eventsBase.list) },
+  };
+}
