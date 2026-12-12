@@ -102,11 +102,11 @@ export function MovieSeatsPage() {
               ← Back to events
             </Link>
             <h1 className="mt-2 text-28 font-semibold tracking-tight-04 text-ink">{event.name}</h1>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-2">
               {['2h 15m', 'UA16+', 'Sci-Fi · Action'].map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-solid border-field bg-surface px-3 py-0.5 text-12 font-medium text-muted"
+                  className="inline-flex items-center rounded-6 border border-solid border-field bg-surface px-2.5 py-1 text-12 font-semibold text-ink-2"
                 >
                   {tag}
                 </span>
@@ -149,9 +149,10 @@ export function MovieSeatsPage() {
                       key={t}
                       type="button"
                       onClick={() => openShowtime(c.name, t)}
-                      className="cursor-pointer rounded-8 border border-solid border-ok bg-surface px-4 py-2 text-13 font-semibold text-ok-ink hover:bg-ok-soft"
+                      className="flex cursor-pointer flex-col items-center rounded-8 border border-solid border-ok bg-surface px-4 py-2 text-13 font-semibold text-ok-ink hover:bg-ok-soft"
                     >
-                      {t}
+                      <span>{t}</span>
+                      <span className="text-11 font-medium text-muted">2K DOLBY 7.1</span>
                     </button>
                   ))}
                 </div>

@@ -8,10 +8,15 @@ const METHODS = [
   { id: 'netbanking', label: 'Netbanking' },
 ];
 
-/** Simulated Razorpay checkout popup for completing ticket payment. */
+const UPI_APPS = ['GPay', 'PhonePe', 'Paytm', 'BHIM'];
+const BANKS = ['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank'];
+
+/** Production-style Razorpay checkout popup. */
 export function RazorpayModal({ open, amount, description, onClose, onSuccess }) {
   const [method, setMethod] = useState('upi');
+  const [upiApp, setUpiApp] = useState('GPay');
   const [upiId, setUpiId] = useState('asha@okicici');
+  const [bank, setBank] = useState('HDFC Bank');
   const [processing, setProcessing] = useState(false);
 
   useEffect(() => {
@@ -32,26 +37,35 @@ export function RazorpayModal({ open, amount, description, onClose, onSuccess })
   }
 
   return (
-    <Modal open={open} onClose={onClose} titleId="rzp-title" className="w-[420px]">
+    <Modal open={open} onClose={onClose} titleId="rzp-title" className="w-[440px]">
       <form onSubmit={handlePay} className="box-border overflow-hidden">
         <div className="bg-ink px-5 py-4 text-surface">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-12 font-semibold text-field">Razorpay Trusted</div>
-              <h2 id="rzp-title" className="m-0 mt-0.5 text-16 font-bold text-surface">
-                EventHub Tickets
-              </h2>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-8 bg-brand text-13 font-bold text-surface">
+                EH
+              </span>
+              <div>
+                <h2 id="rzp-title" className="m-0 text-16 font-bold text-surface">
+                  EventHub Tickets
+                </h2>
+                <div className="text-12 text-field">Razorpay Trusted Business</div>
+              </div>
             </div>
             <div className="text-right">
               <div className="text-11 text-field">Payable</div>
               <b className="text-18 text-surface">{formatPrice(amount)}</b>
             </div>
           </div>
-          {description && <div className="mt-1.5 truncate text-12 text-field">{description}</div>}
+          {description && (
+            <div className="mt-2.5 truncate rounded-6 bg-surface/10 px-2.5 py-1 text-12 text-field">
+              {description}
+            </div>
+          )}
         </div>
 
         <div className="p-5">
-          <div className="mb-3 text-12 font-bold uppercase tracking-wider text-muted">
+          <div className="mb-2.5 text-12 font-bold uppercase tracking-wider text-muted">
             Payment method
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -72,19 +86,34 @@ export function RazorpayModal({ open, amount, description, onClose, onSuccess })
           </div>
 
           {method === 'upi' && (
-            <div className="mt-4">
-              <label htmlFor="rzp-upi" className="m-0 mb-1.5 block text-13 font-bold text-ink">
-                UPI ID
-              </label>
-              <Input
-                id="rzp-upi"
-                value={upiId}
-                onChange={(e) => setUpiId(e.target.value)}
-                placeholder="name@bank"
-              />
-              <Muted size={12} className="mt-1.5">
-                Supports GPay, PhonePe, Paytm &amp; BHIM
-              </Muted>
+            <div className="mt-4 flex flex-col gap-3">
+              <div className="grid grid-cols-4 gap-2">
+                {UPI_APPS.map((app) => (
+                  <button
+                    key={app}
+                    type="button"
+                    onClick={() => setUpiApp(app)}
+                    className={
+                      upiApp === app
+                        ? 'cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft py-2 text-12 font-bold text-brand-ink'
+                        : 'cursor-pointer rounded-8 border border-solid border-line bg-canvas-alt py-2 text-12 font-semibold text-ink-2'
+                    }
+                  >
+                    {app}
+                  </button>
+                ))}
+              </div>
+              <div>
+                <label htmlFor="rzp-upi" className="m-0 mb-1.5 block text-13 font-bold text-ink">
+                  UPI ID
+                </label>
+                <Input
+                  id="rzp-upi"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="name@bank"
+                />
+              </div>
             </div>
           )}
 
@@ -100,18 +129,29 @@ export function RazorpayModal({ open, amount, description, onClose, onSuccess })
 
           {method === 'netbanking' && (
             <div className="mt-4 grid grid-cols-2 gap-2">
-              {['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank'].map((bank) => (
-                <div
-                  key={bank}
-                  className="rounded-8 border border-solid border-line bg-canvas-alt px-3 py-2 text-center text-13 font-semibold text-ink-2"
+              {BANKS.map((b) => (
+                <button
+                  key={b}
+                  type="button"
+                  onClick={() => setBank(b)}
+                  className={
+                    bank === b
+                      ? 'cursor-pointer rounded-8 border border-solid border-brand bg-brand-soft px-3 py-2 text-center text-13 font-bold text-brand-ink'
+                      : 'cursor-pointer rounded-8 border border-solid border-line bg-canvas-alt px-3 py-2 text-center text-13 font-semibold text-ink-2'
+                  }
                 >
-                  {bank}
-                </div>
+                  {b}
+                </button>
               ))}
             </div>
           )}
 
-          <div className="mt-5 flex gap-2.5">
+          <div className="mt-4 flex items-center justify-between border-0 border-t border-solid border-line-soft pt-3 text-12 text-muted">
+            <span>Convenience fee: ₹0</span>
+            <span>Secured by Razorpay</span>
+          </div>
+
+          <div className="mt-4 flex gap-2.5">
             <Button
               type="button"
               variant="ghost"
