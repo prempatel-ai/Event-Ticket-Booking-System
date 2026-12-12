@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Icon, Input } from '../../ui/index.js';
+import { CityPickerModal } from '../components/CityPickerModal.jsx';
 
 export const USER_CATEGORIES = [
   { id: '', label: 'All events' },
@@ -22,6 +24,7 @@ export function UserLayout({
   onCityChange,
 }) {
   const { pathname } = useLocation();
+  const [cityOpen, setCityOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -55,18 +58,15 @@ export function UserLayout({
 
             <div className="ml-auto flex items-center gap-3 md:gap-5">
               {onCityChange ? (
-                <select
+                <button
+                  type="button"
                   aria-label="City"
-                  value={city}
-                  onChange={(e) => onCityChange(e.target.value)}
-                  className="h-9 cursor-pointer rounded-8 border border-solid border-field bg-surface px-2.5 text-14 font-semibold text-ink-2 outline-none hover:border-ink"
+                  onClick={() => setCityOpen(true)}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-8 border-0 bg-transparent px-2 text-14 font-semibold text-ink-2 hover:bg-canvas-alt hover:text-ink"
                 >
-                  <option value="All cities">All cities</option>
-                  <option value="Pune">Pune</option>
-                  <option value="Mumbai">Mumbai</option>
-                  <option value="Delhi">Delhi</option>
-                  <option value="Kolkata">Kolkata</option>
-                </select>
+                  <span>{city}</span>
+                  <span className="text-11 text-muted">▾</span>
+                </button>
               ) : (
                 <span className="hidden items-center gap-1.5 text-14 font-semibold text-ink-2 sm:inline-flex">
                   {city}
@@ -120,6 +120,14 @@ export function UserLayout({
       </header>
 
       <main className="mx-auto max-w-[1280px] px-4 py-6 md:px-6">{children}</main>
+      {onCityChange && (
+        <CityPickerModal
+          open={cityOpen}
+          city={city}
+          onSelect={onCityChange}
+          onClose={() => setCityOpen(false)}
+        />
+      )}
     </div>
   );
 }
