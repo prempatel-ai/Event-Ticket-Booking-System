@@ -57,8 +57,11 @@ export function HeroCarousel({ slides, onAction }) {
   const next = () => setIndex(nextIdx);
 
   return (
-    <section aria-label="Featured events" className="relative overflow-hidden rounded-16">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[120px_1fr_120px]">
+    <section
+      aria-label="Featured events"
+      className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden"
+    >
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_minmax(0,960px)_1fr]">
         <div className="hidden overflow-hidden md:block">
           <div className="-ml-[260px] w-[380px]">
             <SlideCard
