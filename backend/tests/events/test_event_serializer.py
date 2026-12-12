@@ -397,9 +397,7 @@ def test_update_serializer_code_optional_and_keeps_own_code() -> None:
     assert omitted.is_valid(), omitted.errors
     assert "code" not in omitted.validated_data
 
-    same_code = EventUpdateSerializer(
-        instance=event, data={**payload, "code": " own-upd "}
-    )
+    same_code = EventUpdateSerializer(instance=event, data={**payload, "code": " own-upd "})
     assert same_code.is_valid(), same_code.errors
     assert same_code.validated_data["code"] == "OWN-UPD"
 
