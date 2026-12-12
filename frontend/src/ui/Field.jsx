@@ -2,7 +2,7 @@ import { createContext, useContext, useId } from 'react';
 import { cx, layoutClass } from '../lib/cx.js';
 
 export const CONTROL_CLASS =
-  'block w-full box-border min-h-control px-3.5 border border-solid border-field rounded-10 bg-surface font-sans font-medium text-15 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+  'block box-border min-h-control px-3.5 border border-solid border-field rounded-10 bg-surface font-sans font-medium text-15 text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 
 const FieldContext = createContext(null);
 

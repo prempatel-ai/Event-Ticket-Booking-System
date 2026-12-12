@@ -69,8 +69,8 @@ function DesktopFilters({ p, statusOptions, catOptions }) {
         onChange={p.onStatus}
         className="mt-4"
       />
-      <div className="flex gap-3 my-4 flex-wrap items-center">
-        <div className="flex-1 min-w-60 max-w-96">
+      <div className="flex gap-3 my-4 flex-wrap lg:flex-nowrap items-center">
+        <div className="flex-1 min-w-40 max-w-96">
           <Input
             leadingIcon="search"
             aria-label="Search events"
@@ -84,14 +84,14 @@ function DesktopFilters({ p, statusOptions, catOptions }) {
           options={catOptions}
           value={p.category}
           onChange={(e) => p.onCategory(e.target.value)}
-          className="w-44"
+          className="w-44 shrink-0"
         />
         <Select
           aria-label="Sort"
           options={SORT_OPTIONS}
           value={p.sort}
           onChange={(e) => p.onSort(e.target.value)}
-          className="w-56 ml-auto"
+          className="w-56 shrink-0 ml-auto"
         />
       </div>
     </>

@@ -55,6 +55,13 @@ export function layoutClass(className) {
     .join(' ');
 }
 
+/** Computes control class string, applying w-full unless className already sets a w-* width. */
+export function controlClasses(base, { hasError = false, extra = '', className = '' } = {}) {
+  const layout = layoutClass(className);
+  const hasWidth = layout.split(/\s+/).some((token) => /^(?:[a-z-]+:)*w-/.test(token));
+  return cx(base, !hasWidth && 'w-full', extra, hasError && 'border-danger', layout);
+}
+
 /** Computes class string for Button primitive from variant/size/state props. */
 export function buttonClasses({ variant, size, iconOnly, fullWidth, isDisabled, className }) {
   return cx(

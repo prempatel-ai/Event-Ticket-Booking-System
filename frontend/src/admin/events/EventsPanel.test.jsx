@@ -226,4 +226,19 @@ describe('EventsPage and EventsPanel', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Edit event' });
     expect(dialog.className).toContain('rounded-sheet');
   });
+
+  test('desktop filter bar keeps search, category, and sort in a single row without w-full override', async () => {
+    renderEvents('/admin/events', true);
+    const search = await screen.findByLabelText('Search events');
+    const category = screen.getByLabelText('Category');
+    const sort = screen.getByLabelText('Sort');
+
+    const toolbar = category.parentElement;
+    expect(toolbar).toContainElement(search);
+    expect(toolbar).toContainElement(sort);
+    expect(category.className.split(/\s+/)).toContain('w-44');
+    expect(category.className.split(/\s+/)).not.toContain('w-full');
+    expect(sort.className.split(/\s+/)).toContain('w-56');
+    expect(sort.className.split(/\s+/)).not.toContain('w-full');
+  });
 });

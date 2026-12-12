@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { cx, layoutClass } from '../lib/cx.js';
+import { controlClasses } from '../lib/cx.js';
 import { CONTROL_CLASS, useFieldProps } from './Field.jsx';
 import { Icon } from './Icon.jsx';
 
@@ -15,12 +15,11 @@ export const Input = forwardRef(function Input({ leadingIcon, className, ...rest
       id={rest.id ?? field?.id}
       aria-describedby={rest['aria-describedby'] ?? field?.describedBy}
       aria-invalid={rest['aria-invalid'] ?? (field?.hasError ? 'true' : undefined)}
-      className={cx(
-        CONTROL_CLASS,
-        field?.hasError && 'border-danger',
-        leadingIcon && 'pl-[42px]',
-        layoutClass(className)
-      )}
+      className={controlClasses(CONTROL_CLASS, {
+        hasError: field?.hasError,
+        extra: leadingIcon && 'pl-[42px]',
+        className,
+      })}
       {...rest}
     />
   );

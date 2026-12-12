@@ -25,4 +25,18 @@ describe('Select', () => {
     await user.selectOptions(select, 'comedy');
     expect(select).toHaveValue('comedy');
   });
+
+  test('defaults to w-full unless an explicit w-* width class is provided', () => {
+    render(
+      <>
+        <Select aria-label="Full" options={[{ value: 'a', label: 'A' }]} />
+        <Select aria-label="Fixed" options={[{ value: 'a', label: 'A' }]} className="w-44" />
+      </>
+    );
+    const fullClasses = screen.getByLabelText('Full').className.split(/\s+/);
+    const fixedClasses = screen.getByLabelText('Fixed').className.split(/\s+/);
+    expect(fullClasses).toContain('w-full');
+    expect(fixedClasses).toContain('w-44');
+    expect(fixedClasses).not.toContain('w-full');
+  });
 });
