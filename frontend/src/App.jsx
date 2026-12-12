@@ -1,4 +1,6 @@
-/** Root application placeholder replaced in Part E. */
+import { AppRoutes } from './routes.jsx';
+
+/** Root React application component. */
 export default function App() {
-  return <div>EventHub Admin</div>;
+  return <AppRoutes />;
 }
