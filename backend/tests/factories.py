@@ -14,6 +14,14 @@ User = get_user_model()
 _user_counter = count(1)
 _event_counter = count(1)
 
+TINY_PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc```\x00\x00"
+    b"\x00\x04\x00\x01\xf6\x178U\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+TINY_JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9"
+TINY_WEBP = b"RIFF\x14\x00\x00\x00WEBP" + b"\x00" * 12
+
 
 def make_user(
     email: str | None = None,
@@ -107,4 +115,59 @@ def make_booking(
         booked_at=resolved_booked_at,
         cancelled_at=cancelled_at,
         **overrides,
+    )
+
+
+def make_event_image(
+    event: Any = None,
+    data: bytes = TINY_PNG,
+    content_type: str = "image/png",
+    filename: str = "photo.png",
+    is_cover: bool = False,
+    sort_order: int = 0,
+):
+    """Create and persist an EventImage row for tests."""
+    from apps.events.models import EventImage
+
+    resolved_event = event if event is not None else make_event()
+    return EventImage.objects.create(
+        event=resolved_event,
+        data=data,
+        content_type=content_type,
+        filename=filename,
+        size_bytes=len(data),
+        is_cover=is_cover,
+        sort_order=sort_order,
+    )
+
+
+def make_performer(
+    event: Any = None,
+    name: str = "Rohan Joshi",
+    role: str | None = None,
+    short_description: str = "Headlining performer.",
+    photo_bytes: bytes | None = None,
+    sort_order: int = 0,
+):
+    """Create and persist an EventPerformer row for tests."""
+    from apps.events.constants import PerformerRole
+    from apps.events.models import EventPerformer
+    from apps.events.rules import detect_image_content_type
+
+    resolved_event = event if event is not None else make_event()
+    resolved_role = role if role is not None else PerformerRole.HEADLINER
+    photo_ct = ""
+    photo_size = None
+    if photo_bytes is not None:
+        photo_ct = detect_image_content_type(photo_bytes) or "image/png"
+        photo_size = len(photo_bytes)
+    return EventPerformer.objects.create(
+        event=resolved_event,
+        name=name,
+        role=resolved_role,
+        short_description=short_description,
+        photo_data=photo_bytes,
+        photo_content_type=photo_ct,
+        photo_size_bytes=photo_size,
+        sort_order=sort_order,
     )
