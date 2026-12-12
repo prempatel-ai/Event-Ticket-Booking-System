@@ -3,12 +3,12 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: CR-02 (Ticket 09 + user image/lineup/6-category overrides complete)
-- Current task: CR-02 Event Details v2, 6 categories, and PostgreSQL event images/lineup complete
-- Last commit: 26db018 (CR-02 Part A-F, EventImage/EventPerformer media, docs, and concurrency helper fix; followed by docs(memory))
+- Current phase: Ticket 10 complete (Admin UI Foundation, CR-03)
+- Current task: Ticket 10 Admin UI Foundation (design tokens, shared primitives, app shell, pixel-parity harness, guardrails) complete
+- Last commit: fd974b4 (Ticket 10 Parts A–I complete; followed by docs(memory))
 - Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
-- Frontend tests: 0 passing
-- Deployed: backend NO, frontend NO
+- Frontend tests: 78 passing (29 Vitest files) + 5 parity checks passing (4 active clips at 0 diff px, 15 pending)
+- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend NO
 
 ## 2. Locked decisions (user-approved, do not change)
 | # | Decision |
@@ -60,7 +60,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 6: T6.1 T6.2 T6.3 (incl. CR-01)
 - [x] Phase 7: T7.1 T7.2 T7.3 T7.4 T7.5 T7.6
 - [x] Phase 8: T8.1 T8.2
-- [ ] Phase 9: T9.1 T9.2 T9.3 T9.4
+- [x] Ticket 10: Admin UI Foundation (CR-03)
+- [ ] Phase 9: T9.1 T9.2 T9.3 T9.4 (pending public design)
 - [ ] Phase 10: T10.1 T10.2 T10.3 T10.4
 - [ ] Phase 11: T11.1
 - [ ] Phase 12: T12.1 T12.2 T12.3
@@ -100,7 +101,13 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
   - Added optional `description` (500), `street_address` (200), `city` (100), `state` (100) to `Event` (`default=""`); `SafeCharField` rejects `NUL` and lone UTF-16 surrogates at serializer validation as well as `StrictJSONParser`.
   - Event code is auto-generated on create when omitted (`code_prefix_from_name` + 4-char `secrets.choice` suffix from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, up to 10 savepoint retries on `events_event_code_uniq`). The UI displays code as non-editable, while the API keeps accepting `code` on create/PUT to preserve the assessment's duplicate-code rule (API immutability can be added later if requested).
   - Event images (`EventImage`: max 6 per event, JPG/PNG/WebP magic-byte validated, <= 5 MB, single cover enforced via partial unique index) and lineup (`EventPerformer`: `name`, `role`, `short_description`, optional `photo_data`) are stored as `bytea` in PostgreSQL via dedicated `/api/events/{id}/images*` and `/api/events/{id}/lineup*` endpoints so media survives ephemeral Render web-service restarts without external storage; `EventSerializer` keeps its exact 14-field CR-02 contract.
-  - Pending owner decisions for later tickets: `draft/publish` status, admin list endpoints & pagination, `"Past"` status definition, delete-event cascade vs booking cancellation behavior, booking reference codes, check-in, activity log, and overview stats.
+  - Pending owner decisions for later tickets: `draft/publish` status, admin list endpoints & pagination, `"Past"` status definition, delete-event cascade vs booking cancellation behavior, booking reference codes, check-in, activity log, overview stats, and public-side UI design (not yet provided).
+  - Ticket 10 (CR-03 Admin UI Foundation) real path & planner defaults:
+    - Real design directory path is `UI/admin/` (not `UI/UX/admin/`); ignored at root via `/UI/` in `.gitignore` so `frontend/src/ui/` remains tracked. `Artboard-wu4n.dc.html` is a blank artboard and excluded from extraction, leaving 17 artboards (42 hex colors including `#2F5BEA`/`#FFFFFF`/`#FFF` variants, 19 `24x24` icons).
+    - Responsive breakpoint: `<768px` uses mobile header (`56px`) + bottom tab bar (`68px`); `>=768px` uses desktop sidebar (`260px`) + topbar (`64px`), switched purely by CSS classes (`md:` / `md:hidden`).
+    - Tailwind `preflight` is disabled (`corePlugins: { preflight: false }`) to preserve native content-box & line-height parity with `.dc.html`; bordered primitives include explicit `border-solid` and shell bars/nav items preserve exact content-box heights.
+    - Derived states not present in design artboards: `Button` disabled/loading uses `bg-chip text-subtle cursor-not-allowed shadow-none`; `:focus-visible` uses a `2px` `brand` outline (`base.css`).
+    - `Sample data` indicator in `Topbar` renders only when `VITE_API_MODE === "mock"`; dev-only `?parity=1` query param injects `{ events: 12 }` nav badge count (`MODE !== "production"`). No frontend auth guard is implemented yet (deferred to backend integration ticket).
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
