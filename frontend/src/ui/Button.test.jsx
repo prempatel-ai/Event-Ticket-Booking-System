@@ -16,7 +16,8 @@ describe('Button', () => {
     let btn = screen.getByRole('button', { name: 'Primary' });
     expect(btn.className).toContain('bg-brand');
     expect(btn.className).toContain('text-surface');
-    expect(btn.className).toContain('shadow-brand');
+    expect(btn.className).toContain('shadow-nav');
+    expect(btn.className).not.toContain('shadow-brand');
 
     rerender(<Button variant="ghost">Ghost</Button>);
     btn = screen.getByRole('button', { name: 'Ghost' });

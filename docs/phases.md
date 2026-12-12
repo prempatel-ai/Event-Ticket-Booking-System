@@ -302,6 +302,8 @@ Total target: roughly 140 to 190 commits. Commit counts are planning estimates, 
 | Phase 6 | API complete | every endpoint in `api.md` exists and is tested |
 | Phase 7 | Backend correct | concurrency suite stable, coverage thresholds met |
 | Phase 8 | Backend live | owner deployed, API walkthrough passes against the live URL |
+| Ticket 10 | Admin UI foundation | tokens, shared primitives, shell, parity harness, guardrails green |
+| Ticket 11 | Admin Overview & Events | mock API, Overview, Events list/edit/delete/export, D1–D6 green |
 | Phase 12 | Feature complete | every UI item in the assessment exists and works against the live API |
 | Phase 14 | Release | final gate above |
 

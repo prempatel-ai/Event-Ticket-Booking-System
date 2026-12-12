@@ -1,5 +1,6 @@
 export { Avatar } from './Avatar.jsx';
 export { Badge } from './Badge.jsx';
+export { BarChart } from './BarChart.jsx';
 export { BottomSheet } from './BottomSheet.jsx';
 export { Button } from './Button.jsx';
 export { Card } from './Card.jsx';

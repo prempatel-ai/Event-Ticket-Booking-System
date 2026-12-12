@@ -37,8 +37,9 @@ function GateProgress({ checkedIn, capacity, percent }) {
       <ProgressBar
         value={checkedIn}
         max={capacity}
+        width="100%"
         label="Checked in"
-        className="w-full h-2 mt-2"
+        className="h-2 mt-2"
       />
     </div>
   );

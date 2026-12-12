@@ -1,11 +1,11 @@
 const DISALLOWED = /^(?:[a-z-]+:)*(?:bg-|text-|rounded|shadow|border|font-|p[xytrbl]?-|min-h-|h-)/;
 
 const BTN_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-10 text-14 font-bold font-sans box-border cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
+  'inline-flex items-center justify-center gap-2 rounded-10 text-14 font-bold font-sans box-border cursor-pointer transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 const BTN_VARIANTS = {
-  primary: 'border-0 bg-brand text-surface shadow-brand',
-  ghost: 'border border-solid border-field bg-surface text-ink shadow-none',
-  plain: 'border-0 bg-transparent text-ink-2 shadow-none',
+  primary: 'border-0 bg-brand text-surface shadow-nav hover:bg-brand-ink',
+  ghost: 'border border-solid border-field bg-surface text-ink shadow-none hover:bg-canvas-alt',
+  plain: 'border-0 bg-transparent text-ink-2 shadow-none hover:text-ink',
 };
 const BTN_SIZES = { default: 'min-h-control px-5.5', sm: 'min-h-9 px-3.5' };
 const BTN_ICON_ONLY = { default: 'w-control h-control px-0', sm: 'w-9 h-9 px-0' };

@@ -60,8 +60,8 @@ for (const screen of SCREENS) {
   if (onlySet && !onlySet.has(screen.id)) continue;
 
   test(`parity: ${screen.id}`, async ({ page }) => {
-    if (screen.status === 'pending') {
-      test.skip(true, `pending: ${screen.id} (${screen.file}) awaits later screen ticket`);
+    if (screen.status !== 'active') {
+      test.skip(true, `${screen.status}: ${screen.id} (${screen.file})`);
     }
 
     await mockLocalInterFonts(page);
