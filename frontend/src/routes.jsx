@@ -10,6 +10,7 @@ import { NotFoundPage } from './admin/pages/NotFoundPage.jsx';
 import { OverviewPage } from './admin/pages/OverviewPage.jsx';
 import { ClockProvider, resolveNowFromSearch } from './lib/clock.js';
 import { ToastProvider } from './ui/index.js';
+import { AuthPage } from './user/pages/AuthPage.jsx';
 import { MovieSeatsPage } from './user/pages/MovieSeatsPage.jsx';
 import { UserBookingsPage } from './user/pages/UserBookingsPage.jsx';
 import { UserEventsPage } from './user/pages/UserEventsPage.jsx';
@@ -37,6 +38,22 @@ export function AppRoutes() {
   return (
     <ClockProvider now={resolveNowFromSearch(search)}>
       <Routes>
+        <Route
+          path="/login"
+          element={
+            <ToastProvider>
+              <AuthPage mode="login" />
+            </ToastProvider>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <ToastProvider>
+              <AuthPage mode="register" />
+            </ToastProvider>
+          }
+        />
         <Route
           path="/"
           element={

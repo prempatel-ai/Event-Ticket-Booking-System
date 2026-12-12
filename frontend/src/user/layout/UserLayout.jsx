@@ -43,7 +43,7 @@ export function UserLayout({
     if (id === 'bookings') navigate('/bookings');
     if (id === 'logout') {
       authApi.logout();
-      navigate('/');
+      navigate('/login');
     }
   }
 
