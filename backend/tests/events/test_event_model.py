@@ -163,8 +163,8 @@ def test_default_ordering_is_starts_at_then_id() -> None:
 
 
 def test_category_values_come_from_single_constant() -> None:
-    """Category TextChoices defines the four allowed category strings and drives model choices."""
-    assert Category.values == ["concert", "conference", "sports", "theatre"]
+    """Category TextChoices defines the six allowed category strings and drives model choices."""
+    assert Category.values == ["concert", "conference", "sports", "theatre", "comedy", "movie"]
     assert list(Event._meta.get_field("category").choices) == list(Category.choices)
 
 

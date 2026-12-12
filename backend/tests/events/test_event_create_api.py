@@ -249,6 +249,21 @@ def test_negative_price_rejected(admin_client, fixed_clock) -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("cat_value", ["comedy", "movie"])
+def test_comedy_and_movie_events_can_be_created_via_api(
+    admin_client, fixed_clock, cat_value: str
+) -> None:
+    """Admins can create comedy and movie events via POST /api/events."""
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_payload(fixed_clock, code=f"CAT-{cat_value}", category=cat_value),
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.json()["category"] == cat_value
+
+
+@pytest.mark.django_db
 def test_invalid_category_rejected(admin_client, fixed_clock) -> None:
     """Unsupported category returns 400 on category."""
     response = admin_client.post(

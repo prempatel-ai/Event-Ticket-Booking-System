@@ -123,6 +123,24 @@ def test_category_choices_equal_category_constant() -> None:
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("cat_value", ["comedy", "movie"])
+def test_comedy_and_movie_categories_accepted_by_write_serializer(cat_value: str) -> None:
+    """EventWriteSerializer accepts the new comedy and movie categories."""
+    serializer = EventWriteSerializer(data=_valid_payload(category=cat_value))
+    assert serializer.is_valid(), serializer.errors
+    assert serializer.validated_data["category"] == cat_value
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("wrong_case", ["Comedy", "Movie"])
+def test_write_serializer_category_wrong_case_still_rejected(wrong_case: str) -> None:
+    """Wrong-case category values such as Comedy or Movie remain rejected."""
+    serializer = EventWriteSerializer(data=_valid_payload(category=wrong_case))
+    assert serializer.is_valid() is False
+    assert "category" in serializer.errors
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("field_name", ["name", "venue"])
 @pytest.mark.parametrize("blank_value", ["", "   "])
 def test_name_and_venue_blank_or_whitespace_rejected(
