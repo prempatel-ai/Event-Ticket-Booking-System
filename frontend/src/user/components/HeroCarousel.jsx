@@ -59,11 +59,12 @@ export function HeroCarousel({ slides, onAction }) {
   return (
     <section
       aria-label="Featured events"
-      className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden"
+      style={{ width: '100vw', marginLeft: 'calc(50% - 50vw)' }}
+      className="relative overflow-hidden"
     >
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_minmax(0,960px)_1fr]">
-        <div className="hidden overflow-hidden md:block">
-          <div className="-ml-[260px] w-[380px]">
+        <div className="hidden overflow-hidden md:flex md:justify-end">
+          <div className="w-[420px] shrink-0">
             <SlideCard
               slide={slides[prevIdx]}
               bgClass={SLIDE_BG[prevIdx % SLIDE_BG.length]}
