@@ -77,16 +77,26 @@ export function AddSeatsModal({ event, onClose, onConfirm }) {
           </div>
         </div>
 
-        <div className="mt-4 flex items-center justify-between rounded-10 border border-solid border-line bg-canvas-alt px-3.5 py-2.5 text-13">
-          <span className="text-muted">
-            Current: <b className="text-ink">{formatCount(event.seatsLeft)}</b> left of{' '}
-            {formatCount(event.capacity)}
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-12 border border-solid border-line bg-canvas-alt p-3.5">
+          <div>
+            <div className="text-11 font-semibold uppercase tracking-wider text-muted">Current</div>
+            <div className="mt-0.5 text-16 font-bold text-ink">{formatCount(event.seatsLeft)}</div>
+            <div className="text-12 text-muted">of {formatCount(event.capacity)} seats</div>
+          </div>
+          <span className="text-16 text-muted" aria-hidden="true">
+            →
           </span>
-          {parsed > 0 && (
-            <span className="font-semibold text-brand-deep">
-              New: {formatCount(nextLeft)} left of {formatCount(nextCapacity)}
-            </span>
-          )}
+          <div className="text-right">
+            <div className="text-11 font-semibold uppercase tracking-wider text-brand">
+              After adding
+            </div>
+            <div className="mt-0.5 text-16 font-bold text-brand-ink">
+              {parsed > 0 ? formatCount(nextLeft) : formatCount(event.seatsLeft)}
+            </div>
+            <div className="text-12 text-muted">
+              of {parsed > 0 ? formatCount(nextCapacity) : formatCount(event.capacity)} seats
+            </div>
+          </div>
         </div>
 
         <div className="mt-4">
