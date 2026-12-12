@@ -1,17 +1,17 @@
 import { useState } from 'react';
 import { avatarItemClasses } from '../../lib/cx.js';
-import { AvatarDropdown, Icon } from '../../ui/index.js';
+import { AccountIcon, AvatarDropdown } from '../../ui/index.js';
 
 const THEMES = ['Light', 'Dark', 'System'];
 const ITEMS = [
-  { id: 'profile', label: 'Profile', icon: 'grid' },
-  { id: 'settings', label: 'Settings', icon: 'filter' },
-  { id: 'theme', label: 'Theme', icon: 'swap', keepOpen: true },
+  { id: 'profile', label: 'Profile', icon: 'profile' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
+  { id: 'theme', label: 'Theme', icon: 'theme', keepOpen: true },
   { id: 'sep-1', isSeparator: true },
-  { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'bolt', shortcut: 'Ctrl+B' },
-  { id: 'help', label: 'Help center', icon: 'info' },
+  { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'shortcuts', shortcut: 'Ctrl+B' },
+  { id: 'help', label: 'Help center', icon: 'help' },
   { id: 'sep-2', isSeparator: true },
-  { id: 'logout', label: 'Log out', icon: 'xCircle', danger: true },
+  { id: 'logout', label: 'Log out', icon: 'logout', danger: true },
 ];
 
 function AccountRow({ it, active, themeLabel, onHover, onPick }) {
@@ -27,7 +27,7 @@ function AccountRow({ it, active, themeLabel, onHover, onPick }) {
       className={avatarItemClasses(it.danger, active)}
     >
       <span className="flex items-center gap-2.5">
-        <Icon name={it.icon} size={16} />
+        <AccountIcon name={it.icon} />
         <span>{it.label}</span>
       </span>
       {right && <span className="text-11 text-subtle">{right}</span>}

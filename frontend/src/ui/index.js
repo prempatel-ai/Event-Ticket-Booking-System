@@ -1,5 +1,5 @@
 export { Avatar } from './Avatar.jsx';
-export { AvatarDropdown } from './AvatarDropdown.jsx';
+export { AccountIcon, AvatarDropdown } from './AvatarDropdown.jsx';
 export { Badge } from './Badge.jsx';
 export { BarChart } from './BarChart.jsx';
 export { BottomSheet } from './BottomSheet.jsx';
