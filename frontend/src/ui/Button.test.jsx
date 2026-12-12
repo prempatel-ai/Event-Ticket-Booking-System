@@ -100,9 +100,7 @@ describe('Button', () => {
   });
 
   test('className cannot override variant color, radius, or shadow classes', () => {
-    render(
-      <Button className="mt-4 bg-danger rounded-none shadow-none text-chip">Publish</Button>
-    );
+    render(<Button className="mt-4 bg-danger rounded-none shadow-none text-chip">Publish</Button>);
     const btn = screen.getByRole('button', { name: 'Publish' });
     expect(btn.className).toContain('mt-4');
     expect(btn.className).toContain('bg-brand');
