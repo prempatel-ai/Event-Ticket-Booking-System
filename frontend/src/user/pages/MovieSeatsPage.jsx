@@ -58,7 +58,7 @@ export function MovieSeatsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { data: event } = useAsync(() => userApi.events.get(id), [id]);
+  const { data: event, error } = useAsync(() => userApi.events.get(id), [id]);
 
   const [dateId, setDateId] = useState(DATES[0].id);
   const [slot, setSlot] = useState(null); // { cinema, time }
@@ -66,6 +66,21 @@ export function MovieSeatsPage() {
   const [targetCount, setTargetCount] = useState(2);
   const [selected, setSelected] = useState([]);
   const [payOpen, setPayOpen] = useState(false);
+
+  if (error) {
+    return (
+      <UserLayout>
+        <Card className="p-6">
+          <div className="text-15 font-semibold text-danger-ink">
+            {error.message || 'Unable to load movie.'}
+          </div>
+          <Link to="/" className="mt-3 inline-block text-14 font-bold text-brand-ink no-underline">
+            ← Back to events
+          </Link>
+        </Card>
+      </UserLayout>
+    );
+  }
 
   if (!event) {
     return (
@@ -93,14 +108,24 @@ export function MovieSeatsPage() {
   }
 
   async function handlePaymentSuccess() {
-    await userApi.bookings.create({
-      eventId: event.id,
-      seats: selected,
-      showtime: slot ? `${slot.cinema} · ${slot.time}` : '',
-    });
-    setPayOpen(false);
-    showToast({ message: `Booked ${selected.length} seats for ${event.name}` });
-    navigate('/bookings');
+    try {
+      await userApi.bookings.create({
+        eventId: event.id,
+        seats: selected,
+        showtime: slot ? `${slot.cinema} · ${slot.time}` : '',
+      });
+      setPayOpen(false);
+      showToast({ message: `Booked ${selected.length} seats for ${event.name}` });
+      navigate('/bookings');
+    } catch (err) {
+      setPayOpen(false);
+      if (err?.status === 401) {
+        showToast({ message: 'Please sign in to complete your booking', type: 'warning' });
+        navigate('/login');
+      } else {
+        showToast({ message: err?.message || 'Booking failed', type: 'error' });
+      }
+    }
   }
 
   return (

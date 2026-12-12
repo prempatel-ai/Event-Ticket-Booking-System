@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { Badge, Button, Card, Muted, useToast } from '../../ui/index.js';
@@ -20,7 +21,7 @@ const STATUS_TONE = {
 export function UserBookingsPage() {
   const [status, setStatus] = useState('');
   const { showToast } = useToast();
-  const { data: bookings, reload } = useAsync(() => userApi.bookings.list({ status }), [status]);
+  const { data: bookings, error, reload } = useAsync(() => userApi.bookings.list({ status }), [status]);
   const list = bookings || [];
 
   async function handleCancel(id) {
@@ -52,7 +53,14 @@ export function UserBookingsPage() {
           </div>
         </div>
 
-        {list.length === 0 ? (
+        {error?.status === 401 ? (
+          <Card className="flex items-center justify-between gap-4">
+            <Muted>Sign in to view your bookings.</Muted>
+            <Link to="/login" className="text-14 font-bold text-brand-ink no-underline">
+              Sign in →
+            </Link>
+          </Card>
+        ) : list.length === 0 ? (
           <Card>
             <Muted>No bookings found.</Muted>
           </Card>

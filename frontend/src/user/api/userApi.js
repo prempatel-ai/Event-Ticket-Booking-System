@@ -278,7 +278,13 @@ export const userApi = {
       return applyClientFilters(getStore().events, filters);
     },
     async get(id) {
-      if (IS_LIVE) return mapBackendEvent(await apiRequest(`/api/events/${id}`));
+      if (IS_LIVE) {
+        const data = await apiRequest('/api/events');
+        const items = Array.isArray(data) ? data : data?.results || [];
+        const found = items.find((e) => String(e.id) === String(id));
+        if (!found) throw new Error('Event not found');
+        return mapBackendEvent(found);
+      }
       const ev = getStore().events.find((e) => e.id === id);
       if (!ev) throw new Error('Event not found');
       return { ...ev };
