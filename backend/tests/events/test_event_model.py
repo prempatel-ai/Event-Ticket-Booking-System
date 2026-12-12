@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
-from django.db import IntegrityError, transaction
+from django.db import DataError, IntegrityError, transaction
 
 from apps.events.constants import Category
 from apps.events.models import Event
@@ -205,3 +205,133 @@ def test_starts_at_is_timezone_aware_after_roundtrip() -> None:
 def test_check_framework_reports_no_errors_for_event_model() -> None:
     """Django system checks report zero issues for the Event model and constraints."""
     call_command("check")
+
+
+@pytest.mark.django_db
+def test_new_text_fields_default_to_empty_string() -> None:
+    """New optional text fields default to empty strings on unsaved and saved Events."""
+    event = Event(
+        code="DEF-TXT",
+        name="Defaults Show",
+        venue="Main Hall",
+        category=Category.CONCERT,
+        starts_at=datetime(2027, 8, 1, 18, 0, tzinfo=UTC),
+        ticket_price=Decimal("10.00"),
+        seats_available=25,
+    )
+    assert event.description == ""
+    assert event.street_address == ""
+    assert event.city == ""
+    assert event.state == ""
+
+
+@pytest.mark.django_db
+def test_existing_rows_get_empty_defaults_after_migration() -> None:
+    """Events created without the new text fields reload with empty strings."""
+    event = make_event(code="OLD-ROW")
+    reloaded = Event.objects.get(pk=event.pk)
+    assert reloaded.description == ""
+    assert reloaded.street_address == ""
+    assert reloaded.city == ""
+    assert reloaded.state == ""
+
+
+@pytest.mark.django_db
+def test_description_accepts_500_characters_and_db_rejects_501() -> None:
+    """PostgreSQL varchar(500) allows 500 chars and rejects 501 on bulk_create."""
+    starts = datetime(2027, 8, 2, 18, 0, tzinfo=UTC)
+    Event.objects.bulk_create(
+        [
+            Event(
+                code="DESC-500",
+                name="Exact Description",
+                description="D" * 500,
+                venue="Hall",
+                category=Category.CONCERT,
+                starts_at=starts,
+                ticket_price=Decimal("10.00"),
+                seats_available=10,
+            )
+        ]
+    )
+    assert len(Event.objects.get(code="DESC-500").description) == 500
+
+    with pytest.raises(DataError):
+        with transaction.atomic():
+            Event.objects.bulk_create(
+                [
+                    Event(
+                        code="DESC-501",
+                        name="Oversized Description",
+                        description="D" * 501,
+                        venue="Hall",
+                        category=Category.CONCERT,
+                        starts_at=starts,
+                        ticket_price=Decimal("10.00"),
+                        seats_available=10,
+                    )
+                ]
+            )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("field_name", "max_len"),
+    [("street_address", 200), ("city", 100), ("state", 100)],
+)
+def test_street_address_city_state_length_limits_enforced_by_database(
+    field_name: str,
+    max_len: int,
+) -> None:
+    """PostgreSQL enforces max_length limits on street_address, city, and state."""
+    starts = datetime(2027, 8, 3, 18, 0, tzinfo=UTC)
+    ok_kwargs = {
+        "code": f"OK-{field_name.upper()}",
+        "name": "Boundary Show",
+        "venue": "Hall",
+        "category": Category.CONCERT,
+        "starts_at": starts,
+        "ticket_price": Decimal("10.00"),
+        "seats_available": 10,
+        field_name: "X" * max_len,
+    }
+    Event.objects.bulk_create([Event(**ok_kwargs)])
+    assert len(getattr(Event.objects.get(code=ok_kwargs["code"]), field_name)) == max_len
+
+    bad_kwargs = {**ok_kwargs, "code": f"BAD-{field_name.upper()}", field_name: "X" * (max_len + 1)}
+    with pytest.raises(DataError):
+        with transaction.atomic():
+            Event.objects.bulk_create([Event(**bad_kwargs)])
+
+
+@pytest.mark.django_db
+def test_text_fields_accept_unicode_and_newlines_in_description() -> None:
+    """Text fields store Devanagari, emoji, and inner newlines without mangling."""
+    event = make_event(
+        code="UNI-TEXT",
+        description="पहली पंक्ति 🎭\nदूसरी पंक्ति — doors at 7 PM.",
+        street_address="१२ एमजी रोड",
+        city="पुणे",
+        state="महाराष्ट्र",
+    )
+    reloaded = Event.objects.get(pk=event.pk)
+    assert reloaded.description == "पहली पंक्ति 🎭\nदूसरी पंक्ति — doors at 7 PM."
+    assert reloaded.street_address == "१२ एमजी रोड"
+    assert reloaded.city == "पुणे"
+    assert reloaded.state == "महाराष्ट्र"
+
+
+@pytest.mark.django_db
+def test_factory_make_event_accepts_new_fields() -> None:
+    """make_event factory accepts description, street_address, city, and state overrides."""
+    event = make_event(
+        code="FAC-NEW",
+        description="Stand-up night.",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
+    )
+    assert event.description == "Stand-up night."
+    assert event.street_address == "12 MG Road"
+    assert event.city == "Pune"
+    assert event.state == "Maharashtra"
