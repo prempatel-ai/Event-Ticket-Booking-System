@@ -52,7 +52,7 @@ function DesktopOverview({ overview }) {
         </Button>
       </div>
       <StatGrid stats={overview.stats} />
-      <div className="grid grid-cols-5 gap-6 items-start">
+      <div className="grid grid-cols-5 gap-6">
         <BookingsChart weeklyBookings={overview.weeklyBookings} />
         <HappeningNow happeningNow={overview.happeningNow} />
       </div>

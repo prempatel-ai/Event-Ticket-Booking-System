@@ -277,6 +277,11 @@ export const DESIGN_OVERVIEW = {
     stillToArrive: 358,
     scanRate: '38/min',
     rejected: 17,
+    gates: [
+      { name: 'Gate A · Main entrance', scanned: 412, rate: '18/min' },
+      { name: 'Gate B · East wing', scanned: 268, rate: '12/min' },
+      { name: 'Gate C · VIP & Backstage', scanned: 162, rate: '8/min' },
+    ],
   },
   activitySummary: {
     bookingsToday: 64,

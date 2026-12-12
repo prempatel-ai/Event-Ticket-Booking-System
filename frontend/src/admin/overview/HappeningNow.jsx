@@ -9,11 +9,32 @@ function GateMetricsStrip({ metrics }) {
         <div
           key={lbl}
           className={
-            idx > 0 ? 'py-3 px-3.5 border-0 border-l border-solid border-line-soft' : 'py-3 px-3.5'
+            idx > 0
+              ? 'py-2.5 px-3.5 border-0 border-l border-solid border-line-soft'
+              : 'py-2.5 px-3.5'
           }
         >
           <Muted size={12}>{lbl}</Muted>
-          <div className="text-16 font-semibold text-ink mt-1">{val}</div>
+          <div className="text-16 font-semibold text-ink mt-0.5">{val}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ActiveGatesList({ gates }) {
+  if (!gates?.length) return null;
+  return (
+    <div className="border-0 border-t border-solid border-line-soft pt-3 flex flex-col gap-2">
+      <Muted size={12} className="font-medium">
+        Active gates
+      </Muted>
+      {gates.map((g) => (
+        <div key={g.name} className="flex items-center justify-between text-13">
+          <span className="text-ink-2 font-medium truncate">{g.name}</span>
+          <span className="text-muted shrink-0">
+            <b className="text-ink font-semibold">{formatCount(g.scanned)}</b> · {g.rate}
+          </span>
         </div>
       ))}
     </div>
@@ -35,7 +56,7 @@ function GateProgress({ checkedIn, capacity, percent }) {
         max={capacity}
         width="100%"
         label="Checked in"
-        className="h-2 mt-2.5"
+        className="h-2 mt-2"
       />
     </div>
   );
@@ -54,7 +75,7 @@ function HappeningNowHeader({ eventName, venueLabel, titleCls }) {
       </div>
       <div>
         <SectionTitle className={titleCls}>{eventName}</SectionTitle>
-        <Muted size={13} className="mt-1">
+        <Muted size={13} className="mt-0.5">
           {venueLabel}
         </Muted>
       </div>
@@ -64,7 +85,7 @@ function HappeningNowHeader({ eventName, venueLabel, titleCls }) {
 
 /**
  * Live gate check-in summary card for desktop and mobile Overview.
- * @param {{ happeningNow: { eventName: string, venueLabel: string, checkedIn: number, capacity: number, percent: number, stillToArrive: number, scanRate: string, rejected: number }, compact?: boolean }} props
+ * @param {{ happeningNow: { eventName: string, venueLabel: string, checkedIn: number, capacity: number, percent: number, stillToArrive: number, scanRate: string, rejected: number, gates?: { name: string, scanned: number, rate: string }[] }, compact?: boolean }} props
  */
 export function HappeningNow({ happeningNow, compact = false }) {
   const metrics = [
@@ -89,7 +110,8 @@ export function HappeningNow({ happeningNow, compact = false }) {
         percent={happeningNow.percent}
       />
       <GateMetricsStrip metrics={metrics} />
-      <Button as={Link} to="/admin/check-in" fullWidth className="no-underline">
+      {!compact && <ActiveGatesList gates={happeningNow.gates} />}
+      <Button as={Link} to="/admin/check-in" fullWidth className="mt-auto no-underline">
         Open gate check-in
       </Button>
     </Card>
