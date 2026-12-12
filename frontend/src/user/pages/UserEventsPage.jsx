@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useDebounce } from '../../lib/useDebounce.js';
-import { Button, Icon, Muted, Select, useToast } from '../../ui/index.js';
+import { Button, Icon, Muted, useToast } from '../../ui/index.js';
 import { userApi } from '../api/userApi.js';
 import { BookDialog } from '../components/BookDialog.jsx';
+import { EventFilterBar } from '../components/EventFilterBar.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
 const CATEGORY_TINT = {
@@ -97,6 +98,10 @@ export function UserEventsPage() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [city, setCity] = useState('All cities');
+  const [venue, setVenue] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const [minPrice, setMinPrice] = useState(null);
+  const [maxPrice, setMaxPrice] = useState(null);
   const [hideSoldOut, setHideSoldOut] = useState(false);
   const [sort, setSort] = useState('soonest');
   const [bookingEvent, setBookingEvent] = useState(null);
@@ -108,11 +113,23 @@ export function UserEventsPage() {
         search: debouncedSearch,
         category,
         city,
+        venue,
+        dateFilter,
+        minPrice,
+        maxPrice,
         hideSoldOut,
         sort,
       }),
-    [debouncedSearch, category, city, hideSoldOut, sort]
+    [debouncedSearch, category, city, venue, dateFilter, minPrice, maxPrice, hideSoldOut, sort]
   );
+
+  function clearAllFilters() {
+    setVenue('');
+    setDateFilter('');
+    setMinPrice(null);
+    setMaxPrice(null);
+    setHideSoldOut(false);
+  }
 
   const list = events || [];
   const featured = list.find((e) => e.featured) || list[0];
@@ -157,32 +174,24 @@ export function UserEventsPage() {
           </section>
         )}
 
-        <div
-          role="toolbar"
-          aria-label="Filter events"
-          className="flex flex-wrap items-center gap-2.5"
-        >
-          <label className="m-0 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-10 border border-solid border-field bg-surface px-3.5 text-14 font-semibold text-ink-2">
-            <input
-              type="checkbox"
-              checked={hideSoldOut}
-              onChange={(e) => setHideSoldOut(e.target.checked)}
-              className="m-0 h-4 w-4 accent-brand"
-            />
-            Hide sold out
-          </label>
-
-          <Select
-            aria-label="Sort"
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="ml-auto w-auto min-w-[180px]"
-          >
-            <option value="soonest">Sort: Soonest first</option>
-            <option value="price_asc">Price: Low to high</option>
-            <option value="price_desc">Price: High to low</option>
-          </Select>
-        </div>
+        <EventFilterBar
+          dateFilter={dateFilter}
+          onDateChange={setDateFilter}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          onPriceChange={(min, max) => {
+            setMinPrice(min);
+            setMaxPrice(max);
+          }}
+          venue={venue}
+          onVenueChange={setVenue}
+          hideSoldOut={hideSoldOut}
+          onHideSoldOutChange={setHideSoldOut}
+          sort={sort}
+          onSortChange={setSort}
+          onClearAll={clearAllFilters}
+          resultCount={list.length}
+        />
 
         <div className="flex items-baseline gap-3">
           <b className="text-20 text-ink">{list.length} events</b>

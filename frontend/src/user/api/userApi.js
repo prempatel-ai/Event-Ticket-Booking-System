@@ -179,6 +179,9 @@ export const userApi = {
       search = '',
       category = '',
       city = '',
+      venue = '',
+      dateFilter = '',
+      minPrice = null,
       maxPrice = null,
       hideSoldOut = false,
       sort = 'soonest',
@@ -187,6 +190,15 @@ export const userApi = {
       let rows = getStore().events.filter((e) => {
         if (category && e.category !== category) return false;
         if (city && city !== 'All cities' && e.city !== city) return false;
+        if (venue && e.venue !== venue) return false;
+        if (dateFilter === 'today' && !e.dateLabel.startsWith('Today')) return false;
+        if (
+          dateFilter === 'weekend' &&
+          !e.dateLabel.includes('Sat') &&
+          !e.dateLabel.includes('Sun')
+        )
+          return false;
+        if (minPrice !== null && e.price < minPrice) return false;
         if (maxPrice !== null && e.price > maxPrice) return false;
         if (hideSoldOut && (e.seatsLeft === 0 || e.status === 'sold_out')) return false;
         if (q && !`${e.name} ${e.venue} ${e.city}`.toLowerCase().includes(q)) return false;
