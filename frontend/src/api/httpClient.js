@@ -1,7 +1,7 @@
 import { ApiError } from './ApiError.js';
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
-export const IS_LIVE = import.meta.env.VITE_API_MODE === 'live';
+export const IS_LIVE = import.meta.env.MODE !== 'test' && import.meta.env.VITE_API_MODE === 'live';
 
 const TOKEN_KEY = 'eventhub_access_token';
 const USER_KEY = 'eventhub_user';
