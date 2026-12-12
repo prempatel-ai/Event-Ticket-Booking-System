@@ -365,6 +365,18 @@ def test_create_without_new_fields_returns_empty_strings(admin_client, fixed_clo
 
 
 @pytest.mark.django_db
+def test_create_without_code_returns_generated_code_in_response(admin_client, fixed_clock) -> None:
+    """POST /api/events without code generates a normalized unique <PREFIX>-<4 chars> code."""
+    payload = _valid_payload(fixed_clock, name="Laugh Riot Live")
+    payload.pop("code")
+    response = admin_client.post(EVENTS_URL, payload, format="json")
+    assert response.status_code == 201
+    data = response.json()
+    assert data["code"].startswith("LR-")
+    assert len(data["code"]) == 7
+
+
+@pytest.mark.django_db
 def test_create_with_code_uses_supplied_normalized_code(admin_client, fixed_clock) -> None:
     """Supplying code on create stores and returns the trimmed uppercased code."""
     response = admin_client.post(

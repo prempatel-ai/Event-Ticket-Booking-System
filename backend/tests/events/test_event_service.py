@@ -2,6 +2,7 @@
 
 import ast
 import inspect
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -16,6 +17,7 @@ from apps.common.exceptions import DomainValidationError, EventHasBookings, Even
 from apps.common.validators import INT32_MAX
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, Category
 from apps.events.models import Event
+from apps.events.rules import CODE_SUFFIX_ALPHABET, CODE_SUFFIX_LENGTH
 from apps.events.services import EventService, get_event_service
 from apps.events.services import event_service as event_service_module
 from tests.factories import make_booking, make_event
@@ -323,3 +325,122 @@ def test_delete_reraises_unrelated_integrity_error(monkeypatch) -> None:
     monkeypatch.setattr(QuerySet, "delete", boom_delete)
     with pytest.raises(IntegrityError, match="unrelated constraint"):
         get_event_service().delete(event.id)
+
+
+@pytest.mark.django_db
+def test_create_without_code_generates_prefix_dash_four_char_suffix() -> None:
+    """Omitting code generates a normalized <PREFIX>-<4 chars> code from event name."""
+    payload = _valid_event_data(name="Laugh Riot Live")
+    payload.pop("code")
+    event = get_event_service().create(payload)
+    assert re.fullmatch(r"[A-Z0-9]{2}-[2-9A-HJKMNP-Z]{4}", event.code)
+    assert event.code.startswith("LR-")
+
+
+@pytest.mark.django_db
+def test_generated_code_is_stored_normalized_and_unique() -> None:
+    """Generated codes persist normalized and distinct across consecutive creates."""
+    p1 = _valid_event_data(name="Rock Night")
+    p1.pop("code")
+    p2 = _valid_event_data(name="Rock Night")
+    p2.pop("code")
+    e1 = get_event_service().create(p1)
+    e2 = get_event_service().create(p2)
+    assert e1.code != e2.code
+    assert Event.objects.get(pk=e1.id).code == e1.code
+
+
+@pytest.mark.django_db
+def test_generated_codes_use_the_injected_suffix_factory() -> None:
+    """EventService uses the injected suffix_factory when generating codes."""
+    service = EventService(suffix_factory=lambda: "7K3Q")
+    payload = _valid_event_data(name="Laugh Riot Live")
+    payload.pop("code")
+    event = service.create(payload)
+    assert event.code == "LR-7K3Q"
+
+
+@pytest.mark.django_db
+def test_collision_on_generated_code_retries_with_a_new_suffix() -> None:
+    """A unique-constraint collision retries with the next suffix from suffix_factory."""
+    make_event(code="XX-AAAA")
+    suffixes = iter(["AAAA", "BBBB"])
+    service = EventService(suffix_factory=lambda: next(suffixes))
+    payload = _valid_event_data(name="Xylophone Xtra")
+    payload.pop("code")
+    event = service.create(payload)
+    assert event.code == "XX-BBBB"
+
+
+@pytest.mark.django_db
+def test_collision_with_manually_supplied_code_is_also_retried() -> None:
+    """Generated candidate colliding with a manually created code retries cleanly."""
+    make_event(code="RN-4K7Q")
+    suffixes = iter(["4K7Q", "9M2P"])
+    service = EventService(suffix_factory=lambda: next(suffixes))
+    payload = _valid_event_data(name="Rock Night")
+    payload.pop("code")
+    event = service.create(payload)
+    assert event.code == "RN-9M2P"
+
+
+@pytest.mark.django_db
+def test_gives_up_after_ten_collisions_with_runtime_error_and_creates_nothing() -> None:
+    """Ten consecutive collisions raise RuntimeError and insert no new event row."""
+    make_event(code="RN-AAAA")
+    service = EventService(suffix_factory=lambda: "AAAA")
+    payload = _valid_event_data(name="Rock Night")
+    payload.pop("code")
+    with pytest.raises(RuntimeError, match="Could not generate a unique event code"):
+        service.create(payload)
+    assert Event.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_supplied_code_is_never_replaced_by_a_generated_one() -> None:
+    """Explicitly supplied code is normalized and stored instead of generating one."""
+    service = EventService(suffix_factory=lambda: "9999")
+    event = service.create(_valid_event_data(code=" manual-1 ", name="Rock Night"))
+    assert event.code == "MANUAL-1"
+
+
+@pytest.mark.django_db
+def test_supplied_duplicate_code_still_raises_domain_validation_error() -> None:
+    """Supplied duplicate code raises DomainValidationError instead of retrying."""
+    make_event(code="RN-AAAA")
+    service = EventService(suffix_factory=lambda: "BBBB")
+    with pytest.raises(DomainValidationError) as exc_info:
+        service.create(_valid_event_data(code="RN-AAAA", name="Rock Night"))
+    assert exc_info.value.fields == {"code": [DUPLICATE_CODE_MESSAGE]}
+
+
+@pytest.mark.django_db
+def test_failed_generation_leaves_outer_transaction_usable() -> None:
+    """Savepoint rollback during collision retries keeps outer transaction healthy."""
+    make_event(code="RN-AAAA")
+    service = EventService(suffix_factory=lambda: "AAAA")
+    payload = _valid_event_data(name="Rock Night")
+    payload.pop("code")
+    with pytest.raises(RuntimeError):
+        service.create(payload)
+    assert Event.objects.filter(code="RN-AAAA").count() == 1
+
+
+@pytest.mark.django_db
+def test_generated_code_fits_32_characters_for_very_long_names() -> None:
+    """Even 200-character event names produce a 7-character code well within 32 chars."""
+    payload = _valid_event_data(name="Supercalifragilistic " * 9 + "Show")
+    payload.pop("code")
+    event = get_event_service().create(payload)
+    assert len(event.code) == 7
+    assert len(event.code) <= 32
+
+
+def test_service_uses_secure_random_by_default() -> None:
+    """Default suffix factory emits characters from CODE_SUFFIX_ALPHABET and varies."""
+    service = EventService()
+    samples = {service._suffix_factory() for _ in range(10)}
+    assert len(samples) > 1
+    for sample in samples:
+        assert len(sample) == CODE_SUFFIX_LENGTH
+        assert set(sample).issubset(set(CODE_SUFFIX_ALPHABET))
