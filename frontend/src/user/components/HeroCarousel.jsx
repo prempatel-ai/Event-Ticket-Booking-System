@@ -11,10 +11,7 @@ function SlideCard({ slide, bgClass, isCenter, onAction }) {
         isCenter ? 'opacity-100' : 'hidden opacity-55 md:flex'
       }`}
     >
-      <span className="w-fit rounded-6 bg-surface/15 px-2.5 py-0.5 text-11 font-bold uppercase tracking-wider text-surface">
-        {slide.category} · Featured
-      </span>
-      <h1 className="mt-2.5 text-28 font-semibold tracking-tight-12 text-surface md:text-32">
+      <h1 className="m-0 text-28 font-semibold tracking-tight-12 text-surface md:text-32">
         {slide.name}
       </h1>
       <div className="mb-4 mt-1.5 truncate text-14 text-field">
