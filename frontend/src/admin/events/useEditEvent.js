@@ -23,7 +23,8 @@ function useLoadedEvent(editId, now, onClose) {
     return () => {
       active = false;
     };
-  }, [editId, now, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId]);
   const active = Boolean(editId) && state.id === editId;
   return {
     loaded: active ? state.loaded : null,
