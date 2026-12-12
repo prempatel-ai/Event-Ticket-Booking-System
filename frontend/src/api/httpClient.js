@@ -51,11 +51,19 @@ export async function apiRequest(path, options = {}) {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    const errObj = data?.error && typeof data.error === 'object' ? data.error : data;
+    const fields = errObj?.fields || errObj?.details || {};
+    const firstFieldMsg = Object.values(fields).flat().find(Boolean);
+    const message =
+      firstFieldMsg ||
+      errObj?.message ||
+      data?.detail ||
+      `Request failed (${res.status})`;
     throw new ApiError(
       res.status,
-      data?.code || 'request_failed',
-      data?.message || data?.detail || `Request failed (${res.status})`,
-      data?.fields || {}
+      errObj?.code || 'request_failed',
+      String(message),
+      fields
     );
   }
 
