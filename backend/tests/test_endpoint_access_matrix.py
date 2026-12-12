@@ -31,17 +31,20 @@ def _collect_api_routes(patterns, prefix: str = "") -> set[tuple[str, str]]:
     return discovered
 
 
-def _matrix_cases() -> list[tuple[str, str, str, int]]:
-    """Flatten ENDPOINTS into `(method, route, role, expected_status)` cases."""
+def _matrix_cases() -> list[tuple[str, str, str, int, bool]]:
+    """Flatten ENDPOINTS into `(method, route, role, expected_status, is_multipart)` cases."""
     return [
-        (spec.method, spec.route, role, status)
+        (spec.method, spec.route, role, status, spec.is_multipart)
         for spec in ENDPOINTS
         for role, status in spec.expectations.items()
     ]
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize(("method", "route", "role", "expected_status"), _matrix_cases())
+@pytest.mark.parametrize(
+    ("method", "route", "role", "expected_status", "is_multipart"),
+    _matrix_cases(),
+)
 def test_endpoint_access_matrix(
     api_client,
     auth_client,
@@ -53,6 +56,7 @@ def test_endpoint_access_matrix(
     route: str,
     role: str,
     expected_status: int,
+    is_multipart: bool,
 ) -> None:
     """Every API endpoint enforces its expected access status across roles."""
     clients = {
@@ -66,10 +70,11 @@ def test_endpoint_access_matrix(
     }
     url, payload = build_request_spec(method, route, role, user, admin_user, fixed_clock)
     client = clients[role]
+    body_format = "multipart" if is_multipart else "json"
     response = (
         getattr(client, method.lower())(url)
         if payload is None
-        else getattr(client, method.lower())(url, payload, format="json")
+        else getattr(client, method.lower())(url, payload, format=body_format)
     )
     assert response.status_code == expected_status
 

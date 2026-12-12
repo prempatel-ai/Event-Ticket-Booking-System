@@ -5,10 +5,18 @@ from datetime import timedelta
 from itertools import count
 from typing import Any
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.events.constants import Category
-from tests.factories import make_booking, make_event, make_user
+from apps.events.constants import Category, PerformerRole
+from tests.factories import (
+    TINY_PNG,
+    make_booking,
+    make_event,
+    make_event_image,
+    make_performer,
+    make_user,
+)
 
 _seq = count(1)
 
@@ -22,6 +30,7 @@ class EndpointSpec:
     expectations: dict[str, int]
     body_role: str | None = None
     fields: tuple[str, ...] = ()
+    is_multipart: bool = False
 
 
 ENDPOINTS: tuple[EndpointSpec, ...] = (
@@ -106,6 +115,62 @@ ENDPOINTS: tuple[EndpointSpec, ...] = (
         fields=("seats",),
     ),
     EndpointSpec(
+        method="GET",
+        route="/api/events/{id}/images",
+        expectations={"anon": 200, "user": 200, "admin": 200},
+    ),
+    EndpointSpec(
+        method="POST",
+        route="/api/events/{id}/images",
+        expectations={"anon": 401, "user": 403, "admin": 201},
+        body_role="admin",
+        is_multipart=True,
+    ),
+    EndpointSpec(
+        method="GET",
+        route="/api/events/{id}/images/{id}",
+        expectations={"anon": 200, "user": 200, "admin": 200},
+    ),
+    EndpointSpec(
+        method="DELETE",
+        route="/api/events/{id}/images/{id}",
+        expectations={"anon": 401, "user": 403, "admin": 204},
+    ),
+    EndpointSpec(
+        method="POST",
+        route="/api/events/{id}/images/{id}/cover",
+        expectations={"anon": 401, "user": 403, "admin": 200},
+    ),
+    EndpointSpec(
+        method="GET",
+        route="/api/events/{id}/lineup",
+        expectations={"anon": 200, "user": 200, "admin": 200},
+    ),
+    EndpointSpec(
+        method="POST",
+        route="/api/events/{id}/lineup",
+        expectations={"anon": 401, "user": 403, "admin": 201},
+        body_role="admin",
+        fields=("name", "role", "short_description"),
+    ),
+    EndpointSpec(
+        method="PUT",
+        route="/api/events/{id}/lineup/{id}",
+        expectations={"anon": 401, "user": 403, "admin": 200},
+        body_role="admin",
+        fields=("name", "role", "short_description"),
+    ),
+    EndpointSpec(
+        method="DELETE",
+        route="/api/events/{id}/lineup/{id}",
+        expectations={"anon": 401, "user": 403, "admin": 204},
+    ),
+    EndpointSpec(
+        method="GET",
+        route="/api/events/{id}/lineup/{id}/photo",
+        expectations={"anon": 200, "user": 200, "admin": 200},
+    ),
+    EndpointSpec(
         method="POST",
         route="/api/events/{id}/book",
         expectations={"anon": 401, "user": 201, "admin": 201},
@@ -131,7 +196,7 @@ ENDPOINTS: tuple[EndpointSpec, ...] = (
 )
 
 BODY_ENDPOINTS: tuple[EndpointSpec, ...] = tuple(
-    spec for spec in ENDPOINTS if spec.body_role is not None
+    spec for spec in ENDPOINTS if spec.body_role is not None and not spec.is_multipart
 )
 
 
@@ -186,6 +251,45 @@ def build_request_spec(
     if route == "/api/events/{id}/add-seats":
         event = make_event(code=f"MTX-ADD-{seq}")
         return f"/api/events/{event.id}/add-seats", {"seats": 10}
+    if route == "/api/events/{id}/images":
+        event = make_event(code=f"MTX-IMG-{seq}")
+        url = f"/api/events/{event.id}/images"
+        if method == "POST":
+            return url, {"image": SimpleUploadedFile("mtx.png", TINY_PNG, "image/png")}
+        return url, None
+    if route == "/api/events/{id}/images/{id}":
+        event = make_event(code=f"MTX-IMGD-{seq}")
+        image = make_event_image(event=event, is_cover=True)
+        return f"/api/events/{event.id}/images/{image.id}", None
+    if route == "/api/events/{id}/images/{id}/cover":
+        event = make_event(code=f"MTX-COV-{seq}")
+        image = make_event_image(event=event, is_cover=True)
+        return f"/api/events/{event.id}/images/{image.id}/cover", None
+    if route == "/api/events/{id}/lineup":
+        event = make_event(code=f"MTX-LIN-{seq}")
+        url = f"/api/events/{event.id}/lineup"
+        if method == "POST":
+            return url, {
+                "name": "Matrix Performer",
+                "role": PerformerRole.HEADLINER,
+                "short_description": "Performer bio",
+            }
+        return url, None
+    if route == "/api/events/{id}/lineup/{id}":
+        event = make_event(code=f"MTX-LIND-{seq}")
+        perf = make_performer(event=event)
+        url = f"/api/events/{event.id}/lineup/{perf.id}"
+        if method == "PUT":
+            return url, {
+                "name": "Updated Performer",
+                "role": PerformerRole.HOST,
+                "short_description": "Updated bio",
+            }
+        return url, None
+    if route == "/api/events/{id}/lineup/{id}/photo":
+        event = make_event(code=f"MTX-LINP-{seq}")
+        perf = make_performer(event=event, photo_bytes=TINY_PNG)
+        return f"/api/events/{event.id}/lineup/{perf.id}/photo", None
     if route == "/api/events/{id}/book":
         event = make_event(code=f"MTX-BOOK-{seq}", seats_available=20)
         return f"/api/events/{event.id}/book", {"tickets": 2}

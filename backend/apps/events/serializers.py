@@ -21,11 +21,14 @@ from apps.events.constants import (
     DESCRIPTION_MAX_LENGTH,
     DUPLICATE_CODE_MESSAGE,
     NAME_MAX_LENGTH,
+    PERFORMER_NAME_MAX_LENGTH,
+    PERFORMER_SHORT_DESCRIPTION_MAX_LENGTH,
     STATE_MAX_LENGTH,
     STREET_ADDRESS_MAX_LENGTH,
     Category,
+    PerformerRole,
 )
-from apps.events.models import Event
+from apps.events.models import Event, EventImage, EventPerformer
 from apps.events.rules import has_started, is_sold_out, normalize_code
 
 
@@ -198,3 +201,80 @@ class EventSerializer(serializers.ModelSerializer):
     def get_is_sold_out(self, obj: Event) -> bool:
         """Compute whether the event has zero remaining seats."""
         return is_sold_out(obj.seats_available)
+
+
+class EventImageSerializer(serializers.ModelSerializer):
+    """Read-only serializer for EventImage metadata and download URL."""
+
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        """Metadata fields exposed for gallery images without binary bytes."""
+
+        model = EventImage
+        fields = [
+            "id",
+            "content_type",
+            "filename",
+            "size_bytes",
+            "is_cover",
+            "sort_order",
+            "url",
+        ]
+        read_only_fields = fields
+
+    def get_url(self, obj: EventImage) -> str:
+        """Return the relative API URL serving the image bytes."""
+        return f"/api/events/{obj.event_id}/images/{obj.id}"
+
+
+class EventImageUploadSerializer(serializers.Serializer):
+    """Multipart upload serializer requiring a single image file field."""
+
+    image = serializers.FileField(required=True, allow_empty_file=True)
+
+
+class EventPerformerSerializer(serializers.ModelSerializer):
+    """Read-only serializer for EventPerformer lineup entries."""
+
+    has_photo = serializers.SerializerMethodField()
+    photo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        """Lineup fields exposed publicly without loading binary photo_data."""
+
+        model = EventPerformer
+        fields = [
+            "id",
+            "name",
+            "role",
+            "short_description",
+            "has_photo",
+            "photo_url",
+            "sort_order",
+        ]
+        read_only_fields = fields
+
+    def get_has_photo(self, obj: EventPerformer) -> bool:
+        """Return True when the performer has a stored photo based on deferred-safe metadata."""
+        return obj.photo_size_bytes is not None
+
+    def get_photo_url(self, obj: EventPerformer) -> str | None:
+        """Return the photo endpoint URL if a photo exists, otherwise None."""
+        if obj.photo_size_bytes is None:
+            return None
+        return f"/api/events/{obj.event_id}/lineup/{obj.id}/photo"
+
+
+class EventPerformerWriteSerializer(serializers.Serializer):
+    """Validate performer creation and update payloads (JSON or multipart)."""
+
+    name = SafeCharField(
+        max_length=PERFORMER_NAME_MAX_LENGTH,
+        trim_whitespace=True,
+        allow_blank=False,
+    )
+    role = serializers.ChoiceField(choices=PerformerRole.choices)
+    short_description = _optional_text_field(PERFORMER_SHORT_DESCRIPTION_MAX_LENGTH)
+    photo = serializers.FileField(required=False, allow_null=True, allow_empty_file=True)
+    remove_photo = serializers.BooleanField(required=False, default=False)

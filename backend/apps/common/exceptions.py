@@ -34,6 +34,20 @@ class EventNotFound(DomainError):
     default_message = "Event not found."
 
 
+class EventImageNotFound(DomainError):
+    """Raised when a requested event image does not exist."""
+
+    code = "not_found"
+    default_message = "Event image not found."
+
+
+class EventPerformerNotFound(DomainError):
+    """Raised when a requested lineup performer or photo does not exist."""
+
+    code = "not_found"
+    default_message = "Performer not found."
+
+
 class BookingNotFound(DomainError):
     """Raised when a requested booking does not exist."""
 

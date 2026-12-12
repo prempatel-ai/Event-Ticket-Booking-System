@@ -11,6 +11,7 @@ from apps.common.validators import (
     MAX_SEATS,
     AwareDateTimeField,
     QueryBooleanField,
+    SafeCharField,
     StrictDateField,
     StrictIntegerField,
 )
@@ -208,3 +209,18 @@ def test_strict_date_rejects_non_iso_forms(bad_date: str) -> None:
         field.run_validation(bad_date)
 
     assert exc_info.value.detail == ["Enter a valid date in YYYY-MM-DD format."]
+
+
+@pytest.mark.parametrize("bad_char", ["\x00", "a\x00b", "\ud800", "ok\udfff"])
+def test_safe_char_field_rejects_nul_and_lone_surrogates(bad_char: str) -> None:
+    """SafeCharField rejects NUL bytes and lone UTF-16 surrogates."""
+    field = SafeCharField()
+    with pytest.raises(ValidationError) as exc_info:
+        field.run_validation(bad_char)
+    assert exc_info.value.detail == ["Contains invalid characters."]
+
+
+def test_safe_char_field_accepts_valid_unicode_and_newlines() -> None:
+    """SafeCharField trims surrounding spaces and preserves valid Unicode and newlines."""
+    field = SafeCharField()
+    assert field.run_validation("  नमस्ते\nWorld  ") == "नमस्ते\nWorld"
