@@ -16,7 +16,11 @@ def test_serializer_output_has_exact_field_list_and_order(fixed_clock) -> None:
     event = make_event(
         code="ROCK-2027",
         name="Rock Night",
+        description="Live rock show.",
         venue="City Arena",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
         category=Category.CONCERT,
         starts_at=datetime(2027, 3, 1, 18, 30, tzinfo=UTC),
         ticket_price=Decimal("49.99"),
@@ -28,7 +32,11 @@ def test_serializer_output_has_exact_field_list_and_order(fixed_clock) -> None:
         "id",
         "code",
         "name",
+        "description",
         "venue",
+        "street_address",
+        "city",
+        "state",
         "category",
         "starts_at",
         "ticket_price",
@@ -36,6 +44,23 @@ def test_serializer_output_has_exact_field_list_and_order(fixed_clock) -> None:
         "has_started",
         "is_sold_out",
     ]
+
+
+@pytest.mark.django_db
+def test_serializer_returns_new_text_fields(fixed_clock) -> None:
+    """EventSerializer returns description, street_address, city, and state values."""
+    event = make_event(
+        code="TXT-READ",
+        description="Line 1\nLine 2",
+        street_address="45 Indiranagar Main Road",
+        city="Bengaluru",
+        state="Karnataka",
+    )
+    data = EventSerializer(event).data
+    assert data["description"] == "Line 1\nLine 2"
+    assert data["street_address"] == "45 Indiranagar Main Road"
+    assert data["city"] == "Bengaluru"
+    assert data["state"] == "Karnataka"
 
 
 @pytest.mark.django_db

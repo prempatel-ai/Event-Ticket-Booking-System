@@ -262,7 +262,11 @@ def test_response_shape_matches_api_md_event_object(auth_client, fixed_clock) ->
         "id",
         "code",
         "name",
+        "description",
         "venue",
+        "street_address",
+        "city",
+        "state",
         "category",
         "starts_at",
         "ticket_price",
@@ -272,6 +276,25 @@ def test_response_shape_matches_api_md_event_object(auth_client, fixed_clock) ->
     ]
     assert item["ticket_price"] == "49.99"
     assert item["starts_at"].endswith("Z")
+
+
+@pytest.mark.django_db
+def test_new_fields_present_in_list_response(api_client, fixed_clock) -> None:
+    """GET /api/events includes description, street_address, city, and state."""
+    make_event(
+        code="LIST-NEW",
+        description="Stand-up night.",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
+    )
+    response = api_client.get(EVENTS_URL)
+    assert response.status_code == 200
+    item = response.json()[0]
+    assert item["description"] == "Stand-up night."
+    assert item["street_address"] == "12 MG Road"
+    assert item["city"] == "Pune"
+    assert item["state"] == "Maharashtra"
 
 
 @pytest.mark.django_db

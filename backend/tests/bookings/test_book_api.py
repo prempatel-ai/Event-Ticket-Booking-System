@@ -58,7 +58,14 @@ def test_admin_gets_201(admin_client, fixed_clock) -> None:
 @pytest.mark.django_db
 def test_response_shape_matches_api_md_booking_object(auth_client, fixed_clock) -> None:
     """201 response matches docs/api.md section 5 Booking schema."""
-    event = make_event(ticket_price=Decimal("49.99"), seats_available=10)
+    event = make_event(
+        ticket_price=Decimal("49.99"),
+        seats_available=10,
+        description="Should not appear in booking summary.",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
+    )
     response = auth_client.post(_book_url(event.id), {"tickets": 2}, format="json")
     assert response.status_code == 201
     data = response.json()

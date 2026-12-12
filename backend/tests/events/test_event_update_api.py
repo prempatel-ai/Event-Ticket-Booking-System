@@ -103,7 +103,11 @@ def test_response_matches_event_object_shape(admin_client, fixed_clock) -> None:
         "id",
         "code",
         "name",
+        "description",
         "venue",
+        "street_address",
+        "city",
+        "state",
         "category",
         "starts_at",
         "ticket_price",
@@ -204,12 +208,12 @@ def test_put_preserves_seats_modified_between_load_and_put(admin_client, fixed_c
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "missing_field",
-    ["code", "name", "venue", "category", "starts_at", "ticket_price"],
+    ["name", "venue", "category", "starts_at", "ticket_price"],
 )
-def test_missing_each_of_six_fields_returns_400(
+def test_missing_each_required_field_returns_400(
     admin_client, fixed_clock, missing_field: str
 ) -> None:
-    """Omitting any of the six required fields fails validation on PUT."""
+    """Omitting any of the five required fields fails validation on PUT."""
     event = make_event()
     payload = _valid_put_payload(fixed_clock)
     payload.pop(missing_field)
@@ -365,3 +369,95 @@ def test_patch_returns_405_envelope(admin_client) -> None:
     response = admin_client.patch(_detail_url(event.id), {"name": "X"}, format="json")
     assert response.status_code == 405
     assert response.json()["error"]["code"] == "method_not_allowed"
+
+
+@pytest.mark.django_db
+def test_put_with_all_new_fields_updates_them(admin_client, fixed_clock) -> None:
+    """PUT updates description, street_address, city, and state in DB and response."""
+    event = make_event(code="UPD-TXT")
+    payload = _valid_put_payload(
+        fixed_clock,
+        code="UPD-TXT",
+        description="Updated show description.",
+        street_address="45 Linking Road",
+        city="Mumbai",
+        state="Maharashtra",
+    )
+    response = admin_client.put(_detail_url(event.id), payload, format="json")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["description"] == "Updated show description."
+    assert data["street_address"] == "45 Linking Road"
+    assert data["city"] == "Mumbai"
+    assert data["state"] == "Maharashtra"
+    event.refresh_from_db()
+    assert event.description == "Updated show description."
+    assert event.street_address == "45 Linking Road"
+    assert event.city == "Mumbai"
+    assert event.state == "Maharashtra"
+
+
+@pytest.mark.django_db
+def test_put_omitting_code_keeps_current_code(admin_client, fixed_clock) -> None:
+    """PUT without code preserves the event's existing code."""
+    event = make_event(code="KEEP-ME-1")
+    payload = _valid_put_payload(fixed_clock)
+    payload.pop("code")
+    response = admin_client.put(_detail_url(event.id), payload, format="json")
+    assert response.status_code == 200
+    assert response.json()["code"] == "KEEP-ME-1"
+    event.refresh_from_db()
+    assert event.code == "KEEP-ME-1"
+
+
+@pytest.mark.django_db
+def test_put_omitting_optional_text_fields_resets_them_to_empty(admin_client, fixed_clock) -> None:
+    """PUT full-replace resets omitted description, street_address, city, and state to ''."""
+    event = make_event(
+        code="CLR-TXT",
+        description="Initial",
+        street_address="1 Old Rd",
+        city="Pune",
+        state="Maharashtra",
+    )
+    response = admin_client.put(
+        _detail_url(event.id), _valid_put_payload(fixed_clock, code="CLR-TXT"), format="json"
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["description"] == ""
+    assert data["street_address"] == ""
+    assert data["city"] == ""
+    assert data["state"] == ""
+    event.refresh_from_db()
+    assert event.description == ""
+    assert event.street_address == ""
+    assert event.city == ""
+    assert event.state == ""
+
+
+@pytest.mark.django_db
+def test_put_update_statement_still_excludes_seats_available_and_includes_new_fields(
+    admin_client, fixed_clock
+) -> None:
+    """SQL UPDATE issued by PUT excludes seats_available and writes the new text fields."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    event = make_event(code="SQL-PUT", seats_available=33)
+    payload = _valid_put_payload(
+        fixed_clock,
+        code="SQL-PUT",
+        description="Updated",
+        street_address="22 Park St",
+        city="Kolkata",
+        state="West Bengal",
+    )
+    with CaptureQueriesContext(connection) as ctx:
+        response = admin_client.put(_detail_url(event.id), payload, format="json")
+    assert response.status_code == 200
+    updates = [q["sql"] for q in ctx if q["sql"].lstrip().upper().startswith("UPDATE")]
+    assert len(updates) == 1
+    assert "seats_available" not in updates[0]
+    for col in ("description", "street_address", "city", "state"):
+        assert col in updates[0]

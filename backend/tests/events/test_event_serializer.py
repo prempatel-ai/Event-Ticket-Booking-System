@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from apps.events.constants import Category
-from apps.events.serializers import EventWriteSerializer
+from apps.events.serializers import EventUpdateSerializer, EventWriteSerializer
 from tests.factories import make_event
 
 
@@ -230,13 +230,32 @@ def test_update_to_another_events_code_rejected() -> None:
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "missing_field",
-    ["code", "name", "venue", "category", "starts_at", "ticket_price", "seats_available"],
+    ["name", "venue", "category", "starts_at", "ticket_price", "seats_available"],
 )
 def test_each_missing_required_field_reports_required(missing_field: str) -> None:
-    """Every required field reports an error when omitted from payload."""
+    """Every required create field reports an error when omitted from payload."""
     payload = _valid_payload()
     payload.pop(missing_field)
     serializer = EventWriteSerializer(data=payload)
+
+    assert serializer.is_valid() is False
+    assert missing_field in serializer.errors
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "missing_field",
+    ["name", "venue", "category", "starts_at", "ticket_price"],
+)
+def test_update_serializer_each_missing_required_field_reports_required(
+    missing_field: str,
+) -> None:
+    """Every required update field reports an error when omitted from PUT payload."""
+    event = make_event(code="UPD-REQ")
+    payload = _valid_payload()
+    payload.pop("seats_available")
+    payload.pop(missing_field)
+    serializer = EventUpdateSerializer(instance=event, data=payload)
 
     assert serializer.is_valid() is False
     assert missing_field in serializer.errors
@@ -248,3 +267,158 @@ def test_unknown_fields_are_ignored() -> None:
     serializer = EventWriteSerializer(data=_valid_payload(extra_field="ignored"))
     assert serializer.is_valid(), serializer.errors
     assert "extra_field" not in serializer.validated_data
+
+
+@pytest.mark.django_db
+def test_new_fields_optional_and_default_to_empty_strings() -> None:
+    """description, street_address, city, and state are optional and default to ''."""
+    serializer = EventWriteSerializer(data=_valid_payload())
+    assert serializer.is_valid(), serializer.errors
+    assert serializer.validated_data["description"] == ""
+    assert serializer.validated_data["street_address"] == ""
+    assert serializer.validated_data["city"] == ""
+    assert serializer.validated_data["state"] == ""
+
+
+@pytest.mark.django_db
+def test_description_501_chars_rejected_and_500_accepted() -> None:
+    """description accepts 500 characters and rejects 501."""
+    ok_serializer = EventWriteSerializer(data=_valid_payload(description="D" * 500))
+    assert ok_serializer.is_valid(), ok_serializer.errors
+    assert len(ok_serializer.validated_data["description"]) == 500
+
+    bad_serializer = EventWriteSerializer(data=_valid_payload(description="D" * 501))
+    assert bad_serializer.is_valid() is False
+    assert "description" in bad_serializer.errors
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("field_name", "max_len"),
+    [("street_address", 200), ("city", 100), ("state", 100)],
+)
+def test_street_address_city_state_over_max_rejected(field_name: str, max_len: int) -> None:
+    """street_address (>200), city (>100), and state (>100) fail validation."""
+    ok_serializer = EventWriteSerializer(data=_valid_payload(**{field_name: "X" * max_len}))
+    assert ok_serializer.is_valid(), ok_serializer.errors
+
+    bad_serializer = EventWriteSerializer(data=_valid_payload(**{field_name: "X" * (max_len + 1)}))
+    assert bad_serializer.is_valid() is False
+    assert field_name in bad_serializer.errors
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field_name", ["description", "street_address", "city", "state"])
+def test_text_fields_are_trimmed_and_whitespace_only_becomes_empty(field_name: str) -> None:
+    """Surrounding whitespace is trimmed and whitespace-only values become ''."""
+    trimmed = EventWriteSerializer(data=_valid_payload(**{field_name: "  Value  "}))
+    assert trimmed.is_valid(), trimmed.errors
+    assert trimmed.validated_data[field_name] == "Value"
+
+    blank = EventWriteSerializer(data=_valid_payload(**{field_name: "   \t  "}))
+    assert blank.is_valid(), blank.errors
+    assert blank.validated_data[field_name] == ""
+
+
+@pytest.mark.django_db
+def test_description_preserves_inner_newlines() -> None:
+    """Trimming description keeps inner newlines intact."""
+    serializer = EventWriteSerializer(
+        data=_valid_payload(description="  Line 1\nLine 2\n\nLine 3  ")
+    )
+    assert serializer.is_valid(), serializer.errors
+    assert serializer.validated_data["description"] == "Line 1\nLine 2\n\nLine 3"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field_name", ["description", "street_address", "city", "state"])
+def test_text_fields_reject_null(field_name: str) -> None:
+    """Null values for optional text fields are rejected."""
+    serializer = EventWriteSerializer(data=_valid_payload(**{field_name: None}))
+    assert serializer.is_valid() is False
+    assert field_name in serializer.errors
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "field_name",
+    ["name", "venue", "description", "street_address", "city", "state"],
+)
+@pytest.mark.parametrize("bad_char", ["\x00", "abc\x00def", "\ud800", "x\udfffy"])
+def test_text_fields_reject_nul_and_lone_surrogate_characters(
+    field_name: str, bad_char: str
+) -> None:
+    """Text fields reject NUL bytes and lone UTF-16 surrogates even outside JSON parser."""
+    serializer = EventWriteSerializer(data=_valid_payload(**{field_name: bad_char}))
+    assert serializer.is_valid() is False
+    assert field_name in serializer.errors
+
+
+@pytest.mark.django_db
+def test_code_is_optional_on_create_and_absent_from_validated_data_when_omitted() -> None:
+    """Omitting code on create succeeds and leaves code absent from validated_data."""
+    payload = _valid_payload()
+    payload.pop("code")
+    serializer = EventWriteSerializer(data=payload)
+    assert serializer.is_valid(), serializer.errors
+    assert "code" not in serializer.validated_data
+
+
+@pytest.mark.django_db
+def test_supplied_code_still_validated_normalized_and_checked_for_duplicates() -> None:
+    """Supplied code is trimmed, uppercased, and rejected when duplicate."""
+    make_event(code="TAKEN-01")
+    ok_serializer = EventWriteSerializer(data=_valid_payload(code="  fresh-01 "))
+    assert ok_serializer.is_valid(), ok_serializer.errors
+    assert ok_serializer.validated_data["code"] == "FRESH-01"
+
+    dup_serializer = EventWriteSerializer(data=_valid_payload(code=" taken-01 "))
+    assert dup_serializer.is_valid() is False
+    assert dup_serializer.errors["code"] == ["An event with this code already exists."]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("blank_code", ["", "   "])
+def test_blank_code_string_still_rejected(blank_code: str) -> None:
+    """Explicitly supplying a blank code string fails validation."""
+    serializer = EventWriteSerializer(data=_valid_payload(code=blank_code))
+    assert serializer.is_valid() is False
+    assert "code" in serializer.errors
+
+
+@pytest.mark.django_db
+def test_update_serializer_code_optional_and_keeps_own_code() -> None:
+    """EventUpdateSerializer omits code when not sent and accepts own code when sent."""
+    event = make_event(code="OWN-UPD")
+    payload = _valid_payload()
+    payload.pop("seats_available")
+    payload.pop("code")
+    omitted = EventUpdateSerializer(instance=event, data=payload)
+    assert omitted.is_valid(), omitted.errors
+    assert "code" not in omitted.validated_data
+
+    same_code = EventUpdateSerializer(
+        instance=event, data={**payload, "code": " own-upd "}
+    )
+    assert same_code.is_valid(), same_code.errors
+    assert same_code.validated_data["code"] == "OWN-UPD"
+
+
+@pytest.mark.django_db
+def test_update_serializer_resets_omitted_optional_text_fields_to_empty() -> None:
+    """EventUpdateSerializer defaults omitted optional text fields to '' for full replace."""
+    event = make_event(
+        code="RESET-TXT",
+        description="Old desc",
+        street_address="Old street",
+        city="Pune",
+        state="Maharashtra",
+    )
+    payload = _valid_payload(code="RESET-TXT")
+    payload.pop("seats_available")
+    serializer = EventUpdateSerializer(instance=event, data=payload)
+    assert serializer.is_valid(), serializer.errors
+    assert serializer.validated_data["description"] == ""
+    assert serializer.validated_data["street_address"] == ""
+    assert serializer.validated_data["city"] == ""
+    assert serializer.validated_data["state"] == ""

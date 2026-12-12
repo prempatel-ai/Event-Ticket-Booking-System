@@ -124,7 +124,15 @@ def test_response_is_plain_array_matching_api_md_booking_object(
 @pytest.mark.django_db
 def test_embedded_event_summary_fields(auth_client, user, fixed_clock) -> None:
     """Each booking embeds exact summary keys for its event."""
-    event = make_event(code="EMB-1", name="Embedded Event", venue="Main Stage")
+    event = make_event(
+        code="EMB-1",
+        name="Embedded Event",
+        venue="Main Stage",
+        description="Should not leak into booking summary.",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
+    )
     make_booking(user=user, event=event)
     response = auth_client.get(MY_BOOKINGS_URL)
     assert response.status_code == 200
