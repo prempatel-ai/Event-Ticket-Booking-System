@@ -22,10 +22,12 @@ apps/common/
   exceptions.py     DomainError(code, message) base + subclasses (see 5)
   error_handler.py  DRF exception handler -> error envelope; also JSON handler500 for /api/*
   views.py          ApiNotFoundView catch-all route for unknown /api/* URLs
-  validators.py     StrictIntegerField (type(v) is int), AwareDateTimeField, constants (INT32_MAX, MAX_SEATS)
+  validators.py     StrictIntegerField (type(v) is int), AwareDateTimeField, SafeCharField, constants
   permissions.py    IsStaffUser (is_staff), authenticated by default
 apps/accounts/      models.py (User, UserManager), serializers.py, views.py, urls.py, management/commands/seed_admin.py
-apps/events/        models.py (Event, CATEGORIES), selectors.py (EventQuery), services/event_service.py,
+apps/events/        models.py (Event, EventImage, EventPerformer), constants.py (Category, PerformerRole),
+                    rules.py (has_started, is_sold_out, code_prefix_from_name, detect_image_content_type),
+                    selectors.py, services/event_service.py, services/media_service.py,
                     serializers.py, views.py, urls.py, management/commands/seed_demo_events.py
 apps/bookings/      models.py (Booking), services/booking_service.py, services/cancellation_service.py,
                     selectors.py, serializers.py, views.py, urls.py
@@ -45,14 +47,22 @@ Services are small classes taking dependencies in the constructor (`clock`). Vie
 | Field | Type | Notes |
 |---|---|---|
 | id | BigAutoField | PK |
-| code | CharField(32) | trimmed + uppercased in `save()` and serializer; unique |
+| code | CharField(32) | optional on create (auto-generated from `name` when omitted); trimmed + uppercased; unique |
 | name | CharField(200) | |
+| description | CharField(500) | `blank=True, default=""` |
 | venue | CharField(200) | |
-| category | CharField(20) | choices from `CATEGORIES` constant |
+| street_address | CharField(200) | `blank=True, default=""` |
+| city | CharField(100) | `blank=True, default=""` |
+| state | CharField(100) | `blank=True, default=""` |
+| category | CharField(20) | choices from `Category` (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`) |
 | starts_at | DateTimeField | timezone-aware, UTC |
 | ticket_price | DecimalField(10,2) | |
 | seats_available | IntegerField | |
 | created_at, updated_at | DateTimeField | auto |
+
+### EventImage & EventPerformer (apps/events)
+- `EventImage`: `event` FK(CASCADE), `data` `BinaryField` (JPG/PNG/WebP `<= 5 MB`), `content_type`, `filename`, `size_bytes`, `is_cover`, `sort_order`. Max 6 images per event enforced under `Event.select_for_update()`. DB partial `UniqueConstraint` ensures at most one `is_cover=True` per event, plus CHECK constraints on MIME type and `0 < size_bytes <= 5 MB`.
+- `EventPerformer`: `event` FK(CASCADE), `name` (150, non-empty CHECK), `role` (`PerformerRole` choices), `short_description` (160, `default=""`), optional `photo_data` `BinaryField` + `photo_content_type` + `photo_size_bytes` with consistency CHECK constraint, `sort_order`.
 
 Constraints (DB level, Django 5.1+ `CheckConstraint(condition=...)`):
 - `UniqueConstraint(code)`
@@ -109,7 +119,13 @@ Known tiny gap: an admin could move `starts_at` between step 4 and commit. Accep
 `Event.objects.filter(id=...).update(seats_available=F("seats_available") + n)`, count 0 -> `EventNotFound`. Return refreshed event.
 
 ### Event update (PUT)
-Updates only `code, name, venue, category, starts_at, ticket_price` with `update_fields`. It must never write `seats_available`. This is why a concurrent booking cannot be overwritten.
+Updates `name, description, venue, street_address, city, state, category, starts_at, ticket_price` (and `code` when supplied; omitted `code` keeps current value; omitted optional text fields reset to `""`) with `update_fields`. It must never write `seats_available`. This is why a concurrent booking cannot be overwritten.
+
+### Event code auto-generation
+When `create()` receives no `code`:
+1. `code_prefix_from_name(name)` NFKD-folds `name` to ASCII and extracts `[A-Za-z0-9]+` tokens: >=2 tokens -> first char of first two tokens; 1 token -> first 2 chars (padded with `X` if length 1); 0 tokens -> `"EV"`.
+2. Suffix is 4 characters chosen via `secrets.choice` from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` (omits `0, 1, I, L, O`).
+3. Insert-and-retry inside a savepoint (`transaction.atomic()`): catch `events_event_code_uniq` `IntegrityError` and draw a new suffix up to 10 attempts, then raise `RuntimeError`. No application-level pre-check (`exists()`), making generation race-safe.
 
 ### Isolation level
 Keep Postgres default READ COMMITTED. The guarded `UPDATE` re-evaluates its WHERE against the latest committed row after waiting for the row lock, which is why this is safe.
@@ -125,7 +141,7 @@ Keep Postgres default READ COMMITTED. The guarded `UPDATE` re-evaluates its WHER
 | (bad/expired token) | `invalid_token` | 401 |
 | `InvalidCredentials` | `invalid_credentials` | 401 |
 | (staff required) / `NotBookingOwner` | `permission_denied` | 403 |
-| `EventNotFound`, `BookingNotFound`, unknown URL | `not_found` | 404 |
+| `EventNotFound`, `EventImageNotFound`, `EventPerformerNotFound`, `BookingNotFound`, unknown URL | `not_found` | 404 |
 | (wrong method) | `method_not_allowed` | 405 |
 | `NotEnoughSeats` | `not_enough_seats` | 409 |
 | `EventAlreadyStarted` | `event_started` | 409 |

@@ -54,7 +54,7 @@ Refactor: extract `ensure_admin(email, password, name)` function into `accounts/
 ## Phase 2: Event model and validation
 
 ### T2.1 Event model and DB constraints
-Red (`tests/events/test_event_model.py`): `save_strips_and_uppercases_code`; `duplicate_code_raises_integrity_error`; `duplicate_code_differing_only_by_case_and_spaces_raises`; `blank_code_after_trim_rejected`; `db_rejects_negative_seats` (use `Event.objects.bulk_create` or `.update` to bypass `save`); `db_rejects_negative_price`; `db_rejects_non_normalized_code_inserted_via_bulk_create`; `default_ordering_by_starts_at_then_id`; `category_choices_come_from_single_constant`.
+Red (`tests/events/test_event_model.py`, `test_event_media_models.py`): `save_strips_and_uppercases_code`; `duplicate_code_raises_integrity_error`; `duplicate_code_differing_only_by_case_and_spaces_raises`; `blank_code_after_trim_rejected`; `db_rejects_negative_seats` (use `Event.objects.bulk_create` or `.update` to bypass `save`); `db_rejects_negative_price`; `db_rejects_non_normalized_code_inserted_via_bulk_create`; `default_ordering_by_starts_at_then_id`; `category_choices_come_from_single_constant` (6 categories: concert, conference, sports, theatre, comedy, movie); CR-02 text field defaults and length limits (`description`, `street_address`, `city`, `state`); `EventImage` and `EventPerformer` DB constraints.
 Green: `Event` model + constraints + `CATEGORIES` constant + migration.
 Refactor: constants into `events/constants.py`.
 
@@ -85,12 +85,12 @@ Refactor: build filters with a small list of `(param, Q-builder)` rules, not a l
 ## Phase 4: Event admin write APIs
 
 ### T4.1 Create event
-Red (`test_event_create_api.py`): `admin_201_returns_event`; `normal_user_403`; `anon_401`; `duplicate_code_400_fields_code`; `duplicate_code_case_and_whitespace_variants_400`; `missing_each_required_field_400` (table); `invalid_payloads_reuse_serializer_rules` (spot check); `past_starts_at_allowed`; `code_stored_normalized`; `integrity_error_race_on_code_returns_400_not_500` (patch to force IntegrityError).
-Green: `EventService.create`, `EventCreateView` with `IsStaffUser`.
+Red (`test_event_create_api.py`): `admin_201_returns_event`; `normal_user_403`; `anon_401`; `duplicate_code_400_fields_code`; `duplicate_code_case_and_whitespace_variants_400`; `missing_each_required_field_400` (6 required fields; `code` optional and auto-generated when omitted); `invalid_payloads_reuse_serializer_rules` (spot check); `past_starts_at_allowed`; `code_stored_normalized`; `integrity_error_race_on_code_returns_400_not_500` (patch to force IntegrityError); new CR-02 optional text fields (`description`, `street_address`, `city`, `state`).
+Green: `EventService.create` (with DB-arbitrated code generation), `EventCreateView` with `IsStaffUser`.
 Refactor: translate `IntegrityError` for code in one place.
 
 ### T4.2 Update event (PUT)
-Red (`test_event_update_api.py`): `admin_200_full_replace`; `missing_field_400`; `seats_available_in_body_400_with_message`; `change_code_to_existing_400`; `keep_own_code_200`; `user_403`; `anon_401`; `unknown_id_404`; `update_does_not_touch_seats_available` (event seats 5 stays 5 even if stale value in object); `update_uses_update_fields_so_concurrent_seat_change_survives` (change seats via queryset update between load and save; assert seats preserved).
+Red (`test_event_update_api.py`): `admin_200_full_replace`; `missing_each_required_field_400` (5 required fields; `code` optional and keeps existing when omitted; optional text fields reset to `""` when omitted); `seats_available_in_body_400_with_message`; `change_code_to_existing_400`; `keep_own_code_200`; `user_403`; `anon_401`; `unknown_id_404`; `update_does_not_touch_seats_available` (event seats 5 stays 5 even if stale value in object); `update_uses_update_fields_so_concurrent_seat_change_survives` (change seats via queryset update between load and save; assert seats preserved).
 Green: `EventService.update` using `save(update_fields=[...])` of the six fields.
 Refactor: share validation with create.
 

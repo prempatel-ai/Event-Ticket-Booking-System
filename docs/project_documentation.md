@@ -111,13 +111,14 @@ Tests: `cd backend && pytest --cov=apps --cov-report=term-missing` and `cd front
 3. "Upcoming" = `starts_at > now`. An event is "started" when `starts_at <= now`. Same cutoff for booking and cancelling.
 4. `GET /api/events` and search return upcoming events only unless `include_past=true`.
 5. `seats_available` is set on create only. Update (PUT) rejects it. It changes only via add-seats, booking and cancellation. This avoids lost updates.
-6. Event code is trimmed and uppercased, unique on the stored value.
+6. Event code is auto-generated from the event name when omitted on create, or normalized (trimmed, uppercased) and checked for uniqueness when supplied; the UI treats it as immutable while the API keeps accepting `code` on create and update per the assessment's duplicate-code rule.
 7. Deleting an event is blocked (409) if it has any booking, including cancelled ones, to keep booking history.
-8. Category is a fixed set (concert, conference, sports, theatre). The assessment says "e.g.".
+8. Category is a fixed set (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`). The assessment says "e.g.".
 9. Admins may book. A user may book the same event more than once (separate bookings). No per-booking maximum other than seats available.
 10. All times stored in UTC. API requires timezone-aware ISO 8601. Frontend displays local time.
 11. Creating or updating an event with a start time in the past is allowed (the assessment has no rule). Such events appear only with `include_past=true`.
 12. One currency, shown via `VITE_CURRENCY` (default USD). Prices are stored as decimals with 2 places.
+13. Event gallery images (max 6 per event, JPG/PNG/WebP up to 5 MB) and lineup performer photos are stored as `bytea` in PostgreSQL (`EventImage` and `EventPerformer`) so media survives ephemeral Render web-service restarts without external object storage.
 
 ## 8. Known limitations (must be listed in README)
 - No pagination on event lists.
