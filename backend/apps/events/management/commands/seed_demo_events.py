@@ -13,7 +13,7 @@ from apps.events.models import Event
 class Command(BaseCommand):
     """Create missing demo events from DEMO_EVENTS without modifying existing ones."""
 
-    help = "Idempotently seed 12 curated demo events relative to the active clock."
+    help = "Idempotently seed 18 curated demo events relative to the active clock."
 
     def handle(self, *args, **options) -> None:
         """Insert missing demo events and print a created/skipped summary."""
@@ -33,7 +33,11 @@ class Command(BaseCommand):
                     code=item.code,
                     defaults={
                         "name": item.name,
+                        "description": item.description,
                         "venue": item.venue,
+                        "street_address": item.street_address,
+                        "city": item.city,
+                        "state": item.state,
                         "category": item.category,
                         "starts_at": starts_at,
                         "ticket_price": item.price,
