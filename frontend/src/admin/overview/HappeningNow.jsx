@@ -1,14 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatCount } from '../../lib/format.js';
-import {
-  Badge,
-  Button,
-  Card,
-  DonutGauge,
-  Muted,
-  ProgressBar,
-  SectionTitle,
-} from '../../ui/index.js';
+import { Badge, Button, Card, Muted, ProgressBar, SectionTitle } from '../../ui/index.js';
 
 function GateMetricsStrip({ metrics }) {
   return (
@@ -28,28 +20,23 @@ function GateMetricsStrip({ metrics }) {
   );
 }
 
-function GateProgress({ checkedIn, capacity, percent, compact }) {
+function GateProgress({ checkedIn, capacity, percent }) {
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-baseline">
-          <span className="text-13 text-muted">
-            <b className="text-24 font-semibold text-ink tracking-tight">
-              {formatCount(checkedIn)}
-            </b>{' '}
-            / {formatCount(capacity)} checked in
-          </span>
-          <b className="text-13 font-semibold text-ink">{percent}%</b>
-        </div>
-        <ProgressBar
-          value={checkedIn}
-          max={capacity}
-          width="100%"
-          label="Checked in"
-          className="h-2 mt-2.5"
-        />
+    <div>
+      <div className="flex justify-between items-baseline">
+        <span className="text-13 text-muted">
+          <b className="text-24 font-semibold text-ink tracking-tight">{formatCount(checkedIn)}</b>{' '}
+          / {formatCount(capacity)} checked in
+        </span>
+        <b className="text-13 font-semibold text-ink">{percent}%</b>
       </div>
-      {!compact && <DonutGauge value={percent} size={76} label={`${percent}% checked in`} />}
+      <ProgressBar
+        value={checkedIn}
+        max={capacity}
+        width="100%"
+        label="Checked in"
+        className="h-2 mt-2.5"
+      />
     </div>
   );
 }
@@ -85,9 +72,7 @@ export function HappeningNow({ happeningNow, compact = false }) {
     [compact ? 'Rate' : 'Scan rate', happeningNow.scanRate],
     ['Rejected', formatCount(happeningNow.rejected)],
   ];
-  const cardCls = compact
-    ? 'flex flex-col gap-3.5'
-    : 'col-span-2 flex flex-col justify-between gap-4';
+  const cardCls = compact ? 'flex flex-col gap-3.5' : 'col-span-2 flex flex-col gap-4';
   const titleCls = compact
     ? 'text-20 font-semibold tracking-tight'
     : 'text-22 font-semibold tracking-tight';
@@ -102,7 +87,6 @@ export function HappeningNow({ happeningNow, compact = false }) {
         checkedIn={happeningNow.checkedIn}
         capacity={happeningNow.capacity}
         percent={happeningNow.percent}
-        compact={compact}
       />
       <GateMetricsStrip metrics={metrics} />
       <Button as={Link} to="/admin/check-in" fullWidth className="no-underline">
