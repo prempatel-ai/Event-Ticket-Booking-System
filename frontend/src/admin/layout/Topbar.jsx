@@ -10,7 +10,7 @@ export function Topbar({ crumb, className }) {
   return (
     <header
       className={cx(
-        'h-topbar items-center justify-between px-8 border-0 border-b border-solid border-line bg-surface box-border',
+        'h-topbar items-center justify-between px-8 border-0 border-b border-solid border-line bg-surface',
         layoutClass(className) || 'flex'
       )}
     >

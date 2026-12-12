@@ -9,7 +9,7 @@ export function MobileHeader({ className }) {
   return (
     <header
       className={cx(
-        'h-mobile-header items-center justify-between pl-4 pr-2 bg-surface border-0 border-b border-solid border-line box-border',
+        'h-mobile-header items-center justify-between pl-4 pr-2 bg-surface border-0 border-b border-solid border-line',
         layoutClass(className) || 'flex'
       )}
     >
