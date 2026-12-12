@@ -67,7 +67,7 @@ function DesktopFilters({ p, statusOptions, catOptions }) {
         options={statusOptions}
         value={p.status}
         onChange={p.onStatus}
-        className="mt-4"
+        className={p.embedded ? 'mt-4' : undefined}
       />
       <div className="flex gap-3 my-4 flex-wrap lg:flex-nowrap items-center">
         <div className="flex-1 min-w-40 max-w-96">

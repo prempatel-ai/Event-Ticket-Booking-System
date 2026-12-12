@@ -240,5 +240,10 @@ describe('EventsPage and EventsPanel', () => {
     expect(category.className.split(/\s+/)).not.toContain('w-full');
     expect(sort.className.split(/\s+/)).toContain('w-56');
     expect(sort.className.split(/\s+/)).not.toContain('w-full');
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Events' });
+    const headerRow = heading.parentElement;
+    expect(headerRow).toContainElement(screen.getByRole('button', { name: 'Export' }));
+    expect(headerRow).toContainElement(screen.getByRole('link', { name: '+ New event' }));
   });
 });

@@ -31,6 +31,9 @@ describe('BookingsPage', () => {
     const user = userEvent.setup();
     renderBookings(true);
     expect(await screen.findByText('Confirmed tickets')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Bookings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    expect(screen.queryByText(/Every booking, its price at purchase/i)).not.toBeInTheDocument();
     expect(screen.getByText('1,840')).toBeInTheDocument();
     const details = screen.getByRole('complementary', { name: 'Booking details' });
     expect(within(details).getByText('EVT-8F3K2A')).toBeInTheDocument();
@@ -43,7 +46,7 @@ describe('BookingsPage', () => {
 
   test('filters by status tab and copies reference with toast', async () => {
     const user = userEvent.setup();
-    Object.assign(navigator, { clipboard: { writeText: vi.fn() } });
+    const copySpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     renderBookings(true);
     await screen.findByText('Confirmed tickets');
     await user.click(screen.getByRole('radio', { name: /Cancelled/i }));
@@ -51,7 +54,7 @@ describe('BookingsPage', () => {
     expect(screen.queryByText('EVT-8F3K2A')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Copy reference' }));
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('EVT-2M9QXD');
+    expect(copySpy).toHaveBeenCalledWith('EVT-2M9QXD');
     expect(screen.getByRole('status')).toHaveTextContent('Reference copied');
   });
 });
