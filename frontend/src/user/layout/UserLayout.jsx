@@ -42,16 +42,14 @@ export function UserLayout({
             </Link>
 
             {onSearchChange && (
-              <div className="relative hidden max-w-[560px] flex-1 md:block">
-                <span className="pointer-events-none absolute left-3.5 top-3 text-subtle">
-                  <Icon name="search" size={18} />
-                </span>
-                <Input
+              <div className="hidden h-11 max-w-[560px] flex-1 items-center gap-2.5 rounded-10 border border-solid border-field bg-surface px-3.5 focus-within:border-brand md:flex">
+                <Icon name="search" size={18} className="shrink-0 text-subtle" />
+                <input
                   aria-label="Search events"
                   placeholder="Search events, venues or artists"
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  className="pl-10"
+                  className="w-full border-0 bg-transparent font-sans text-14 font-medium text-ink outline-none placeholder:text-subtle"
                 />
               </div>
             )}
