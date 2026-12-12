@@ -93,13 +93,13 @@ function buildEventsMutations(store, findRaw, listAll, getNow) {
   return {
     async list(params = {}) {
       await maybeDelay();
-      const base = filterBase(listAll(), params);
+      const base = filterBase(listAll(params.now), params);
       const filtered = params.status ? base.filter((e) => e.status === params.status) : base;
       return sortEvents(filtered, params.sort);
     },
     async counts(params = {}) {
       await maybeDelay();
-      const base = filterBase(listAll(), params);
+      const base = filterBase(listAll(params.now), params);
       return {
         all: base.length,
         upcoming: base.filter((e) => e.status === 'upcoming').length,
@@ -108,23 +108,23 @@ function buildEventsMutations(store, findRaw, listAll, getNow) {
         past: base.filter((e) => e.status === 'past').length,
       };
     },
-    async get(id) {
+    async get(id, now) {
       await maybeDelay();
-      return toAdminEvent(findRaw(id), getNow());
+      return toAdminEvent(findRaw(id), now ?? getNow());
     },
-    async update(id, payload) {
+    async update(id, payload, now) {
       await maybeDelay();
       const raw = findRaw(id);
       validateUpdate(payload);
       applyEventUpdate(raw, payload);
-      return toAdminEvent(raw, getNow());
+      return toAdminEvent(raw, now ?? getNow());
     },
   };
 }
 
 function buildSeatAndDeleteMutations(store, findRaw, getNow) {
   return {
-    async addSeats(id, n) {
+    async addSeats(id, n, now) {
       await maybeDelay();
       const raw = findRaw(id);
       const delta = Number(n);
@@ -135,9 +135,9 @@ function buildSeatAndDeleteMutations(store, findRaw, getNow) {
       }
       raw.seatsLeft += delta;
       raw.capacity += delta;
-      return toAdminEvent(raw, getNow());
+      return toAdminEvent(raw, now ?? getNow());
     },
-    async removeSeats(id, n) {
+    async removeSeats(id, n, now) {
       await maybeDelay();
       const raw = findRaw(id);
       const delta = Number(n);
@@ -146,7 +146,7 @@ function buildSeatAndDeleteMutations(store, findRaw, getNow) {
       }
       raw.seatsLeft -= delta;
       raw.capacity = Math.max(0, raw.capacity - delta);
-      return toAdminEvent(raw, getNow());
+      return toAdminEvent(raw, now ?? getNow());
     },
     async remove(id) {
       await maybeDelay();
@@ -199,7 +199,7 @@ export function createMockAdminApi(getNow = () => new Date()) {
     if (!ev) throw new ApiError(404, 'not_found', 'Event not found.');
     return ev;
   };
-  const listAll = () => store.events.map((ev) => toAdminEvent(ev, getNow()));
+  const listAll = (now) => store.events.map((ev) => toAdminEvent(ev, now ?? getNow()));
   const eventsBase = {
     ...buildEventsMutations(store, findRaw, listAll, getNow),
     ...buildSeatAndDeleteMutations(store, findRaw, getNow),
