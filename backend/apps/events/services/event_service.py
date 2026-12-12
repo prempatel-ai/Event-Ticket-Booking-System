@@ -12,13 +12,23 @@ from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
 from apps.events.models import Event
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
-EDITABLE_FIELDS: tuple[str, ...] = (
-    "code",
+OPTIONAL_TEXT_FIELDS: tuple[str, ...] = (
+    "description",
+    "street_address",
+    "city",
+    "state",
+)
+REQUIRED_UPDATE_FIELDS: tuple[str, ...] = (
     "name",
     "venue",
     "category",
     "starts_at",
     "ticket_price",
+)
+EDITABLE_FIELDS: tuple[str, ...] = (
+    "code",
+    *REQUIRED_UPDATE_FIELDS,
+    *OPTIONAL_TEXT_FIELDS,
 )
 
 
@@ -53,11 +63,17 @@ class EventService:
                 event = Event.objects.select_for_update().get(pk=event_id)
             except Event.DoesNotExist as exc:
                 raise EventNotFound() from exc
-            for field in EDITABLE_FIELDS:
+            update_fields: list[str] = ["updated_at"]
+            if "code" in data:
+                event.code = data["code"]
+                update_fields.append("code")
+            for field in REQUIRED_UPDATE_FIELDS:
                 setattr(event, field, data[field])
-            _run_with_code_error_mapping(
-                lambda: event.save(update_fields=[*EDITABLE_FIELDS, "updated_at"])
-            )
+                update_fields.append(field)
+            for field in OPTIONAL_TEXT_FIELDS:
+                setattr(event, field, data.get(field, ""))
+                update_fields.append(field)
+            _run_with_code_error_mapping(lambda: event.save(update_fields=update_fields))
             return event
 
     def delete(self, event_id: int) -> None:

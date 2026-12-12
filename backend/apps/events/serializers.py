@@ -11,13 +11,18 @@ from apps.common.validators import (
     MAX_SEATS,
     AwareDateTimeField,
     QueryBooleanField,
+    SafeCharField,
     StrictDateField,
     StrictIntegerField,
 )
 from apps.events.constants import (
+    CITY_MAX_LENGTH,
     CODE_MAX_LENGTH,
+    DESCRIPTION_MAX_LENGTH,
     DUPLICATE_CODE_MESSAGE,
     NAME_MAX_LENGTH,
+    STATE_MAX_LENGTH,
+    STREET_ADDRESS_MAX_LENGTH,
     Category,
 )
 from apps.events.models import Event
@@ -80,16 +85,44 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
 
-    code = serializers.CharField(max_length=CODE_MAX_LENGTH, trim_whitespace=True)
-    name = serializers.CharField(
+    code = SafeCharField(max_length=CODE_MAX_LENGTH, trim_whitespace=True, required=False)
+    name = SafeCharField(
         max_length=NAME_MAX_LENGTH,
         trim_whitespace=True,
         allow_blank=False,
     )
-    venue = serializers.CharField(
+    description = SafeCharField(
+        max_length=DESCRIPTION_MAX_LENGTH,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
+    )
+    venue = SafeCharField(
         max_length=NAME_MAX_LENGTH,
         trim_whitespace=True,
         allow_blank=False,
+    )
+    street_address = SafeCharField(
+        max_length=STREET_ADDRESS_MAX_LENGTH,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
+    )
+    city = SafeCharField(
+        max_length=CITY_MAX_LENGTH,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
+    )
+    state = SafeCharField(
+        max_length=STATE_MAX_LENGTH,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
     )
     category = serializers.ChoiceField(choices=Category.choices)
     starts_at = AwareDateTimeField()
@@ -157,7 +190,11 @@ class EventSerializer(serializers.ModelSerializer):
             "id",
             "code",
             "name",
+            "description",
             "venue",
+            "street_address",
+            "city",
+            "state",
             "category",
             "starts_at",
             "ticket_price",
