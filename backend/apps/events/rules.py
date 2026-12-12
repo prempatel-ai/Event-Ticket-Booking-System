@@ -34,3 +34,14 @@ def has_started(starts_at: datetime, now: datetime) -> bool:
 def is_sold_out(seats_available: int) -> bool:
     """Return True when no seats remain available."""
     return seats_available <= 0
+
+
+def detect_image_content_type(raw: bytes) -> str | None:
+    """Identify supported image MIME type (JPEG, PNG, WebP) from leading magic bytes."""
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    return None
