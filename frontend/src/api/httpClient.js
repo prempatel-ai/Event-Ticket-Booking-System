@@ -64,14 +64,6 @@ export async function apiRequest(path, options = {}) {
 
 export const authApi = {
   async login({ email, password }) {
-    if (!IS_LIVE) {
-      const session = {
-        access: 'mock-jwt-token',
-        user: { id: 1, name: email.split('@')[0] || 'Asha Kapoor', email },
-      };
-      setAuthSession(session);
-      return session;
-    }
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
@@ -80,14 +72,6 @@ export const authApi = {
     return data;
   },
   async register({ name, email, password }) {
-    if (!IS_LIVE) {
-      const session = {
-        access: 'mock-jwt-token',
-        user: { id: 1, name: name || 'New User', email },
-      };
-      setAuthSession(session);
-      return session;
-    }
     const data = await apiRequest('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify({ name, email, password }),

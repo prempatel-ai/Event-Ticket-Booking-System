@@ -50,7 +50,7 @@ describe('httpClient and authApi', () => {
     );
 
     await authApi.login({ email: 'asha@example.com', password: 'secret' });
-    expect(getAuthToken()).toBeTruthy();
+    expect(getAuthToken()).toBe('jwt-abc');
 
     authApi.logout();
     expect(getAuthToken()).toBe('');

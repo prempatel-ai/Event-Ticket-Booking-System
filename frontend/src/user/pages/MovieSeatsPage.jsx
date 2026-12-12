@@ -7,12 +7,22 @@ import { userApi } from '../api/userApi.js';
 import { RazorpayModal } from '../components/RazorpayModal.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
-const DATES = [
-  { id: '2026-12-12', day: 'SAT', num: '12', mon: 'DEC' },
-  { id: '2026-12-13', day: 'SUN', num: '13', mon: 'DEC' },
-  { id: '2026-12-14', day: 'MON', num: '14', mon: 'DEC' },
-  { id: '2026-12-15', day: 'TUE', num: '15', mon: 'DEC' },
-];
+function buildUpcomingDates(count = 6) {
+  const days = [];
+  const base = new Date();
+  for (let i = 0; i < count; i += 1) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+    days.push({
+      id: d.toISOString().slice(0, 10),
+      day: i === 0 ? 'TODAY' : d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase(),
+      num: String(d.getDate()).padStart(2, '0'),
+      mon: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+    });
+  }
+  return days;
+}
+
+const DATES = buildUpcomingDates();
 
 const CINEMAS = [
   {
