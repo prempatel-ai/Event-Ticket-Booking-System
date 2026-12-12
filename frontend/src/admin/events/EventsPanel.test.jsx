@@ -154,6 +154,7 @@ describe('EventsPage and EventsPanel', () => {
     expect(within(techRow).getByText('Sold out')).toBeInTheDocument();
 
     await user.click(within(techRow).getByRole('button', { name: 'Add seats' }));
+    await user.click(await screen.findByRole('button', { name: 'Add 50 seats' }));
     expect(await screen.findByRole('status')).toHaveTextContent('50 seats added to Tech Summit');
     const updatedRow = (await screen.findByText('Tech Summit')).closest('tr');
     expect(within(updatedRow).getByText('Upcoming')).toBeInTheDocument();
@@ -163,6 +164,7 @@ describe('EventsPage and EventsPanel', () => {
     expect(within(undoneRow).getByText('Sold out')).toBeInTheDocument();
 
     await user.click(within(undoneRow).getByRole('button', { name: 'Add seats' }));
+    await user.click(await screen.findByRole('button', { name: 'Add 50 seats' }));
     vi.spyOn(adminApi.events, 'removeSeats').mockRejectedValueOnce(
       new ApiError(409, 'not_enough_seats', 'Not enough')
     );

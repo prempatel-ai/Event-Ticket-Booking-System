@@ -71,7 +71,17 @@ function buildFilterProps(isDesktop, qState, data) {
   };
 }
 
-function buildBodyProps({ isDesktop, qState, data, events, visible, now, showToast, navigate }) {
+function buildBodyProps({
+  isDesktop,
+  qState,
+  data,
+  events,
+  visible,
+  now,
+  showToast,
+  navigate,
+  setAddSeatsEvent,
+}) {
   const onClear = () => {
     data.setSearchInput('');
     data.setMobileCount(MOBILE_PAGE_SIZE);
@@ -88,8 +98,7 @@ function buildBodyProps({ isDesktop, qState, data, events, visible, now, showToa
       qState.status || data.debounced || qState.category || qState.sort !== 'date_asc'
     ),
     onEdit: (id) => qState.update({ edit: id }),
-    onAddSeats: (ev) =>
-      runQuickAddSeats({ event: ev, api: adminApi, showToast, onDone: data.reloadAll, now }),
+    onAddSeats: (ev) => setAddSeatsEvent(ev),
     onBookings: (id) => navigate(`/admin/bookings?event=${id}`),
     onCopy: (code) => {
       navigator.clipboard?.writeText(code);
@@ -110,7 +119,17 @@ function buildPaginationProps(isDesktop, qState, data, total, visibleCount) {
   };
 }
 
-function assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate }) {
+function assemble({
+  isDesktop,
+  qState,
+  data,
+  editState,
+  closeEdit,
+  now,
+  showToast,
+  navigate,
+  setAddSeatsEvent,
+}) {
   const events = data.listState.data || [];
   const visible = isDesktop
     ? events.slice((qState.page - 1) * DESKTOP_PAGE_SIZE, qState.page * DESKTOP_PAGE_SIZE)
@@ -143,6 +162,7 @@ function assemble({ isDesktop, qState, data, editState, closeEdit, now, showToas
       now,
       showToast,
       navigate,
+      setAddSeatsEvent,
     }),
     paginationProps: buildPaginationProps(isDesktop, qState, data, events.length, visible.length),
   };
@@ -154,6 +174,7 @@ export function useEventsPanelState() {
   const navigate = useNavigate();
   const now = useNow();
   const { showToast } = useToast();
+  const [addSeatsEvent, setAddSeatsEvent] = useState(null);
   const qState = useEventQueryParams();
   const data = useEventsData(qState, now);
   const update = qState.update;
@@ -165,5 +186,11 @@ export function useEventsPanelState() {
     onClose: closeEdit,
     onSaved: data.reloadAll,
   });
-  return assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate });
+  return {
+    ...assemble({ isDesktop, qState, data, editState, closeEdit, now, showToast, navigate, setAddSeatsEvent }),
+    addSeatsEvent,
+    closeAddSeats: () => setAddSeatsEvent(null),
+    confirmAddSeats: (ev, amount) =>
+      runQuickAddSeats({ event: ev, api: adminApi, showToast, onDone: data.reloadAll, now, amount }),
+  };
 }

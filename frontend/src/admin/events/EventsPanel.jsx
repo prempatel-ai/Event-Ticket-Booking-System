@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
 import { Button, Card, Icon, Muted, SectionTitle } from '../../ui/index.js';
+import { AddSeatsModal } from './AddSeatsModal.jsx';
 import { EditEventDrawer } from './EditEventDrawer.jsx';
 import { EditEventSheet } from './EditEventSheet.jsx';
 import { EventFilters } from './EventFilters.jsx';
@@ -74,6 +75,11 @@ export function EventsPanel({ embedded = false }) {
       <EventsListBody {...s.bodyProps} />
       <Pagination {...s.paginationProps} />
       <EventEditOverlay s={s} />
+      <AddSeatsModal
+        event={s.addSeatsEvent}
+        onClose={s.closeAddSeats}
+        onConfirm={s.confirmAddSeats}
+      />
     </>
   );
   const content = s.isDesktop ? (
