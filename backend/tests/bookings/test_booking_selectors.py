@@ -3,10 +3,10 @@
 from datetime import timedelta
 
 import pytest
-from apps.bookings.selectors import bookings_for_user
 from django.db.models import QuerySet
 
 from apps.bookings.constants import Status
+from apps.bookings.selectors import bookings_for_user
 from tests.factories import make_booking, make_event, make_user
 
 

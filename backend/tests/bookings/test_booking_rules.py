@@ -4,10 +4,9 @@ import ast
 import inspect
 from datetime import UTC, datetime, timedelta
 
-from apps.bookings.rules import can_cancel
-
 from apps.bookings import rules
 from apps.bookings.constants import Status
+from apps.bookings.rules import can_cancel
 
 
 def test_can_cancel_true_for_confirmed_future_event() -> None:

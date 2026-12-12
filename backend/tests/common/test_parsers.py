@@ -4,8 +4,9 @@ import io
 import json
 
 import pytest
-from apps.common.parsers import StrictJSONParser
 from rest_framework.exceptions import ParseError
+
+from apps.common.parsers import StrictJSONParser
 
 
 def _stream(raw: bytes) -> io.BytesIO:

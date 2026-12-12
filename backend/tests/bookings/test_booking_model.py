@@ -4,12 +4,12 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
-from apps.bookings.constants import Status
-from apps.bookings.models import Booking
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
+from apps.bookings.constants import Status
+from apps.bookings.models import Booking
 from tests.factories import make_booking, make_event, make_user
 
 
