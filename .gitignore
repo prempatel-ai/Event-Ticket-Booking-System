@@ -28,7 +28,7 @@ build/
 .vercel/
 
 # Local UI design references (do not commit)
-UI/
+/UI/
 
 # Editors / OS / Logs
 .idea/
