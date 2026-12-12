@@ -36,15 +36,13 @@ export function CheckInPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-between items-end gap-4 flex-wrap">
-        <PageHeader title="Gate check-in" />
-        <Select
-          aria-label="Event"
-          options={CHECKIN_EVENTS}
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
-          className="w-72"
-        />
+      <PageHeader title="Gate check-in" />
+      <div className="flex justify-between items-center gap-4 flex-wrap">
+        <div className="text-14 font-medium text-muted">Live gate · synced 2s ago</div>
+        <div className="flex items-center gap-2.5">
+          <span className="text-13 text-muted">Event</span>
+          <Select aria-label="Event" options={CHECKIN_EVENTS} value={eventId} onChange={(e) => setEventId(e.target.value)} className="w-72" />
+        </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6">

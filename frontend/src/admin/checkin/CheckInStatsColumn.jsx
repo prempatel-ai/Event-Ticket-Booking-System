@@ -12,7 +12,7 @@ function ProgressMetricCard({ stats }) {
           </div>
           <Muted className="mt-1">of {formatCount(stats.capacity)} tickets</Muted>
         </div>
-        <DonutGauge value={stats.percent} label={`${stats.percent}% checked in`} />
+        <DonutGauge value={stats.percent} label={`${stats.percent}% checked in`} showValue />
       </div>
       <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-0 border-t border-solid border-line-soft">
         <div>
