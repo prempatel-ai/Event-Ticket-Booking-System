@@ -1,42 +1,84 @@
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Card, Logo, Muted, NavItem } from '../../ui/index.js';
+import { useSidebar } from '../../lib/sidebarContext.jsx';
+import {
+  Card,
+  Logo,
+  Muted,
+  NavItem,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarRail,
+} from '../../ui/index.js';
 import { ADMIN_NAV } from '../adminNav.js';
 
+function SidebarBrand({ open }) {
+  return (
+    <SidebarHeader className={open ? undefined : 'items-center'}>
+      <Logo size={40} collapsed={!open} />
+      {open && (
+        <Card padding="md">
+          <div className="font-semibold text-14 text-ink">Event operations</div>
+          <Muted className="mt-1.5">Administrator</Muted>
+        </Card>
+      )}
+    </SidebarHeader>
+  );
+}
+
+function SidebarNavGroup({ open, navCounts }) {
+  return (
+    <SidebarContent className={open ? undefined : 'items-center'}>
+      <SidebarGroup className={open ? undefined : 'items-center'}>
+        <SidebarGroupLabel>Operations</SidebarGroupLabel>
+        <SidebarMenu>
+          {ADMIN_NAV.map((item) => (
+            <NavItem
+              key={item.id}
+              to={item.path}
+              end={item.path === '/admin'}
+              icon={item.icon}
+              count={navCounts?.[item.id]}
+            >
+              {item.label}
+            </NavItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+    </SidebarContent>
+  );
+}
+
 /**
- * Desktop admin sidebar with Logo, workspace card, navigation, and footer links.
+ * Composable desktop admin sidebar collapsing cleanly to icon-only mode.
  * @param {{ navCounts?: Record<string, number>, className?: string }} props
  */
 export function Sidebar({ navCounts, className }) {
+  const { open, state } = useSidebar();
   return (
     <aside
+      data-state={state}
       className={cx(
-        'w-sidebar h-screen sticky top-0 flex-none bg-surface border-0 border-r border-solid border-line py-6 px-5 box-border flex-col gap-5',
+        'relative h-screen sticky top-0 flex-none bg-surface border-0 border-r border-solid border-line box-border flex-col gap-5 transition-[width] duration-200',
+        open ? 'w-sidebar py-6 px-5' : 'w-[68px] py-6 px-3 items-center',
         layoutClass(className) || 'flex'
       )}
     >
-      <Logo size={40} />
-      <Card padding="md">
-        <div className="font-semibold text-14 text-ink">Event operations</div>
-        <Muted className="mt-1.5">Administrator</Muted>
-      </Card>
-      <nav aria-label="Admin navigation" className="flex flex-col gap-1">
-        {ADMIN_NAV.map((item) => (
-          <NavItem
-            key={item.id}
-            to={item.path}
-            end={item.path === '/admin'}
-            icon={item.icon}
-            count={navCounts?.[item.id]}
-          >
-            {item.label}
-          </NavItem>
-        ))}
-      </nav>
-      <Muted className="mt-auto leading-[2.2]">
-        Workspace settings
-        <br />
-        Help and shortcuts
-      </Muted>
+      <SidebarBrand open={open} />
+      <SidebarNavGroup open={open} navCounts={navCounts} />
+      {open && (
+        <SidebarFooter>
+          <Muted className="leading-[2.2]">
+            Workspace settings
+            <br />
+            Help and shortcuts
+          </Muted>
+        </SidebarFooter>
+      )}
+      <SidebarRail />
     </aside>
   );
 }

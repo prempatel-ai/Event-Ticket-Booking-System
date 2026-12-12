@@ -33,7 +33,7 @@ function SvgBars({ chart, hoverIdx, onHover }) {
 }
 
 /** Interactive SVG bar chart in EventHub brand palette with floating hover tooltip. */
-export function BarChart({ data, label }) {
+export function BarChart({ data, label, metricLabel = 'Tickets' }) {
   const [hoverIdx, setHoverIdx] = useState(null);
   const chart = computeBarRects(data);
   const active = hoverIdx !== null ? chart.bars[hoverIdx] : null;
@@ -47,7 +47,7 @@ export function BarChart({ data, label }) {
           <div className="text-muted font-medium">{active.fullDate}</div>
           <div className="flex items-center gap-1.5 mt-0.5 font-semibold text-ink">
             <span className="inline-block w-2 h-2 rounded-3 bg-brand" aria-hidden="true" />
-            <span>{`${active.label}: ${active.value}`}</span>
+            <span>{`${metricLabel}: ${active.value}`}</span>
           </div>
         </div>
       )}

@@ -15,6 +15,8 @@ export const SEG_ITEM_BASE =
   'inline-flex items-center min-h-9 px-4.5 border-0 rounded-10 text-14 font-semibold font-sans cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2';
 export const CHART_TOOLTIP_CLS =
   'pointer-events-none absolute z-10 bg-surface border border-solid border-line rounded-8 shadow-nav px-3 py-1.5 text-12 whitespace-nowrap';
+export const SIDEBAR_RAIL_CLS =
+  'hidden md:block absolute top-0 -right-1.5 bottom-0 w-3 bg-transparent border-0 cursor-ew-resize hover:bg-brand-soft/60 transition-colors';
 
 /** Joins truthy class name strings and nested arrays. */
 export function cx(...parts) {

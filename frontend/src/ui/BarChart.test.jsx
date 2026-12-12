@@ -13,6 +13,6 @@ describe('BarChart', () => {
     const rects = container.querySelectorAll('rect');
     expect(rects).toHaveLength(2);
     fireEvent.mouseEnter(rects[1]);
-    expect(screen.getByRole('status')).toHaveTextContent('Tue: 80');
+    expect(screen.getByRole('status')).toHaveTextContent('Tickets: 80');
   });
 });

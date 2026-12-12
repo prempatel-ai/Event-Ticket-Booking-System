@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Avatar, Button, Input } from '../../ui/index.js';
+import { Avatar, Button, Input, SidebarTrigger } from '../../ui/index.js';
 
 function TopbarSearch({ onSubmitQuery }) {
   const [query, setQuery] = useState('');
@@ -23,7 +23,7 @@ function TopbarSearch({ onSubmitQuery }) {
 }
 
 /**
- * Desktop 64px topbar with global search bar, notifications button, and admin avatar.
+ * Desktop 64px topbar with sidebar trigger, global search bar, notifications button, and avatar.
  * @param {{ className?: string }} props
  */
 export function Topbar({ className }) {
@@ -37,7 +37,10 @@ export function Topbar({ className }) {
         layoutClass(className) || 'flex'
       )}
     >
-      <TopbarSearch onSubmitQuery={handleSearch} />
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <SidebarTrigger />
+        <TopbarSearch onSubmitQuery={handleSearch} />
+      </div>
       <div className="flex items-center gap-3">
         <div className="relative">
           <Button

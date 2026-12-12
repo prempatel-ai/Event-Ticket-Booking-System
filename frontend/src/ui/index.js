@@ -26,6 +26,17 @@ export { Overlay } from './Overlay.jsx';
 export { ProgressBar } from './ProgressBar.jsx';
 export { Segmented } from './Segmented.jsx';
 export { Select } from './Select.jsx';
+export {
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarParts,
+  SidebarRail,
+} from './SidebarParts.jsx';
+export { SidebarTrigger } from './SidebarTrigger.jsx';
 export { StatCard } from './StatCard.jsx';
 export { Stepper } from './Stepper.jsx';
 export { TabItem } from './TabItem.jsx';

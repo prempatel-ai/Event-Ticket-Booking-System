@@ -15,15 +15,18 @@ const VARIANTS = {
 };
 
 /**
- * EventHub brand mark ("EH" tile + EventHub wordmark) at desktop (40) or mobile (32) size.
- * @param {{ size?: 40|32, className?: string }} props
+ * EventHub brand mark ("EH" tile + optional EventHub wordmark) at desktop (40) or mobile (32) size.
+ * @param {{ size?: 40|32, collapsed?: boolean, className?: string }} props
  */
-export const Logo = forwardRef(function Logo({ size = 40, className, ...rest }, ref) {
+export const Logo = forwardRef(function Logo(
+  { size = 40, collapsed = false, className, ...rest },
+  ref
+) {
   const styles = VARIANTS[size] ?? VARIANTS[40];
   return (
     <div ref={ref} className={cx(styles.wrap, layoutClass(className))} {...rest}>
       <span className={styles.tile}>EH</span>
-      <span className={styles.wordmark}>EventHub</span>
+      {!collapsed && <span className={styles.wordmark}>EventHub</span>}
     </div>
   );
 });

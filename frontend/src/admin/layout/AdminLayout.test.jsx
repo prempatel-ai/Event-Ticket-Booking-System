@@ -29,12 +29,13 @@ describe('Admin shell layout', () => {
     expect(within(eventsLink).getByText('12')).toBeInTheDocument();
   });
 
-  test('topbar renders search bar, notifications button, and avatar without breadcrumb or sample data', () => {
+  test('topbar renders sidebar trigger, search bar, notifications button, and avatar', () => {
     render(
       <MemoryRouter>
         <Topbar />
       </MemoryRouter>
     );
+    expect(screen.getByRole('button', { name: 'Toggle sidebar' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Search events' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
     expect(screen.getByText('AD')).toBeInTheDocument();
