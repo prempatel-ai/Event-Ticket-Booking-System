@@ -8,7 +8,11 @@ describe('EmptyState', () => {
     const user = userEvent.setup();
     const onAction = vi.fn();
     render(
-      <EmptyState message="No events match your filters." actionLabel="Clear filters" onAction={onAction} />
+      <EmptyState
+        message="No events match your filters."
+        actionLabel="Clear filters"
+        onAction={onAction}
+      />
     );
     expect(screen.getByText('No events match your filters.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));

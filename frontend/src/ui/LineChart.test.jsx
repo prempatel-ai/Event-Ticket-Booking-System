@@ -14,9 +14,7 @@ describe('LineChart', () => {
       screen.getByRole('img', { name: 'Bookings rose from 40 on Monday to 110 on Sunday' })
     ).toBeInTheDocument();
     const paths = container.querySelectorAll('path');
-    expect(paths[2].getAttribute('d')).toBe(
-      'M40 150L120 130L200 140L280 100L360 90L440 60L520 40'
-    );
+    expect(paths[2].getAttribute('d')).toBe('M40 150L120 130L200 140L280 100L360 90L440 60L520 40');
 
     rerender(
       <LineChart

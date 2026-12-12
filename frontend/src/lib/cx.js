@@ -38,3 +38,19 @@ export function buttonClasses({ variant, size, iconOnly, fullWidth, isDisabled, 
     layoutClass(className)
   );
 }
+
+const CHIP_UNDERLINE =
+  'flex items-center gap-2 py-3 px-0 bg-transparent border-0 border-b-2 border-solid font-semibold text-14 cursor-pointer -mb-px';
+const CHIP_PILL =
+  'flex-none flex items-center gap-1.5 h-9 px-3.5 rounded-10 border border-solid font-semibold text-14 cursor-pointer';
+
+/** Computes class string for FilterChips item (`underline` or `pills`). */
+export function filterChipClasses(variant, on) {
+  if (variant === 'underline') {
+    return cx(CHIP_UNDERLINE, on ? 'border-brand text-ink' : 'border-transparent text-muted');
+  }
+  return cx(
+    CHIP_PILL,
+    on ? 'border-brand bg-brand-soft text-brand-ink' : 'border-field bg-surface text-ink-2'
+  );
+}
