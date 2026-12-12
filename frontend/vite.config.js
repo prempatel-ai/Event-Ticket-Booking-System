@@ -6,6 +6,13 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'https://event-ticket-booking-system-l4fh.onrender.com',
+        changeOrigin: true,
+        secure: true,
+      },
+    },
   },
   test: {
     environment: 'jsdom',
