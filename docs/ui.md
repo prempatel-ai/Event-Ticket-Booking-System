@@ -5,11 +5,17 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 ## 1. Routes
 | Path | Page | Guard |
 |---|---|---|
-| `/login` | LoginPage | redirect to `/` if logged in |
-| `/register` | RegisterPage | redirect to `/` if logged in |
-| `/` | EventsPage | public |
-| `/bookings` | MyBookingsPage | ProtectedRoute |
+| `/admin` | `OverviewPage` (placeholder in Ticket 10) | none yet (auth guard added on backend integration) |
+| `/admin/events` | `EventsPage` (placeholder) | none yet |
+| `/admin/bookings` | `BookingsPage` (placeholder) | none yet |
+| `/admin/check-in` | `CheckInPage` (placeholder) | none yet |
+| `/login` | LoginPage (public app, pending design) | redirect to `/` if logged in |
+| `/register` | RegisterPage (public app, pending design) | redirect to `/` if logged in |
+| `/` | Redirects to `/admin` in Ticket 10 (public EventsPage pending design) | public |
+| `/bookings` | MyBookingsPage (public app, pending design) | ProtectedRoute |
 | `*` | NotFoundPage | none |
+
+> Admin layout (`AdminLayout`, `Sidebar`, `Topbar`, `MobileHeader`, `MobileTabBar`) and shared primitives in `frontend/src/ui/` follow [docs/admin-ui-spec.md](admin-ui-spec.md).
 
 ## 2. Pages
 - **LoginPage / RegisterPage**: centered card, product name above, form, link to the other page. Uses `Input`, `Button`, `ErrorBanner`. On success calls `AuthContext.login/register` then navigates to the `from` location or `/`.

@@ -182,7 +182,19 @@ Total target: roughly 140 to 190 commits. Commit counts are planning estimates, 
 - Free services cold-start; first request can take about a minute.
 - Free Render Postgres expires after about 30 days. Accepted; documented as a limitation.
 
-### Phase 9: Frontend foundation and auth screens
+### Ticket 10: Admin UI Foundation (CR-03)
+**Goal:** design tokens, 19 extracted icons, shared `src/ui/` primitives + overlays, CSS-responsive admin shell (`Sidebar`, `Topbar`, `MobileHeader`, `MobileTabBar`), placeholder routes, Playwright pixel-parity harness (`shell-desktop` and `shell-mobile` at 0 diff), and anti-slop guardrails.
+**Status:** Complete (mock-only foundation; no backend calls).
+
+### Admin Frontend Tickets (after Ticket 10)
+- Overview screen (`Main.dc.html` / `MMain.dc.html`)
+- Events list and edit (`MForm.dc.html` / `MFormEdit.dc.html`)
+- New event (`NewEvent.dc.html` / `MNewEvent.dc.html`)
+- Bookings (`Bookings.dc.html` / `MBookings.dc.html`, without QR code)
+- Gate check-in (`Checkin*.dc.html` / `MCheckin*.dc.html`)
+- Connect admin UI to live backend + auth guard
+
+### Phase 9: Frontend foundation and auth screens (public app — pending public design)
 **Goal:** a working React app shell with design tokens, API client, auth state and the login and register screens.
 **Read:** `ui.md` sections 1 to 3 and 6, `design.md`, `ux.md` sections 1 and 5.
 **In scope:** Vite + React + Tailwind 3, tokens, Inter font, router, Vitest setup, `api/*`, `AuthContext`, `ProtectedRoute`, `Button`, `Input`, `ErrorBanner`, `AuthLayout`, Login and Register pages, `vercel.json`.

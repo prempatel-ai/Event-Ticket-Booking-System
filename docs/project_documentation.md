@@ -20,7 +20,7 @@ A full-stack Event Ticket Booking System for a TDD kata.
 | Not used | Redis, Celery, payments, seat maps, pagination, rate limiting (all out of scope) |
 
 Backend support libs: psycopg 3 (binary), dj-database-url, django-cors-headers, gunicorn, whitenoise, python-dotenv.
-Frontend support libs: lucide-react (icons), @fontsource/inter (self-hosted font). No UI kit, no axios (use a small fetch wrapper).
+Frontend support libs: `@fontsource/inter` (self-hosted Inter font), React Router 6, Tailwind CSS 3.4 (preflight disabled for admin pixel parity). Admin UI uses 19 extracted line icons (`src/ui/Icon.jsx`) rather than `lucide-react`. Dev-only parity tools: `@playwright/test`, `pixelmatch`, `pngjs`. No UI kit, no axios (use a small fetch wrapper).
 
 ## 3. Repository layout
 ```
@@ -66,7 +66,7 @@ Backend (`backend/.env`, see `.env.example`):
 | `PYTHON_VERSION` | Render Python runtime version (in `render.yaml`) | `3.13.9` |
 | `DISABLE_DOTENV` | tests only: skip loading `backend/.env` when truthy | `False` |
 
-Frontend (`frontend/.env`): `VITE_API_BASE_URL` (default `/api` with Vite dev proxy to `http://localhost:8000`), `VITE_CURRENCY` (default `USD`).
+Frontend (`frontend/.env`): `VITE_API_MODE` (`mock` or `live`, default `mock` in Ticket 10), `VITE_API_BASE_URL` (for live mode), `VITE_CURRENCY` (default `INR` in `frontend/.env.example`).
 
 ## 5. Local setup (becomes README content)
 ```
