@@ -21,3 +21,5 @@ class Category(models.TextChoices):
     CONFERENCE = "conference", "Conference"
     SPORTS = "sports", "Sports"
     THEATRE = "theatre", "Theatre"
+    COMEDY = "comedy", "Comedy"
+    MOVIE = "movie", "Movie"
