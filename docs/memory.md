@@ -3,10 +3,10 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: 8 (prep complete; awaiting Render URL)
-- Current task: Phase 8 prep complete (awaiting owner Render deploy before Phase 9)
-- Last commit: 2496260 (Phase 8 code, deploy files, seeds, smoke test, and docs complete; followed by docs(memory))
-- Backend tests: 1115 passing / coverage: 100.00% (884/884 statements across apps/, 0 pragmas)
+- Current phase: CR-02 (Ticket 09 + user image/lineup/6-category overrides complete)
+- Current task: CR-02 Event Details v2, 6 categories, and PostgreSQL event images/lineup complete
+- Last commit: 26db018 (CR-02 Part A-F, EventImage/EventPerformer media, docs, and concurrency helper fix; followed by docs(memory))
+- Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
 - Frontend tests: 0 passing
 - Deployed: backend NO, frontend NO
 
