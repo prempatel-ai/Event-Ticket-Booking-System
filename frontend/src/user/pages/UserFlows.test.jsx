@@ -32,7 +32,7 @@ describe('MovieSeatsPage, UserBookingsPage, and UserProfilePage', () => {
     renderFlow(['/events/evt-movie-1/seats']);
 
     expect(await screen.findByRole('heading', { name: 'Neon Harbor' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '11:00 AM' }));
+    await user.click(screen.getByRole('button', { name: /11:00 AM/i }));
     await user.click(await screen.findByRole('button', { name: 'Select Seats' }));
 
     await user.click(await screen.findByRole('button', { name: 'Seat A1' }));
