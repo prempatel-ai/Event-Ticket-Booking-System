@@ -11,7 +11,7 @@ export default [
   react.configs.flat['jsx-runtime'],
   jsxA11y.flatConfigs.recommended,
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,mjs,jsx}'],
     languageOptions: {
       ecmaVersion: 2024,
       sourceType: 'module',

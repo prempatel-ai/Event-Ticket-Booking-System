@@ -1,0 +1,469 @@
+{
+  "artboards": {
+    "Bookings.dc.html": {
+      "width": 1440,
+      "height": 1250
+    },
+    "Checkin.dc.html": {
+      "width": 1440,
+      "height": 1400
+    },
+    "CheckinCode.dc.html": {
+      "width": 1440,
+      "height": 1300
+    },
+    "CheckinRejected.dc.html": {
+      "width": 1440,
+      "height": 1400
+    },
+    "CheckinValid.dc.html": {
+      "width": 1440,
+      "height": 1400
+    },
+    "Form.dc.html": {
+      "width": 1440,
+      "height": 960
+    },
+    "MBookings.dc.html": {
+      "width": 390,
+      "height": 1280
+    },
+    "MCheckin.dc.html": {
+      "width": 390,
+      "height": 844
+    },
+    "MCheckinCode.dc.html": {
+      "width": 390,
+      "height": 844
+    },
+    "MCheckinRejected.dc.html": {
+      "width": 390,
+      "height": 844
+    },
+    "MCheckinValid.dc.html": {
+      "width": 390,
+      "height": 844
+    },
+    "MForm.dc.html": {
+      "width": 390,
+      "height": 1400
+    },
+    "MFormEdit.dc.html": {
+      "width": 390,
+      "height": 1320
+    },
+    "MMain.dc.html": {
+      "width": 390,
+      "height": 2250
+    },
+    "MNewEvent.dc.html": {
+      "width": 390,
+      "height": 2650
+    },
+    "Main.dc.html": {
+      "width": 1440,
+      "height": 2300
+    },
+    "NewEvent.dc.html": {
+      "width": 1440,
+      "height": 2500
+    }
+  },
+  "borderRadii": {
+    "10px": 167,
+    "12px": 46,
+    "16px": 2,
+    "16px 16px 0 0": 3,
+    "3px": 48,
+    "4px": 1,
+    "50%": 32,
+    "6px": 17,
+    "8px": 23,
+    "9px": 34
+  },
+  "boxShadows": {
+    "-12px 0 40px rgba(15,18,38,.2)": 1,
+    "0 1px 2px rgba(16,24,40,.1)": 17,
+    "0 1px 4px rgba(20,24,60,.15)": 17,
+    "0 24px 60px rgba(16,24,40,.35)": 2,
+    "0 6px 16px rgba(47,91,234,.25)": 17,
+    "inset 3px 0 0 #2F5BEA": 1,
+    "none": 17
+  },
+  "colors": {
+    "#0B4A2B": 5,
+    "#101828": 131,
+    "#11633A": 24,
+    "#22B573": 30,
+    "#2447C7": 23,
+    "#2F5BEA": 88,
+    "#344054": 53,
+    "#4A5068": 17,
+    "#667085": 106,
+    "#6B3FA0": 4,
+    "#6B4700": 5,
+    "#7A5200": 20,
+    "#7C9BFF": 6,
+    "#8F1D1A": 19,
+    "#98A2B3": 30,
+    "#B3261E": 4,
+    "#BFE8D0": 2,
+    "#C7D4FB": 44,
+    "#D0D5DD": 78,
+    "#D64545": 11,
+    "#D9A21B": 10,
+    "#D9DCEB": 1,
+    "#DDF6E8": 17,
+    "#E3A3A0": 2,
+    "#E4E7EC": 120,
+    "#E8EEFF": 8,
+    "#EAF8F0": 8,
+    "#EDEFF3": 115,
+    "#EEF0F4": 47,
+    "#EEF3FF": 9,
+    "#F1D58A": 2,
+    "#F2F4F7": 4,
+    "#F3C2C0": 2,
+    "#F3E8FF": 6,
+    "#F5F8FF": 1,
+    "#F6F7F9": 26,
+    "#F9FAFB": 12,
+    "#FDE8EF": 1,
+    "#FFE1E0": 19,
+    "#FFF1CC": 23,
+    "#FFF6DB": 2,
+    "#FFFFFF": 207
+  },
+  "fontSizes": {
+    "11px": 36,
+    "12px": 123,
+    "13px": 192,
+    "14px": 204,
+    "15px": 45,
+    "16px": 20,
+    "17px": 12,
+    "18px": 31,
+    "20px": 19,
+    "22px": 22,
+    "24px": 1,
+    "28px": 9,
+    "30px": 4,
+    "32px": 4,
+    "36px": 4,
+    "40px": 22,
+    "48px": 1,
+    "56px": 1,
+    "64px": 1
+  },
+  "fontWeights": {
+    "500": 42,
+    "600": 220,
+    "700": 114
+  },
+  "icons24": [
+    {
+      "hash": "000fcae5",
+      "svg": "<path d=\"M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 12h8\"></path>",
+      "files": [
+        "Bookings.dc.html",
+        "Checkin.dc.html",
+        "CheckinCode.dc.html",
+        "CheckinRejected.dc.html",
+        "CheckinValid.dc.html",
+        "Form.dc.html",
+        "MBookings.dc.html",
+        "MCheckin.dc.html",
+        "MCheckinCode.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html",
+        "Main.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "002fb62f",
+      "svg": "<path d=\"M13 2L5 14h6l-1 8 8-12h-6z\"></path>",
+      "files": [
+        "MCheckin.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html"
+      ]
+    },
+    {
+      "hash": "01312ad3",
+      "svg": "<path d=\"M9 6l6 6-6 6\"></path>",
+      "files": [
+        "MFormEdit.dc.html",
+        "MMain.dc.html"
+      ]
+    },
+    {
+      "hash": "0178b65e",
+      "svg": "<circle cx=\"12\" cy=\"12\" r=\"9\"></circle><path d=\"M9 9l6 6M15 9l-6 6\"></path>",
+      "files": [
+        "MMain.dc.html",
+        "Main.dc.html"
+      ]
+    },
+    {
+      "hash": "026cad21",
+      "svg": "<circle cx=\"5\" cy=\"12\" r=\"1\"></circle><circle cx=\"12\" cy=\"12\" r=\"1\"></circle><circle cx=\"19\" cy=\"12\" r=\"1\"></circle>",
+      "files": [
+        "Main.dc.html"
+      ]
+    },
+    {
+      "hash": "341bce6b",
+      "svg": "<path d=\"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z\"></path>",
+      "files": [
+        "Bookings.dc.html",
+        "Checkin.dc.html",
+        "CheckinCode.dc.html",
+        "CheckinRejected.dc.html",
+        "CheckinValid.dc.html",
+        "Form.dc.html",
+        "MBookings.dc.html",
+        "MCheckin.dc.html",
+        "MCheckinCode.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html",
+        "Main.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "3654dc84",
+      "svg": "<circle cx=\"11\" cy=\"11\" r=\"7\"></circle><path d=\"M20 20l-4-4\"></path>",
+      "files": [
+        "MBookings.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "Main.dc.html"
+      ]
+    },
+    {
+      "hash": "3a6dc8e4",
+      "svg": "<path d=\"M4 8h3l2-3h6l2 3h3v11H4z\"></path><circle cx=\"12\" cy=\"13\" r=\"3.5\"></circle>",
+      "files": [
+        "MNewEvent.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "67fb373b",
+      "svg": "<path d=\"M4 7h12l-3-3M20 17H8l3 3\"></path>",
+      "files": [
+        "MCheckin.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html"
+      ]
+    },
+    {
+      "hash": "690de0c4",
+      "svg": "<path d=\"M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2z\"></path><path d=\"M9 9h6M9 13h6\"></path>",
+      "files": [
+        "Bookings.dc.html",
+        "Checkin.dc.html",
+        "CheckinCode.dc.html",
+        "CheckinRejected.dc.html",
+        "CheckinValid.dc.html",
+        "Form.dc.html",
+        "MBookings.dc.html",
+        "MCheckin.dc.html",
+        "MCheckinCode.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html",
+        "Main.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "6a0e5646",
+      "svg": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"></rect><path d=\"M8 3v4M16 3v4M3 10h18\"></path>",
+      "files": [
+        "Bookings.dc.html",
+        "Checkin.dc.html",
+        "CheckinCode.dc.html",
+        "CheckinRejected.dc.html",
+        "CheckinValid.dc.html",
+        "Form.dc.html",
+        "MBookings.dc.html",
+        "MCheckin.dc.html",
+        "MCheckinCode.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html",
+        "Main.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "6bacca95",
+      "svg": "<path d=\"M12 7v6M12 17h.01\"></path>",
+      "files": [
+        "CheckinRejected.dc.html",
+        "MCheckinRejected.dc.html"
+      ]
+    },
+    {
+      "hash": "7792b2a2",
+      "svg": "<path d=\"M5 12l5 5 9-10\"></path>",
+      "files": [
+        "CheckinValid.dc.html",
+        "MBookings.dc.html",
+        "MCheckinValid.dc.html"
+      ]
+    },
+    {
+      "hash": "7f79bd06",
+      "svg": "<path d=\"M4 6h16M7 12h10M10 18h4\"></path>",
+      "files": [
+        "MBookings.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html"
+      ]
+    },
+    {
+      "hash": "88c53c44",
+      "svg": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"3\"></rect><circle cx=\"9\" cy=\"10\" r=\"1.6\"></circle><path d=\"M21 16l-5-5-8 8\"></path>",
+      "files": [
+        "MNewEvent.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "a66fecc8",
+      "svg": "<path d=\"M6 6l12 12M18 6L6 18\"></path>",
+      "files": [
+        "Form.dc.html",
+        "MFormEdit.dc.html",
+        "MNewEvent.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "a7e63e8d",
+      "svg": "<path d=\"M12 5v14M5 12h14\"></path>",
+      "files": [
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html",
+        "MNewEvent.dc.html",
+        "Main.dc.html",
+        "NewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "b50d6411",
+      "svg": "<path d=\"M15 6l-6 6 6 6\"></path>",
+      "files": [
+        "MNewEvent.dc.html"
+      ]
+    },
+    {
+      "hash": "e03cf97c",
+      "svg": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0\"></path>",
+      "files": [
+        "MBookings.dc.html",
+        "MCheckin.dc.html",
+        "MCheckinCode.dc.html",
+        "MCheckinRejected.dc.html",
+        "MCheckinValid.dc.html",
+        "MForm.dc.html",
+        "MFormEdit.dc.html",
+        "MMain.dc.html"
+      ]
+    }
+  ],
+  "letterSpacings": {
+    "-2px": 2,
+    "-1.5px": 2,
+    "-1.2px": 17,
+    "-1px": 4,
+    "-.8px": 8,
+    "-.5px": 5,
+    "-.4px": 9,
+    "-.3px": 3,
+    ".6px": 4,
+    ".8px": 4,
+    "1px": 2
+  },
+  "non24Svgs": [
+    {
+      "file": "Bookings.dc.html",
+      "ariaLabel": "Ticket QR code",
+      "viewBox": "0 0 90 90"
+    },
+    {
+      "file": "Checkin.dc.html",
+      "ariaLabel": "70 percent checked in",
+      "viewBox": "0 0 120 120"
+    },
+    {
+      "file": "Checkin.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "CheckinCode.dc.html",
+      "ariaLabel": "70 percent checked in",
+      "viewBox": "0 0 120 120"
+    },
+    {
+      "file": "CheckinRejected.dc.html",
+      "ariaLabel": "70 percent checked in",
+      "viewBox": "0 0 120 120"
+    },
+    {
+      "file": "CheckinRejected.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "CheckinValid.dc.html",
+      "ariaLabel": "70 percent checked in",
+      "viewBox": "0 0 120 120"
+    },
+    {
+      "file": "CheckinValid.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "Main.dc.html",
+      "ariaLabel": "Bookings rose from 40 on Monday to 110 on Sunday",
+      "viewBox": "0 0 600 220"
+    },
+    {
+      "file": "MCheckin.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "MCheckinRejected.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "MCheckinValid.dc.html",
+      "ariaLabel": "Camera viewfinder. Align the QR code inside the frame.",
+      "viewBox": "0 0 220 220"
+    },
+    {
+      "file": "MMain.dc.html",
+      "ariaLabel": "Daily bookings rose through the week",
+      "viewBox": "0 0 300 90"
+    }
+  ]
+}
