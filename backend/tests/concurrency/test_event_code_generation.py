@@ -30,7 +30,7 @@ def test_parallel_creates_with_colliding_first_suffix_all_succeed_with_unique_co
     """10 threads colliding on AAAA first suffix all succeed with unique codes."""
 
     def _create_with_collision(index: int) -> Event:
-        fallback = CODE_SUFFIX_ALPHABET[index] * 4
+        fallback = CODE_SUFFIX_ALPHABET[10 + index] * 4
         suffixes = iter(["AAAA", fallback])
         service = EventService(suffix_factory=lambda: next(suffixes))
         return service.create(_event_payload(name="Rock Night"))

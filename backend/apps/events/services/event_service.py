@@ -1,5 +1,6 @@
 """Transactional event service owning event creation, updates, deletion, and seat increments."""
 
+import secrets
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -10,8 +11,10 @@ from apps.bookings.models import Booking
 from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
 from apps.events.models import Event
+from apps.events.rules import CODE_SUFFIX_ALPHABET, CODE_SUFFIX_LENGTH, code_prefix_from_name
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
+_MAX_CODE_GENERATION_ATTEMPTS = 10
 OPTIONAL_TEXT_FIELDS: tuple[str, ...] = (
     "description",
     "street_address",
@@ -32,11 +35,21 @@ EDITABLE_FIELDS: tuple[str, ...] = (
 )
 
 
+def _is_code_unique_violation(exc: IntegrityError) -> bool:
+    """Return True when an IntegrityError originates from the event code unique constraint."""
+    diag = getattr(exc.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", None) == _CODE_UNIQUE_CONSTRAINT
+
+
 def _map_code_integrity_error(exc: IntegrityError) -> None:
     """Translate unique-code PostgreSQL IntegrityError into DomainValidationError."""
-    diag = getattr(exc.__cause__, "diag", None)
-    if getattr(diag, "constraint_name", None) == _CODE_UNIQUE_CONSTRAINT:
+    if _is_code_unique_violation(exc):
         raise DomainValidationError({"code": [DUPLICATE_CODE_MESSAGE]}) from exc
+
+
+def _default_suffix() -> str:
+    """Return a cryptographically random 4-character suffix from CODE_SUFFIX_ALPHABET."""
+    return "".join(secrets.choice(CODE_SUFFIX_ALPHABET) for _ in range(CODE_SUFFIX_LENGTH))
 
 
 def _run_with_code_error_mapping[T](operation: Callable[[], T]) -> T:
@@ -52,9 +65,29 @@ def _run_with_code_error_mapping[T](operation: Callable[[], T]) -> T:
 class EventService:
     """Application service for mutating Event records."""
 
+    def __init__(self, suffix_factory: Callable[[], str] | None = None) -> None:
+        """Initialize the service with an optional injectable code-suffix generator."""
+        self._suffix_factory = suffix_factory if suffix_factory is not None else _default_suffix
+
+    def _create_with_generated_code(self, data: Mapping[str, Any]) -> Event:
+        """Insert a new event using DB-arbitrated suffix retries on code collisions."""
+        prefix = code_prefix_from_name(data["name"])
+        for _ in range(_MAX_CODE_GENERATION_ATTEMPTS):
+            candidate = f"{prefix}-{self._suffix_factory()}"
+            try:
+                with transaction.atomic():
+                    return Event.objects.create(**{**data, "code": candidate})
+            except IntegrityError as exc:
+                if _is_code_unique_violation(exc):
+                    continue
+                raise
+        raise RuntimeError("Could not generate a unique event code")
+
     def create(self, data: Mapping[str, Any]) -> Event:
-        """Persist a new event and translate duplicate-code DB constraint races."""
-        return _run_with_code_error_mapping(lambda: Event.objects.create(**data))
+        """Persist a new event, generating a unique code when omitted."""
+        if "code" in data:
+            return _run_with_code_error_mapping(lambda: Event.objects.create(**data))
+        return self._create_with_generated_code(data)
 
     def update(self, event_id: int, data: Mapping[str, Any]) -> Event:
         """Lock and full-replace editable fields without touching seats_available."""
