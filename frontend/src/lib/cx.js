@@ -26,18 +26,16 @@ export const AVATAR_MENU_CLS =
 export const AVATAR_BTN_CLS =
   'rounded-full border-0 bg-transparent p-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand';
 export const AVATAR_ITEM_CLS =
-  'relative w-full flex items-center justify-between px-3 py-2 rounded-8 text-14 font-medium bg-transparent border border-solid cursor-pointer transition-colors';
+  'relative box-border w-full flex items-center justify-between px-3 py-2 rounded-8 text-14 font-medium bg-transparent border-0 outline-none cursor-pointer transition-colors';
 
-/** Computes class string for an AvatarDropdown menu item with left indicator bar on hover/active. */
+/** Computes class string for an AvatarDropdown menu item. */
 export function avatarItemClasses(danger, active) {
   if (danger) {
-    return cx(AVATAR_ITEM_CLS, 'border-transparent text-danger-deep hover:bg-danger-soft');
+    return cx(AVATAR_ITEM_CLS, 'text-danger-deep hover:bg-danger-soft');
   }
   return cx(
     AVATAR_ITEM_CLS,
-    active
-      ? 'bg-canvas-alt border-line text-ink font-semibold shadow-row-active'
-      : 'border-transparent text-ink-2 hover:bg-canvas-alt hover:text-ink'
+    active ? 'bg-canvas-alt text-ink font-semibold' : 'text-ink-2 hover:bg-canvas-alt hover:text-ink'
   );
 }
 
