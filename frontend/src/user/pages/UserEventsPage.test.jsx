@@ -57,6 +57,7 @@ describe('UserEventsPage and BookDialog', () => {
     expect(within(dialog).getByText('₹1,950')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: /Confirm booking/i }));
+    await user.click(await screen.findByRole('button', { name: /Pay ₹1,950/i }));
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Booked 3 tickets for Hamlet Reimagined'
     );

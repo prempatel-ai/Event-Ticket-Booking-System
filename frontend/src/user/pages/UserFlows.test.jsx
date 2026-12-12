@@ -40,6 +40,8 @@ describe('MovieSeatsPage, UserBookingsPage, and UserProfilePage', () => {
 
     expect(screen.getByText('A1, A2')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Pay ₹900/i }));
+    const payButtons = await screen.findAllByRole('button', { name: /Pay ₹900/i });
+    await user.click(payButtons[payButtons.length - 1]);
     expect(await screen.findByRole('status')).toHaveTextContent('Booked 2 seats for Neon Harbor');
     expect(await screen.findByRole('heading', { name: 'My Bookings' })).toBeInTheDocument();
   });

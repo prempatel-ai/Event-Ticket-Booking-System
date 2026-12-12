@@ -4,6 +4,7 @@ import { formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { Button, Card, Modal, Muted, useToast } from '../../ui/index.js';
 import { userApi } from '../api/userApi.js';
+import { RazorpayModal } from '../components/RazorpayModal.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
 const DATES = [
@@ -54,7 +55,7 @@ export function MovieSeatsPage() {
   const [countModalOpen, setCountModalOpen] = useState(false);
   const [targetCount, setTargetCount] = useState(2);
   const [selected, setSelected] = useState([]);
-  const [saving, setSaving] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
 
   if (!event) {
     return (
@@ -81,20 +82,15 @@ export function MovieSeatsPage() {
     });
   }
 
-  async function handlePay() {
-    if (!selected.length || saving) return;
-    setSaving(true);
-    try {
-      await userApi.bookings.create({
-        eventId: event.id,
-        seats: selected,
-        showtime: slot ? `${slot.cinema} · ${slot.time}` : '',
-      });
-      showToast({ message: `Booked ${selected.length} seats for ${event.name}` });
-      navigate('/bookings');
-    } finally {
-      setSaving(false);
-    }
+  async function handlePaymentSuccess() {
+    await userApi.bookings.create({
+      eventId: event.id,
+      seats: selected,
+      showtime: slot ? `${slot.cinema} · ${slot.time}` : '',
+    });
+    setPayOpen(false);
+    showToast({ message: `Booked ${selected.length} seats for ${event.name}` });
+    navigate('/bookings');
   }
 
   return (
@@ -251,8 +247,8 @@ export function MovieSeatsPage() {
                 `Select ${targetCount} seat${targetCount > 1 ? 's' : ''}`
               )}
             </div>
-            <Button onClick={handlePay} disabled={!selected.length || saving} className="min-w-[180px]">
-              {saving ? 'Booking...' : `Pay ${formatPrice(total)}`}
+            <Button onClick={() => setPayOpen(true)} disabled={!selected.length} className="min-w-[180px]">
+              Pay {formatPrice(total)}
             </Button>
           </div>
         </div>
@@ -299,6 +295,14 @@ export function MovieSeatsPage() {
           </Button>
         </div>
       </Modal>
+
+      <RazorpayModal
+        open={payOpen}
+        amount={total}
+        description={`${event.name} · Seats ${selected.join(', ')}`}
+        onClose={() => setPayOpen(false)}
+        onSuccess={handlePaymentSuccess}
+      />
     </UserLayout>
   );
 }

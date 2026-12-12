@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react';
 import { formatPrice } from '../../lib/format.js';
 import { Button, Icon, Modal, Muted } from '../../ui/index.js';
+import { RazorpayModal } from './RazorpayModal.jsx';
 
 /** Booking confirmation modal matching UBookDialog.dc.html. */
 export function BookDialog({ event, onClose, onConfirm }) {
   const [qty, setQty] = useState(2);
-  const [saving, setSaving] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (event) {
       setQty(Math.min(2, Math.max(1, event.seatsLeft)));
-      setSaving(false);
+      setPayOpen(false);
       setError('');
     }
   }, [event]);
@@ -21,17 +22,14 @@ export function BookDialog({ event, onClose, onConfirm }) {
   const maxQty = Math.min(10, event.seatsLeft);
   const total = event.price * qty;
 
-  async function handleConfirm() {
-    if (saving) return;
-    setSaving(true);
-    setError('');
+  async function handlePaymentSuccess() {
     try {
       await onConfirm(event, qty);
+      setPayOpen(false);
       onClose();
     } catch (err) {
+      setPayOpen(false);
       setError(err?.message || 'Booking failed');
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -113,14 +111,21 @@ export function BookDialog({ event, onClose, onConfirm }) {
         {error && <div className="mt-3 text-13 text-danger">{error}</div>}
 
         <div className="mt-5 flex gap-3">
-          <Button variant="ghost" onClick={onClose} disabled={saving} className="flex-1">
+          <Button variant="ghost" onClick={onClose} className="flex-1">
             Cancel
           </Button>
-          <Button onClick={handleConfirm} disabled={saving} className="flex-[2]">
-            {saving ? 'Confirming...' : `Confirm booking · ${formatPrice(total)}`}
+          <Button onClick={() => setPayOpen(true)} className="flex-[2]">
+            Confirm booking · {formatPrice(total)}
           </Button>
         </div>
       </div>
+      <RazorpayModal
+        open={payOpen}
+        amount={total}
+        description={`${event.name} · ${qty} ticket${qty > 1 ? 's' : ''}`}
+        onClose={() => setPayOpen(false)}
+        onSuccess={handlePaymentSuccess}
+      />
     </Modal>
   );
 }
