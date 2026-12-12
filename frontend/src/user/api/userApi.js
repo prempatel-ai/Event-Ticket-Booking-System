@@ -189,6 +189,43 @@ export function resetUserStore() {
   };
 }
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+const IS_LIVE = import.meta.env.VITE_API_MODE === 'live';
+
+async function liveRequest(path, options = {}) {
+  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') : '';
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err?.message || `Request failed (${res.status})`);
+  }
+  return res.status === 204 ? null : res.json();
+}
+
+function mapBackendEvent(e) {
+  return {
+    id: String(e.id),
+    name: e.name,
+    category: e.category,
+    venue: e.venue,
+    city: e.city || 'Pune',
+    dateLabel: e.starts_at ? new Date(e.starts_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '',
+    subLabel: e.description || '',
+    price: Number(e.ticket_price || 0),
+    seatsLeft: Number(e.seats_available ?? 0),
+    capacity: Number(e.seats_available ?? 0),
+    status: e.is_sold_out ? 'sold_out' : e.has_started ? 'started' : 'upcoming',
+    imageUrl: e.image_url || '',
+  };
+}
+
 export const userApi = {
   events: {
     async list({
@@ -205,6 +242,14 @@ export const userApi = {
       hideSoldOut = false,
       sort = 'soonest',
     } = {}) {
+      if (IS_LIVE) {
+        const params = new URLSearchParams();
+        if (search.trim()) params.set('search', search.trim());
+        if (category) params.set('category', category);
+        const data = await liveRequest(`/api/events/?${params.toString()}`);
+        const items = Array.isArray(data) ? data : data?.results || [];
+        return items.map(mapBackendEvent);
+      }
       const q = search.trim().toLowerCase();
       let rows = getStore().events.filter((e) => {
         if (category && e.category !== category) return false;
@@ -231,6 +276,7 @@ export const userApi = {
       return rows;
     },
     async get(id) {
+      if (IS_LIVE) return mapBackendEvent(await liveRequest(`/api/events/${id}/`));
       const ev = getStore().events.find((e) => e.id === id);
       if (!ev) throw new Error('Event not found');
       return { ...ev };
@@ -238,10 +284,33 @@ export const userApi = {
   },
   bookings: {
     async list({ status = '' } = {}) {
+      if (IS_LIVE) {
+        const data = await liveRequest('/api/bookings/me/');
+        const items = Array.isArray(data) ? data : data?.results || [];
+        return items.map((b) => ({
+          id: String(b.id),
+          reference: b.reference || `EVT-${b.id}`,
+          eventId: String(b.event?.id || b.event_id),
+          eventName: b.event?.name || 'Event',
+          category: b.event?.category || 'concert',
+          venue: b.event?.venue || '',
+          dateLabel: b.event?.starts_at ? new Date(b.event.starts_at).toLocaleString('en-IN') : '',
+          quantity: b.quantity,
+          seats: [],
+          total: Number(b.total_price || 0),
+          status: b.status === 'cancelled' ? 'cancelled' : 'upcoming',
+        }));
+      }
       const rows = getStore().bookings;
       return status ? rows.filter((b) => b.status === status) : [...rows];
     },
     async create({ eventId, quantity, seats = [], showtime = '' }) {
+      if (IS_LIVE) {
+        return liveRequest(`/api/events/${eventId}/book/`, {
+          method: 'POST',
+          body: JSON.stringify({ quantity: seats.length || quantity }),
+        });
+      }
       const s = getStore();
       const ev = s.events.find((e) => e.id === eventId);
       if (!ev) throw new Error('Event not found');
@@ -266,6 +335,9 @@ export const userApi = {
       return booking;
     },
     async cancel(id) {
+      if (IS_LIVE) {
+        return liveRequest(`/api/bookings/${id}/cancel/`, { method: 'POST' });
+      }
       const s = getStore();
       const bk = s.bookings.find((b) => b.id === id);
       if (!bk || bk.status !== 'upcoming') throw new Error('Cannot cancel booking');
