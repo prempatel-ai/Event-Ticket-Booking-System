@@ -145,4 +145,20 @@ describe('frontend design and code guardrails', () => {
       }
     }
   });
+
+  test('no green dot indicators', () => {
+    expect(uiExports.LiveDot).toBeUndefined();
+    for (const file of allSrcFiles()) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text.includes('●'), `Green dot glyph "●" found in ${rel(file)}`).toBe(false);
+    }
+  });
+
+  test('live token is not used by components', () => {
+    const liveClassRe = /\b(?:text|bg|border)-live\b/;
+    for (const file of allSrcFiles()) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(liveClassRe.test(text), `live token class found in ${rel(file)}`).toBe(false);
+    }
+  });
 });

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { comparePngBuffers } from './compare.js';
 import { mockLocalInterFonts } from './fonts.js';
+import { REFERENCE_PATCHES } from './patches.js';
 import { SCREENS } from './screens.js';
 
 const extracted = JSON.parse(
@@ -68,6 +69,17 @@ for (const screen of SCREENS) {
 
     await page.goto(`${REF_BASE}/${screen.file}`, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => document.body.innerText.includes('EventHub'));
+    if (screen.referencePatches?.length) {
+      for (const patchName of screen.referencePatches) {
+        const fn = REFERENCE_PATCHES[patchName];
+        if (fn) {
+          await page.evaluate((src) => {
+            const patch = new Function(`return ${src}`)();
+            patch(document);
+          }, fn.toString());
+        }
+      }
+    }
     await waitForReady(page);
     const refShots = [];
     for (const clip of screen.clips) {

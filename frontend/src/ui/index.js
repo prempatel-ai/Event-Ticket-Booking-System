@@ -9,7 +9,6 @@ export { PageTitle, SectionTitle } from './Heading.jsx';
 export { Icon } from './Icon.jsx';
 export { ICONS } from './icons.js';
 export { Input } from './Input.jsx';
-export { LiveDot } from './LiveDot.jsx';
 export { Logo } from './Logo.jsx';
 export { Modal } from './Modal.jsx';
 export { Muted } from './Muted.jsx';

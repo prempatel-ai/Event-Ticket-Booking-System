@@ -1,5 +1,5 @@
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Avatar, LiveDot } from '../../ui/index.js';
+import { Avatar } from '../../ui/index.js';
 
 /**
  * Desktop 64px topbar showing route breadcrumb, mock-mode indicator, and admin avatar.
@@ -18,11 +18,7 @@ export function Topbar({ crumb, className }) {
         <b className="text-ink">EventHub</b> › {crumb}
       </div>
       <div className="flex items-center gap-4 text-muted text-14">
-        {isMock && (
-          <span>
-            <LiveDot /> Sample data
-          </span>
-        )}
+        {isMock && <span>Sample data</span>}
         <Avatar initials="AD" size={40} />
       </div>
     </header>

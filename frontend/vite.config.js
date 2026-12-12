@@ -11,6 +11,6 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.js',
-    exclude: ['**/node_modules/**', '**/dist/**', '**/parity/**'],
+    exclude: ['**/node_modules/**', '**/dist/**', '**/parity/*.spec.js'],
   },
 });
