@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Icon, Input } from '../../ui/index.js';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { authApi } from '../../api/httpClient.js';
+import { avatarItemClasses } from '../../lib/cx.js';
+import { AccountIcon, AvatarDropdown, Icon } from '../../ui/index.js';
 import { CityPickerModal } from '../components/CityPickerModal.jsx';
 
 export const USER_CATEGORIES = [
@@ -11,6 +13,14 @@ export const USER_CATEGORIES = [
   { id: 'theatre', label: 'Theatre' },
   { id: 'sports', label: 'Sports' },
   { id: 'conference', label: 'Conference' },
+];
+
+const MENU_ITEMS = [
+  { id: 'profile', label: 'Profile', icon: 'profile' },
+  { id: 'bookings', label: 'My Bookings', icon: 'settings' },
+  { id: 'help', label: 'Help center', icon: 'help' },
+  { id: 'sep', isSeparator: true },
+  { id: 'logout', label: 'Log out', icon: 'logout', danger: true },
 ];
 
 /** Shared topbar + optional category nav shell for user-facing pages. */
@@ -24,7 +34,18 @@ export function UserLayout({
   onCityChange,
 }) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const [cityOpen, setCityOpen] = useState(false);
+  const [hov, setHov] = useState('profile');
+
+  function handleMenuPick(id) {
+    if (id === 'profile') navigate('/profile');
+    if (id === 'bookings') navigate('/bookings');
+    if (id === 'logout') {
+      authApi.logout();
+      navigate('/');
+    }
+  }
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -80,13 +101,28 @@ export function UserLayout({
               >
                 My Bookings
               </Link>
-              <Link
-                to="/profile"
-                aria-label="Profile"
-                className="grid h-[38px] w-[38px] place-items-center rounded-full border border-solid border-field bg-surface text-13 font-semibold text-ink no-underline hover:bg-canvas-alt"
-              >
-                AK
-              </Link>
+              <AvatarDropdown user={{ name: 'Asha Kapoor', initials: 'AK' }} count={MENU_ITEMS.length}>
+                {MENU_ITEMS.map((it) =>
+                  it.isSeparator ? (
+                    <div key={it.id} className="mx-2 my-1.5 h-px bg-line-soft" />
+                  ) : (
+                    <div
+                      key={it.id}
+                      role="menuitem"
+                      tabIndex={0}
+                      onMouseEnter={() => setHov(it.id)}
+                      onClick={() => handleMenuPick(it.id)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleMenuPick(it.id)}
+                      className={avatarItemClasses(it.danger, hov === it.id)}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <AccountIcon name={it.icon} />
+                        <span>{it.label}</span>
+                      </span>
+                    </div>
+                  )
+                )}
+              </AvatarDropdown>
             </div>
           </div>
 
