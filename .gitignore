@@ -22,8 +22,13 @@ staticfiles/
 # Node / Frontend
 node_modules/
 dist/
+frontend/dist/
+frontend/parity/output/
 build/
 .vercel/
+
+# Local UI design references (do not commit)
+UI/
 
 # Editors / OS / Logs
 .idea/

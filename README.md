@@ -38,13 +38,39 @@ Deploy the backend via `render.yaml` following the step-by-step guide in [docs/d
 - After deploy, verify end-to-end with `python backend/scripts/smoke_test.py --base-url <url> --admin-email <email> --admin-password <password>`.
 
 ## Local Setup (Frontend)
-TODO: Document Node setup, environment variables, and Vite dev server steps.
+1. Install Node.js 24+ and install dependencies inside `frontend/`:
+   ```bash
+   cd frontend
+   npm install
+   cp .env.example .env   # PowerShell: copy .env.example .env
+   ```
+2. Install Chromium for the pixel-parity harness:
+   ```bash
+   npx playwright install chromium
+   ```
+3. Start the Vite dev server (port 5173, `VITE_API_MODE=mock` by default in this phase):
+   ```bash
+   npm run dev
+   ```
 
 ## API Summary
 TODO: Summarize auth, event, and booking endpoints and the JSON error envelope.
 
 ## Running Tests
-TODO: Document pytest and Vitest commands including coverage and concurrency tests.
+- **Backend (`backend/`):**
+  ```bash
+  pytest --cov=apps --cov-report=json:reports/coverage.json
+  python scripts/check_coverage.py
+  python scripts/repeat_concurrency.py 5
+  ```
+- **Frontend (`frontend/`):**
+  ```bash
+  npm test
+  npm run lint
+  npm run build
+  npm run extract-design
+  npm run parity -- --only shell-desktop,shell-mobile
+  ```
 
 ## Test Report
 TODO: Record the final backend and frontend test counts and coverage summary.

@@ -1,0 +1,4 @@
+dist/
+node_modules/
+parity/output/
+src/design/extracted.json
