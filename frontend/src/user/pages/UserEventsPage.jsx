@@ -7,6 +7,7 @@ import { Button, Icon, Muted, useToast } from '../../ui/index.js';
 import { userApi } from '../api/userApi.js';
 import { BookDialog } from '../components/BookDialog.jsx';
 import { EventFilterBar } from '../components/EventFilterBar.jsx';
+import { HeroCarousel } from '../components/HeroCarousel.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
 const CATEGORY_TINT = {
@@ -154,7 +155,7 @@ export function UserEventsPage() {
   }
 
   const list = events || [];
-  const featured = list.find((e) => e.featured) || list[0];
+  const heroSlides = list.slice(0, 3);
 
   async function handleConfirmBooking(ev, qty) {
     await userApi.bookings.create({ eventId: ev.id, quantity: qty });
@@ -172,28 +173,13 @@ export function UserEventsPage() {
       onCityChange={setCity}
     >
       <div className="flex flex-col gap-6">
-        {featured && !category && !debouncedSearch && (
-          <section className="flex min-h-[168px] flex-col justify-between gap-4 rounded-16 bg-ink p-6 text-surface md:flex-row md:items-center md:p-8">
-            <div className="max-w-[560px]">
-              <span className="inline-block rounded-6 bg-surface/15 px-2 py-0.5 text-12 font-bold text-surface">
-                {CATEGORY_LABEL[featured.category]} · Featured
-              </span>
-              <h1 className="mt-3 text-32 font-semibold tracking-tight-12 text-surface md:text-36">
-                {featured.name}
-              </h1>
-              <div className="mb-4 mt-2 text-15 text-field">
-                {featured.dateLabel} · {featured.venue}, {featured.city}
-                {featured.subLabel ? ` · ${featured.subLabel}` : ''}
-              </div>
-              <Button
-                variant="ghost"
-                onClick={() => setBookingEvent(featured)}
-                className="border-0 bg-surface text-ink shadow-none hover:bg-canvas-alt"
-              >
-                Book tickets · from {formatPrice(featured.price)}
-              </Button>
-            </div>
-          </section>
+        {heroSlides.length > 0 && !category && !debouncedSearch && (
+          <HeroCarousel
+            slides={heroSlides}
+            onAction={(ev) =>
+              ev.category === 'movie' ? navigate(`/events/${ev.id}/seats`) : setBookingEvent(ev)
+            }
+          />
         )}
 
         <EventFilterBar
