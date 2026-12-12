@@ -20,7 +20,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 | 5 | Event browsing (GET list, GET search) is public. Booking, bookings and all admin writes require JWT. Owner change CR-01 after Phase 5; deviates from the assessment heading 'Events (Protected)'; list in README assumptions |
 | 6 | `GET /api/events` and search: upcoming only by default, `include_past=true` includes started events |
 | 7 | Search params: `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (combinable) |
-| 8 | Event code: trimmed, uppercased, unique on stored value; DB CHECK `code <> ''` |
+| 8 | Event code: optional on create (auto-generated as `<PREFIX>-<4 chars>` from `name` when omitted via DB-arbitrated savepoint retries), optional on PUT (omitted keeps current); supplied values trimmed, uppercased, unique on stored value; DB CHECK `code <> ''` |
 | 9 | Only `seats_available` is stored (no total capacity). DB CHECK `seats_available >= 0`. PUT never writes it. It changes only via create, add-seats (atomic increment), booking, cancellation |
 | 10 | Started means `starts_at <= now`, same cutoff for booking and cancelling. Time comes from an injectable clock |
 | 11 | Admins can book. Same event can be booked twice. No per-booking max |
@@ -30,7 +30,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 | 15 | Booking = single conditional UPDATE on seats (no `select_for_update`). Price snapshot is read after the update inside the same transaction |
 | 16 | Cancel: read booking + event first (404, 403, already cancelled, started checks), then conditional status flip; the row count stops double-cancel; then restore seats, all in one transaction |
 | 17 | Login by email: `AbstractUser`, `username = None`, `USERNAME_FIELD = "email"`, lowercase on save, unique constraint on `Lower(email)`. Register takes `name`, `email`, `password` |
-| 18 | Category fixed choices (concert, conference, sports, theatre) defined once in a single constant |
+| 18 | Category fixed choices (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`) defined once in a single constant |
 | 19 | Booking stores both `unit_price` and `total_price`. CHECK `total_price = unit_price * tickets` |
 | 20 | Extra CHECK: `(status = 'cancelled') = (cancelled_at IS NOT NULL)` |
 | 21 | Ticket count strictness: reject 0, negatives, 1.5, "2", true, null. Python `bool` is an `int`, so check `type(value) is int` |
@@ -95,6 +95,12 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - Production settings silence `security.W005` and `security.W021` when `DEBUG=False` because HSTS `includeSubDomains` and `preload` remain intentionally `False` on shared `*.onrender.com` hosts while keeping `manage.py check --deploy` warning-free (`System check identified no issues (2 silenced).`).
 - `test_smoke_test.py` targets `127.0.0.1` instead of `localhost` on `live_server.url` to avoid Windows IPv6 `::1` fallback latency in `urllib`; local production-mode proof ran on Windows via `manage.py runserver --noreload` (on an available local port with `SECURE_SSL_REDIRECT=False`), while Gunicorn targets Linux/Render.
 - Unverified until the first live Render Blueprint deploy: `DB_SSL_REQUIRE=True` against Render's internal `DATABASE_URL` and `PYTHON_VERSION=3.13.9` accepted by Render's Python runtime.
+- CR-02 (Event Details v2) + owner category & media decisions:
+  - `Category` expanded from 4 to 6 choices (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`); `DEMO_EVENTS` expanded to 18 events (17 upcoming, 1 started, rupee-scale prices, 8 allowed Indian city/state pairs, 40–300 char descriptions). Note: an already-seeded DB keeps prior demo rows untouched (`get_or_create`); recreate the free DB or delete demo events before re-seeding to load the refreshed dataset.
+  - Added optional `description` (500), `street_address` (200), `city` (100), `state` (100) to `Event` (`default=""`); `SafeCharField` rejects `NUL` and lone UTF-16 surrogates at serializer validation as well as `StrictJSONParser`.
+  - Event code is auto-generated on create when omitted (`code_prefix_from_name` + 4-char `secrets.choice` suffix from `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, up to 10 savepoint retries on `events_event_code_uniq`). The UI displays code as non-editable, while the API keeps accepting `code` on create/PUT to preserve the assessment's duplicate-code rule (API immutability can be added later if requested).
+  - Event images (`EventImage`: max 6 per event, JPG/PNG/WebP magic-byte validated, <= 5 MB, single cover enforced via partial unique index) and lineup (`EventPerformer`: `name`, `role`, `short_description`, optional `photo_data`) are stored as `bytea` in PostgreSQL via dedicated `/api/events/{id}/images*` and `/api/events/{id}/lineup*` endpoints so media survives ephemeral Render web-service restarts without external storage; `EventSerializer` keeps its exact 14-field CR-02 contract.
+  - Pending owner decisions for later tickets: `draft/publish` status, admin list endpoints & pagination, `"Past"` status definition, delete-event cascade vs booking cancellation behavior, booking reference codes, check-in, activity log, and overview stats.
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
