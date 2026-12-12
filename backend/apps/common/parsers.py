@@ -5,10 +5,7 @@ from typing import Any
 from rest_framework.exceptions import ParseError
 from rest_framework.parsers import JSONParser
 
-
-def _has_forbidden_chars(text: str) -> bool:
-    """Return True if text contains NUL or any lone UTF-16 surrogate code point."""
-    return "\x00" in text or any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)
+from apps.common.validators import has_forbidden_chars
 
 
 def _validate_no_forbidden_chars(root: Any) -> None:
@@ -17,7 +14,7 @@ def _validate_no_forbidden_chars(root: Any) -> None:
     while stack:
         item = stack.pop()
         if isinstance(item, str):
-            if _has_forbidden_chars(item):
+            if has_forbidden_chars(item):
                 raise ParseError("Malformed JSON body.")
         elif isinstance(item, dict):
             for key, value in item.items():

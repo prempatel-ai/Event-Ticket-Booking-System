@@ -81,7 +81,11 @@ def test_returns_event_object_matching_api_md(admin_client, fixed_clock) -> None
         "id",
         "code",
         "name",
+        "description",
         "venue",
+        "street_address",
+        "city",
+        "state",
         "category",
         "starts_at",
         "ticket_price",
@@ -195,12 +199,12 @@ def test_duplicate_code_race_returns_400_not_500(admin_client, fixed_clock, monk
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "missing_field",
-    ["code", "name", "venue", "category", "starts_at", "ticket_price", "seats_available"],
+    ["name", "venue", "category", "starts_at", "ticket_price", "seats_available"],
 )
 def test_each_missing_required_field_returns_400(
     admin_client, fixed_clock, missing_field: str
 ) -> None:
-    """Omitting any of the seven required create fields returns 400 without persisting."""
+    """Omitting any of the six required create fields returns 400 without persisting."""
     payload = _valid_payload(fixed_clock)
     payload.pop(missing_field)
     response = admin_client.post(EVENTS_URL, payload, format="json")
@@ -246,6 +250,21 @@ def test_negative_price_rejected(admin_client, fixed_clock) -> None:
     assert response.status_code == 400
     assert "ticket_price" in response.json()["error"]["fields"]
     assert Event.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("cat_value", ["comedy", "movie"])
+def test_comedy_and_movie_events_can_be_created_via_api(
+    admin_client, fixed_clock, cat_value: str
+) -> None:
+    """Admins can create comedy and movie events via POST /api/events."""
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_payload(fixed_clock, code=f"CAT-{cat_value}", category=cat_value),
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.json()["category"] == cat_value
 
 
 @pytest.mark.django_db
@@ -305,3 +324,83 @@ def test_post_to_events_trailing_slash_returns_404_envelope(admin_client, fixed_
     response = admin_client.post(f"{EVENTS_URL}/", _valid_payload(fixed_clock), format="json")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
+
+
+@pytest.mark.django_db
+def test_create_with_all_new_fields_returns_them_in_response_and_persists(
+    admin_client, fixed_clock
+) -> None:
+    """POST /api/events persists and returns description, street_address, city, and state."""
+    payload = _valid_payload(
+        fixed_clock,
+        description="Live stand-up comedy.\nDoors open at 7 PM.",
+        street_address="12 MG Road",
+        city="Pune",
+        state="Maharashtra",
+    )
+    response = admin_client.post(EVENTS_URL, payload, format="json")
+    assert response.status_code == 201
+    data = response.json()
+    assert data["description"] == "Live stand-up comedy.\nDoors open at 7 PM."
+    assert data["street_address"] == "12 MG Road"
+    assert data["city"] == "Pune"
+    assert data["state"] == "Maharashtra"
+    event = Event.objects.get(pk=data["id"])
+    assert event.description == data["description"]
+    assert event.street_address == "12 MG Road"
+    assert event.city == "Pune"
+    assert event.state == "Maharashtra"
+
+
+@pytest.mark.django_db
+def test_create_without_new_fields_returns_empty_strings(admin_client, fixed_clock) -> None:
+    """Omitting optional text fields returns empty strings in the 201 response."""
+    response = admin_client.post(EVENTS_URL, _valid_payload(fixed_clock), format="json")
+    assert response.status_code == 201
+    data = response.json()
+    assert data["description"] == ""
+    assert data["street_address"] == ""
+    assert data["city"] == ""
+    assert data["state"] == ""
+
+
+@pytest.mark.django_db
+def test_create_without_code_returns_generated_code_in_response(admin_client, fixed_clock) -> None:
+    """POST /api/events without code generates a normalized unique <PREFIX>-<4 chars> code."""
+    payload = _valid_payload(fixed_clock, name="Laugh Riot Live")
+    payload.pop("code")
+    response = admin_client.post(EVENTS_URL, payload, format="json")
+    assert response.status_code == 201
+    data = response.json()
+    assert data["code"].startswith("LR-")
+    assert len(data["code"]) == 7
+
+
+@pytest.mark.django_db
+def test_create_with_code_uses_supplied_normalized_code(admin_client, fixed_clock) -> None:
+    """Supplying code on create stores and returns the trimmed uppercased code."""
+    response = admin_client.post(
+        EVENTS_URL, _valid_payload(fixed_clock, code=" custom-99 "), format="json"
+    )
+    assert response.status_code == 201
+    assert response.json()["code"] == "CUSTOM-99"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("field_name", "limit"),
+    [("description", 500), ("street_address", 200), ("city", 100), ("state", 100)],
+)
+def test_create_oversized_text_fields_return_400_with_field_keys(
+    admin_client, fixed_clock, field_name: str, limit: int
+) -> None:
+    """Oversized optional text fields return 400 validation_error on that field key."""
+    response = admin_client.post(
+        EVENTS_URL,
+        _valid_payload(fixed_clock, **{field_name: "Z" * (limit + 1)}),
+        format="json",
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert body["error"]["code"] == "validation_error"
+    assert field_name in body["error"]["fields"]

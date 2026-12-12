@@ -13,6 +13,22 @@ _STRICT_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _INVALID_DATE_MESSAGE = "Enter a valid date in YYYY-MM-DD format."
 
 
+def has_forbidden_chars(text: str) -> bool:
+    """Return True if text contains NUL or any lone UTF-16 surrogate code point."""
+    return "\x00" in text or any(0xD800 <= ord(ch) <= 0xDFFF for ch in text)
+
+
+class SafeCharField(serializers.CharField):
+    """CharField rejecting NUL bytes and lone UTF-16 surrogate characters."""
+
+    def to_internal_value(self, data: Any) -> str:
+        """Validate string value, length, and forbid NUL/lone-surrogate code points."""
+        value = super().to_internal_value(data)
+        if has_forbidden_chars(value):
+            raise serializers.ValidationError("Contains invalid characters.")
+        return value
+
+
 class StrictIntegerField(serializers.Field):
     """Serializer field accepting only true JSON integers (rejecting bool, float, str)."""
 

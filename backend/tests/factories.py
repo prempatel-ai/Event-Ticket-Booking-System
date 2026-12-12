@@ -53,7 +53,11 @@ def make_event(**overrides: Any):
     defaults: dict[str, Any] = {
         "code": f"EVT-{next(_event_counter):04d}",
         "name": "Test Event",
+        "description": "",
         "venue": "Test Venue",
+        "street_address": "",
+        "city": "",
+        "state": "",
         "category": Category.CONCERT,
         "starts_at": get_clock().now() + timedelta(days=7),
         "ticket_price": Decimal("25.00"),

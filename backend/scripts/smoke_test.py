@@ -300,8 +300,37 @@ def _update_add_seats_and_delete(
     return True, f"Admin CRUD + add-seats + delete succeeded for {code}"
 
 
+def _verify_generated_codes(base_url: str, token: str, starts_at: str) -> str | None:
+    """Create two events without code using the same name and confirm unique generated codes."""
+    body = {
+        "name": "Generated Code Smoke Event",
+        "venue": "Smoke Hall",
+        "category": "comedy",
+        "starts_at": starts_at,
+        "ticket_price": "499.00",
+        "seats_available": 10,
+    }
+    created_ids: list[int] = []
+    codes: list[str] = []
+    try:
+        for _ in range(2):
+            status, payload = _request_json(base_url, "POST", "/api/events", body=body, token=token)
+            if status != 201 or not isinstance(payload, dict):
+                return f"Create without code expected 201, got {status}"
+            created_ids.append(payload["id"])
+            codes.append(payload["code"])
+        if not all(code.startswith("GC-") and len(code) == 7 for code in codes):
+            return f"Unexpected generated code format: {codes}"
+        if codes[0] == codes[1]:
+            return f"Expected distinct generated codes for same name, got {codes}"
+        return None
+    finally:
+        for event_id in created_ids:
+            _request_json(base_url, "DELETE", f"/api/events/{event_id}", token=token)
+
+
 def step_admin_event_crud(base_url: str, state: dict[str, Any]) -> StepResult:
-    """12. Create, reject duplicate code, update, add seats, and delete a temporary event."""
+    """12. Create, reject duplicate code, update, add seats, delete, and verify generated codes."""
     token = state.get("admin_token")
     if not token:
         return False, "Missing admin token"
@@ -310,7 +339,13 @@ def step_admin_event_crud(base_url: str, state: dict[str, Any]) -> StepResult:
     event_id, err = _create_temp_event_and_check_duplicate(base_url, token, code, starts_at)
     if err or event_id is None:
         return False, err or "Failed to create temporary event"
-    return _update_add_seats_and_delete(base_url, token, event_id, code, starts_at)
+    ok, detail = _update_add_seats_and_delete(base_url, token, event_id, code, starts_at)
+    if not ok:
+        return False, detail
+    gen_err = _verify_generated_codes(base_url, token, starts_at)
+    if gen_err:
+        return False, gen_err
+    return True, f"{detail}; generated codes verified"
 
 
 def run_smoke(

@@ -4,7 +4,15 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Trim, Upper
 
-from apps.events.constants import CODE_MAX_LENGTH, NAME_MAX_LENGTH, Category
+from apps.events.constants import (
+    CITY_MAX_LENGTH,
+    CODE_MAX_LENGTH,
+    DESCRIPTION_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    STATE_MAX_LENGTH,
+    STREET_ADDRESS_MAX_LENGTH,
+    Category,
+)
 from apps.events.rules import normalize_code
 
 
@@ -13,7 +21,11 @@ class Event(models.Model):
 
     code = models.CharField(max_length=CODE_MAX_LENGTH)
     name = models.CharField(max_length=NAME_MAX_LENGTH)
+    description = models.CharField(max_length=DESCRIPTION_MAX_LENGTH, blank=True, default="")
     venue = models.CharField(max_length=NAME_MAX_LENGTH)
+    street_address = models.CharField(max_length=STREET_ADDRESS_MAX_LENGTH, blank=True, default="")
+    city = models.CharField(max_length=CITY_MAX_LENGTH, blank=True, default="")
+    state = models.CharField(max_length=STATE_MAX_LENGTH, blank=True, default="")
     category = models.CharField(max_length=20, choices=Category.choices)
     starts_at = models.DateTimeField()
     ticket_price = models.DecimalField(max_digits=10, decimal_places=2)

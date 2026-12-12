@@ -221,11 +221,30 @@ def test_invalid_category_returns_400_fields_category(auth_client) -> None:
 
 
 @pytest.mark.django_db
-def test_category_wrong_case_returns_400(auth_client) -> None:
-    """Category matching is strict lowercase; uppercase returns 400."""
-    response = auth_client.get(SEARCH_URL, {"category": "Concert"})
+@pytest.mark.parametrize("wrong_case", ["Concert", "Comedy", "Movie"])
+def test_category_wrong_case_returns_400(auth_client, wrong_case: str) -> None:
+    """Category matching is strict lowercase; uppercase/titlecase returns 400."""
+    response = auth_client.get(SEARCH_URL, {"category": wrong_case})
     assert response.status_code == 400
     assert "category" in response.json()["error"]["fields"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("target_category", ["comedy", "movie"])
+def test_search_by_comedy_and_movie_category_returns_only_matching_events(
+    auth_client, fixed_clock, target_category: str
+) -> None:
+    """Searching by comedy or movie returns only events in that category."""
+    concert = make_event(code="SRCH-CON", category=Category.CONCERT)
+    comedy = make_event(code="SRCH-CMD", category="comedy")
+    movie = make_event(code="SRCH-MOV", category="movie")
+    assert concert.id != comedy.id != movie.id
+
+    response = auth_client.get(SEARCH_URL, {"category": target_category})
+    assert response.status_code == 200
+    codes = [item["code"] for item in response.json()]
+    expected = ["SRCH-CMD"] if target_category == "comedy" else ["SRCH-MOV"]
+    assert codes == expected
 
 
 @pytest.mark.django_db
@@ -551,7 +570,11 @@ def test_response_shape_matches_event_object(auth_client, search_dataset) -> Non
         "id",
         "code",
         "name",
+        "description",
         "venue",
+        "street_address",
+        "city",
+        "state",
         "category",
         "starts_at",
         "ticket_price",
@@ -561,6 +584,27 @@ def test_response_shape_matches_event_object(auth_client, search_dataset) -> Non
     ]
     assert item["ticket_price"] == "0.00"
     assert item["starts_at"].endswith("Z")
+
+
+@pytest.mark.django_db
+def test_new_fields_present_in_search_response(api_client, fixed_clock) -> None:
+    """GET /api/events/search includes description, street_address, city, and state."""
+    make_event(
+        code="SRCH-NEW",
+        name="Indie Film Night",
+        description="Screening and director Q&A.",
+        street_address="88 Residency Road",
+        city="Bengaluru",
+        state="Karnataka",
+        category=Category.MOVIE,
+    )
+    response = api_client.get(SEARCH_URL, {"category": Category.MOVIE})
+    assert response.status_code == 200
+    item = response.json()[0]
+    assert item["description"] == "Screening and director Q&A."
+    assert item["street_address"] == "88 Residency Road"
+    assert item["city"] == "Bengaluru"
+    assert item["state"] == "Karnataka"
 
 
 @pytest.mark.django_db

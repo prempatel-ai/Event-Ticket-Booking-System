@@ -11,13 +11,18 @@ from apps.common.validators import (
     MAX_SEATS,
     AwareDateTimeField,
     QueryBooleanField,
+    SafeCharField,
     StrictDateField,
     StrictIntegerField,
 )
 from apps.events.constants import (
+    CITY_MAX_LENGTH,
     CODE_MAX_LENGTH,
+    DESCRIPTION_MAX_LENGTH,
     DUPLICATE_CODE_MESSAGE,
     NAME_MAX_LENGTH,
+    STATE_MAX_LENGTH,
+    STREET_ADDRESS_MAX_LENGTH,
     Category,
 )
 from apps.events.models import Event
@@ -77,20 +82,35 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
         return attrs
 
 
+def _optional_text_field(max_length: int) -> SafeCharField:
+    """Build an optional trimmed text field defaulting to empty string."""
+    return SafeCharField(
+        max_length=max_length,
+        allow_blank=True,
+        required=False,
+        default="",
+        trim_whitespace=True,
+    )
+
+
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
 
-    code = serializers.CharField(max_length=CODE_MAX_LENGTH, trim_whitespace=True)
-    name = serializers.CharField(
+    code = SafeCharField(max_length=CODE_MAX_LENGTH, trim_whitespace=True, required=False)
+    name = SafeCharField(
         max_length=NAME_MAX_LENGTH,
         trim_whitespace=True,
         allow_blank=False,
     )
-    venue = serializers.CharField(
+    description = _optional_text_field(DESCRIPTION_MAX_LENGTH)
+    venue = SafeCharField(
         max_length=NAME_MAX_LENGTH,
         trim_whitespace=True,
         allow_blank=False,
     )
+    street_address = _optional_text_field(STREET_ADDRESS_MAX_LENGTH)
+    city = _optional_text_field(CITY_MAX_LENGTH)
+    state = _optional_text_field(STATE_MAX_LENGTH)
     category = serializers.ChoiceField(choices=Category.choices)
     starts_at = AwareDateTimeField()
     ticket_price = serializers.DecimalField(
@@ -157,7 +177,11 @@ class EventSerializer(serializers.ModelSerializer):
             "id",
             "code",
             "name",
+            "description",
             "venue",
+            "street_address",
+            "city",
+            "state",
             "category",
             "starts_at",
             "ticket_price",
