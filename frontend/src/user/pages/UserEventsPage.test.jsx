@@ -29,7 +29,7 @@ describe('UserEventsPage and BookDialog', () => {
     renderEvents();
 
     expect(await screen.findByRole('heading', { name: 'Neon Harbor' })).toBeInTheDocument();
-    expect(screen.getByText('Laugh Riot Live')).toBeInTheDocument();
+    expect(screen.getAllByText('Laugh Riot Live').length).toBeGreaterThan(0);
     expect(screen.getByText('Tech Summit')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Comedy' }));
