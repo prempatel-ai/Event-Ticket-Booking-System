@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { apiUrl } from '../../api/http.js';
 import { Badge, Button, Field, Input, Muted, Select, Stepper } from '../../ui/index.js';
 import { INDIAN_STATES } from './constants.js';
+import { DatePickerField } from './DatePickerField.jsx';
 
 const STATE_OPTIONS = INDIAN_STATES.map((s) => ({ value: s, label: s }));
 
@@ -50,14 +51,12 @@ export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Date" htmlFor="edit-date" error={errors.date || errors.startsAt}>
-          <Input
-            id="edit-date"
-            value={form.date}
-            onChange={(e) => onField('date', e.target.value)}
-            aria-invalid={Boolean(errors.date || errors.startsAt)}
-          />
-        </Field>
+        <DatePickerField
+          id="edit-date"
+          value={form.date}
+          onChange={(val) => onField('date', val)}
+          error={errors.date || errors.startsAt}
+        />
         <Field label="Time" htmlFor="edit-time" error={errors.time}>
           <Input
             id="edit-time"

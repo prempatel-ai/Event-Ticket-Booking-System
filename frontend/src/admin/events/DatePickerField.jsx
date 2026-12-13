@@ -48,7 +48,7 @@ function CalendarPopup({ selected, onSelect, onClose }) {
 }
 
 /** Date text field with an accessible dropdown calendar. */
-export function DatePickerField({ value, onChange, error }) {
+export function DatePickerField({ id = 'date', value, onChange, error }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
   const selected = selectedDate(value);
@@ -56,10 +56,10 @@ export function DatePickerField({ value, onChange, error }) {
   useOutsideClose(open, close, containerRef);
 
   return (
-    <Field label="Date" htmlFor="date" error={error}>
+    <Field label="Date" htmlFor={id} error={error}>
       <div ref={containerRef} className="relative">
         <Input
-          id="date"
+          id={id}
           leadingIcon="calendar"
           value={value}
           readOnly
