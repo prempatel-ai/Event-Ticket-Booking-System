@@ -207,6 +207,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       const liveEvent = upcoming.find(isEventInCheckInWindow) || events.find(isEventInCheckInWindow) || null;
       const featuredEvent = liveEvent || upcoming[0] || events[0] || null;
       const isLive = Boolean(liveEvent);
+      const confirmedBookings = bookings.filter((b) => b.status === 'confirmed');
       const featuredBookings = featuredEvent
         ? confirmedBookings.filter((b) => String(b.eventId) === String(featuredEvent.id))
         : [];
@@ -226,9 +227,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           ? 'Check-in open'
           : `Opens ${featuredEvent.dayLabel}`;
       const series = buildBookingSeries(bookings, now);
-      const confirmedTickets = bookings
-        .filter((b) => b.status === 'confirmed')
-        .reduce((s, b) => s + b.quantity, 0);
+      const confirmedTickets = confirmedBookings.reduce((s, b) => s + b.quantity, 0);
       return {
         mobileDateLabel: now.toLocaleDateString('en-IN', {
           weekday: 'short',
