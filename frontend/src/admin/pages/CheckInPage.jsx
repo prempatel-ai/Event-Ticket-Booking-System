@@ -171,7 +171,7 @@ export function CheckInPage() {
           />
           {activeEventObj && adminApi.events?.setCheckIn && (
             <Button
-              variant={activeEventObj.checkInOpen ? 'outline' : 'primary'}
+              variant={activeEventObj.checkInOpen ? 'ghost' : 'primary'}
               loading={togglingCheckIn}
               onClick={() => handleToggleCheckIn(!activeEventObj.checkInOpen)}
               className="whitespace-nowrap shrink-0"

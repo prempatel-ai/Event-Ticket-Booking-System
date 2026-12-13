@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { http } from '../../api/http.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Badge, Button, Card, Input, Muted, SectionTitle } from '../../ui/index.js';
+import { Button, Card, Input, Muted, SectionTitle } from '../../ui/index.js';
 
 const GUIDES = [
   {
@@ -31,51 +30,18 @@ const GUIDES = [
   },
 ];
 
-/** Admin Help center with searchable runbooks and live API status check. */
+/** Admin Help center with searchable operator runbooks. */
 export function AdminHelpPage() {
   const [query, setQuery] = useState('');
-  const [health, setHealth] = useState(null);
-  const [checking, setChecking] = useState(false);
 
   const q = query.trim().toLowerCase();
   const filtered = q
     ? GUIDES.filter((g) => `${g.title} ${g.body}`.toLowerCase().includes(q))
     : GUIDES;
 
-  const checkHealth = async () => {
-    setChecking(true);
-    const t0 = performance.now();
-    try {
-      await http('/api/health', { auth: 'none' });
-      const ms = Math.round(performance.now() - t0);
-      setHealth({ ok: true, label: `Connected · ${ms} ms` });
-    } catch {
-      setHealth({ ok: false, label: 'Unreachable' });
-    } finally {
-      setChecking(false);
-    }
-  };
-
   return (
     <div className="flex flex-col gap-6 max-w-4xl">
-      <PageHeader
-        title="Help center"
-        actions={
-          <Button variant="outline" loading={checking} onClick={checkHealth}>
-            Check API status
-          </Button>
-        }
-      />
-
-      {health && (
-        <Card className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-14 font-semibold text-ink">Backend API status</div>
-            <Muted size={13}>Live PostgreSQL & REST service connectivity</Muted>
-          </div>
-          <Badge tone={health.ok ? 'ok' : 'no'}>{health.label}</Badge>
-        </Card>
-      )}
+      <PageHeader title="Help center" />
 
       <div className="max-w-md">
         <Input
@@ -97,7 +63,7 @@ export function AdminHelpPage() {
               </Muted>
             </div>
             <div>
-              <Button as={Link} to={g.to} variant="outline" size="sm" className="no-underline">
+              <Button as={Link} to={g.to} variant="ghost" size="sm" className="no-underline">
                 {g.cta}
               </Button>
             </div>

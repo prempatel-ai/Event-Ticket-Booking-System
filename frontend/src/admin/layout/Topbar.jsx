@@ -12,7 +12,6 @@ import { NotificationDropdown } from './NotificationDropdown.jsx';
 const ACCOUNT_ROUTES = {
   profile: '/admin/profile',
   settings: '/admin/settings',
-  shortcuts: '/admin/shortcuts',
   help: '/admin/help',
 };
 
@@ -56,15 +55,15 @@ function TopbarTitle({ crumb, isDesktop }) {
  * Desktop 64px topbar with sidebar trigger, page title, search, page actions slot, and account menu.
  * @param {{ className?: string, crumb?: string, actionsRef?: React.Ref<HTMLDivElement> }} props
  */
-export function Topbar({ className, crumb, actionsRef }) {
+export function Topbar({ className, crumb, actionsRef, onOpenShortcuts }) {
   const navigate = useNavigate();
   const auth = useContext(AuthContext);
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const { toggleSidebar } = useSidebar();
   const handleSearch = (q) =>
     navigate(q ? `/admin/events?search=${encodeURIComponent(q)}` : '/admin/events');
   const handleAccount = (id) => {
     if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
+    else if (id === 'shortcuts') onOpenShortcuts?.();
     else if (id === 'logout') {
       if (auth?.logout) auth.logout();
       else clearSession();

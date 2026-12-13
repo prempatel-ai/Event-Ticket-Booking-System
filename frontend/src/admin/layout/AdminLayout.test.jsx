@@ -22,8 +22,8 @@ describe('Admin shell layout', () => {
     expect(screen.getByText('Event operations')).toHaveTextContent(/^Event operations$/);
     expect(screen.queryByText(/●/)).not.toBeInTheDocument();
     expect(screen.getByText('Administrator')).toBeInTheDocument();
-    expect(screen.getByText(/Workspace settings/)).toBeInTheDocument();
-    expect(screen.getByText(/Help and shortcuts/)).toBeInTheDocument();
+    expect(screen.getByText('Help center')).toBeInTheDocument();
+    expect(screen.getByText('Keyboard shortcuts')).toBeInTheDocument();
 
     const eventsLink = screen.getByRole('link', { name: /Events/i });
     expect(eventsLink).toHaveAttribute('aria-current', 'page');

@@ -57,7 +57,7 @@ function SidebarNavGroup({ open, navCounts }) {
  * Composable desktop admin sidebar collapsing cleanly to icon-only mode.
  * @param {{ navCounts?: Record<string, number>, className?: string }} props
  */
-export function Sidebar({ navCounts, className }) {
+export function Sidebar({ navCounts, className, onOpenShortcuts }) {
   const { open, state } = useSidebar();
   return (
     <aside
@@ -72,13 +72,17 @@ export function Sidebar({ navCounts, className }) {
       <SidebarNavGroup open={open} navCounts={navCounts} />
       {open && (
         <SidebarFooter>
-          <div className="flex flex-col gap-1.5 text-13">
-            <Link to="/admin/settings" className="text-muted hover:text-ink no-underline">
-              Workspace settings
-            </Link>
+          <div className="flex flex-col items-start gap-1.5 text-13">
             <Link to="/admin/help" className="text-muted hover:text-ink no-underline">
-              Help and shortcuts
+              Help center
             </Link>
+            <button
+              type="button"
+              onClick={onOpenShortcuts}
+              className="p-0 border-0 bg-transparent text-13 text-muted hover:text-ink cursor-pointer font-sans"
+            >
+              Keyboard shortcuts
+            </button>
           </div>
         </SidebarFooter>
       )}

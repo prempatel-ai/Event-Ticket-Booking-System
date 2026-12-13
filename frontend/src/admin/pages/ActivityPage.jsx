@@ -262,7 +262,7 @@ export function ActivityPage() {
                     Showing {visibleItems.length} of {filtered.length}
                   </Muted>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
                   >

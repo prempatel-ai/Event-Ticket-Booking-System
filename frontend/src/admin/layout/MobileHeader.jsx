@@ -10,7 +10,6 @@ import { NotificationDropdown } from './NotificationDropdown.jsx';
 const ACCOUNT_ROUTES = {
   profile: '/admin/profile',
   settings: '/admin/settings',
-  shortcuts: '/admin/shortcuts',
   help: '/admin/help',
 };
 
@@ -18,12 +17,13 @@ const ACCOUNT_ROUTES = {
  * Mobile 56px top bar with compact Logo, notifications button, and account menu.
  * @param {{ className?: string }} props
  */
-export function MobileHeader({ className, crumb }) {
+export function MobileHeader({ className, crumb, onOpenShortcuts }) {
   const navigate = useNavigate();
   const auth = useContext(AuthContext);
 
   const handleAccount = (id) => {
     if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
+    else if (id === 'shortcuts') onOpenShortcuts?.();
     else if (id === 'logout') {
       if (auth?.logout) auth.logout();
       else clearSession();
