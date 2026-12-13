@@ -41,13 +41,13 @@ function ActiveGatesList({ gates }) {
   );
 }
 
-function GateProgress({ checkedIn, capacity, percent }) {
+function GateProgress({ checkedIn, capacity, percent, isLive = true }) {
   return (
     <div>
       <div className="flex justify-between items-baseline">
         <span className="text-13 text-muted">
           <b className="text-24 font-semibold text-ink tracking-tight">{formatCount(checkedIn)}</b>{' '}
-          / {formatCount(capacity)} checked in
+          / {formatCount(capacity)} {isLive ? 'checked in' : 'tickets booked'}
         </span>
         <b className="text-13 font-semibold text-ink">{percent}%</b>
       </div>
@@ -62,15 +62,15 @@ function GateProgress({ checkedIn, capacity, percent }) {
   );
 }
 
-function HappeningNowHeader({ eventName, venueLabel, titleCls }) {
+function HappeningNowHeader({ eyebrow, statusLabel, statusTone, eventName, venueLabel, titleCls }) {
   return (
     <>
       <div className="flex justify-between items-center">
         <Muted size={13} className="font-medium">
-          Happening now
+          {eyebrow}
         </Muted>
         <Link to="/admin/check-in" className="no-underline">
-          <Badge tone="ok">Check-in open</Badge>
+          <Badge tone={statusTone}>{statusLabel}</Badge>
         </Link>
       </div>
       <div>
@@ -88,6 +88,11 @@ function HappeningNowHeader({ eventName, venueLabel, titleCls }) {
  * @param {{ happeningNow: { eventName: string, venueLabel: string, checkedIn: number, capacity: number, percent: number, stillToArrive: number, scanRate: string, rejected: number, gates?: { name: string, scanned: number, rate: string }[] }, compact?: boolean }} props
  */
 export function HappeningNow({ happeningNow, compact = false }) {
+  const isLive = happeningNow.isLive ?? true;
+  const eyebrow = happeningNow.eyebrow || 'Happening now';
+  const statusLabel = happeningNow.statusLabel || 'Check-in open';
+  const statusTone = happeningNow.statusTone || 'ok';
+  const ctaLabel = happeningNow.ctaLabel || 'Open gate check-in';
   const metrics = [
     [compact ? 'To arrive' : 'Still to arrive', formatCount(happeningNow.stillToArrive)],
     [compact ? 'Rate' : 'Scan rate', happeningNow.scanRate],
@@ -100,6 +105,9 @@ export function HappeningNow({ happeningNow, compact = false }) {
   return (
     <Card padding={compact ? 'md' : 'lg'} className={cardCls}>
       <HappeningNowHeader
+        eyebrow={eyebrow}
+        statusLabel={statusLabel}
+        statusTone={statusTone}
         eventName={happeningNow.eventName}
         venueLabel={happeningNow.venueLabel}
         titleCls={titleCls}
@@ -108,11 +116,18 @@ export function HappeningNow({ happeningNow, compact = false }) {
         checkedIn={happeningNow.checkedIn}
         capacity={happeningNow.capacity}
         percent={happeningNow.percent}
+        isLive={isLive}
       />
       <GateMetricsStrip metrics={metrics} />
       {!compact && <ActiveGatesList gates={happeningNow.gates} />}
-      <Button as={Link} to="/admin/check-in" fullWidth className="mt-auto no-underline">
-        Open gate check-in
+      <Button
+        as={Link}
+        to="/admin/check-in"
+        variant={isLive ? 'primary' : 'outline'}
+        fullWidth
+        className="mt-auto no-underline"
+      >
+        {ctaLabel}
       </Button>
     </Card>
   );

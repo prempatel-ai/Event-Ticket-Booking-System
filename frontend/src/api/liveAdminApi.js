@@ -45,6 +45,7 @@ function mapAdminBooking(raw, now) {
     quantity: Number(raw.tickets ?? raw.quantity ?? 1),
     total: Number(raw.total_price ?? 0),
     status: raw.status === 'cancelled' ? 'cancelled' : 'confirmed',
+    checkedInAt: raw.checked_in_at || null,
     createdAt: raw.booked_at || raw.created_at || '',
     dayLabel: day,
     timeLabel: time,
@@ -196,7 +197,34 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       const upcoming = events.filter((e) => e.status === 'upcoming');
       const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
       const soldOut = events.filter((e) => e.status === 'sold_out').length;
-      const nextEvent = upcoming[0] || events[0] || null;
+      const nowMs = now.getTime();
+      const isEventInCheckInWindow = (ev) => {
+        const startMs = new Date(ev.startsAt).getTime();
+        if (Number.isNaN(startMs)) return false;
+        const diffMin = (startMs - nowMs) / 60000;
+        return diffMin <= 120 && diffMin >= -240;
+      };
+      const liveEvent = upcoming.find(isEventInCheckInWindow) || events.find(isEventInCheckInWindow) || null;
+      const featuredEvent = liveEvent || upcoming[0] || events[0] || null;
+      const isLive = Boolean(liveEvent);
+      const featuredBookings = featuredEvent
+        ? confirmedBookings.filter((b) => String(b.eventId) === String(featuredEvent.id))
+        : [];
+      const soldTickets = featuredBookings.reduce((sum, b) => sum + b.quantity, 0);
+      const checkedInTickets = featuredBookings
+        .filter((b) => b.checkedInAt)
+        .reduce((sum, b) => sum + b.quantity, 0);
+      const stillToArrive = Math.max(0, soldTickets - checkedInTickets);
+      const percent = soldTickets > 0 ? Math.round((checkedInTickets / soldTickets) * 100) : 0;
+      const recentScans = featuredBookings
+        .filter((b) => b.checkedInAt && nowMs - new Date(b.checkedInAt).getTime() <= 15 * 60000)
+        .reduce((sum, b) => sum + b.quantity, 0);
+      const scanRate = isLive && recentScans > 0 ? `${Math.max(1, Math.round(recentScans / 15))} / min` : '0 / min';
+      const statusLabel = !featuredEvent
+        ? 'No events'
+        : isLive
+          ? 'Check-in open'
+          : `Opens ${featuredEvent.dayLabel}`;
       const series = buildBookingSeries(bookings, now);
       const confirmedTickets = bookings
         .filter((b) => b.status === 'confirmed')
@@ -222,15 +250,23 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           series,
         },
         happeningNow: {
-          eventName: nextEvent?.name || 'No active events',
-          venueLabel: nextEvent ? `${nextEvent.venue}${nextEvent.city ? ` · ${nextEvent.city}` : ''}` : '—',
-          checkedIn: 0,
-          capacity: nextEvent?.seatsLeft || 0,
-          percent: 0,
-          stillToArrive: nextEvent?.seatsLeft || 0,
-          scanRate: '0 / min',
+          isLive,
+          eyebrow: isLive ? 'Happening now' : 'Next up',
+          statusLabel,
+          statusTone: isLive ? 'ok' : 'neutral',
+          eventName: featuredEvent?.name || 'No upcoming events',
+          venueLabel: featuredEvent
+            ? `${featuredEvent.venue}${featuredEvent.city ? ` · ${featuredEvent.city}` : ''} · ${featuredEvent.dayLabel}, ${featuredEvent.timeLabel}`
+            : 'Schedule an event to start tracking',
+          checkedIn: checkedInTickets,
+          capacity: soldTickets,
+          totalCapacity: featuredEvent?.capacity || 0,
+          percent,
+          stillToArrive,
+          scanRate,
           rejected: 0,
           gates: [],
+          ctaLabel: isLive ? 'Open gate check-in' : 'View gate check-in',
         },
         activity: activityFeed.items.slice(0, 6),
         activitySummary: {
