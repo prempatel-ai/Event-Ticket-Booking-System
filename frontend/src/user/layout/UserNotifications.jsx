@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth.js';
 import { useMenu } from '../../lib/useMenu.js';
-import { Button, Muted } from '../../ui/index.js';
+import { Badge, Button, Icon, Muted } from '../../ui/index.js';
 import { listMyNotifications, markMyNotificationsRead } from '../api/userApi.js';
 
 function formatNotifTime(iso) {
@@ -15,46 +16,81 @@ function formatNotifTime(iso) {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-function UserNotifPopover({ items, unreadCount, onMarkAllRead }) {
+function NotificationItem({ item, onRead }) {
+  const isCancel = item.kind === 'event_cancelled';
+  return (
+    <button
+      type="button"
+      onClick={() => !item.isRead && onRead(item.id)}
+      className={`w-full text-left flex items-start gap-3 px-3 py-2.5 rounded-10 border-0 cursor-pointer transition-colors ${
+        item.isRead ? 'bg-transparent hover:bg-canvas-alt' : 'bg-brand-soft/40 hover:bg-brand-soft/60'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`mt-0.5 w-8 h-8 rounded-8 grid place-items-center shrink-0 ${
+          isCancel ? 'bg-danger-soft text-danger-deep' : 'bg-brand-soft text-brand'
+        }`}
+      >
+        <Icon name={isCancel ? 'xCircle' : 'bell'} size={16} />
+      </span>
+      <div className="min-w-0 flex-1 flex flex-col gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <span className="text-13 font-semibold text-ink leading-snug">{item.title}</span>
+          {!item.isRead && (
+            <span aria-label="Unread" className="mt-1.5 w-2 h-2 rounded-full bg-brand shrink-0" />
+          )}
+        </div>
+        <p className="m-0 text-12 text-ink-2 leading-relaxed">{item.message}</p>
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <Muted size={11}>{formatNotifTime(item.createdAt)}</Muted>
+          {isCancel && <Badge tone="no">Refunded</Badge>}
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function UserNotifPopover({ items, unreadCount, onMarkAllRead, onMarkOne, onClose }) {
   return (
     <div
       role="menu"
-      className="absolute right-0 mt-2 w-80 bg-surface border border-solid border-line rounded-12 shadow-seg p-2 z-50"
+      className="absolute right-0 mt-2 w-96 max-w-[calc(100vw-32px)] bg-surface border border-solid border-line rounded-16 shadow-modal overflow-hidden z-50"
     >
-      <div className="flex items-center justify-between px-2.5 py-1.5 border-0 border-b border-solid border-line-soft">
-        <span className="text-13 font-semibold text-ink">Notifications</span>
+      <div className="flex items-center justify-between px-4 py-3 border-0 border-b border-solid border-line-soft">
+        <div className="flex items-center gap-2">
+          <span className="text-14 font-bold text-ink">Notifications</span>
+          {unreadCount > 0 && <Badge tone="ps">{unreadCount} new</Badge>}
+        </div>
         {unreadCount > 0 && (
-          <Button variant="plain" size="sm" onClick={onMarkAllRead}>
+          <Button variant="ghost" size="sm" onClick={onMarkAllRead}>
             Mark all read
           </Button>
         )}
       </div>
-      <div className="flex flex-col gap-1 py-1 max-h-80 overflow-y-auto">
+      <div className="flex flex-col gap-1 p-2 max-h-96 overflow-y-auto">
         {items.length === 0 ? (
-          <div className="px-2.5 py-5 text-center">
-            <Muted size={13}>No notifications yet.</Muted>
+          <div className="px-4 py-8 flex flex-col items-center gap-2 text-center">
+            <span className="w-10 h-10 rounded-full bg-canvas-alt grid place-items-center text-muted">
+              <Icon name="bell" size={18} />
+            </span>
+            <Muted size={13}>You’re all caught up. No notifications yet.</Muted>
           </div>
         ) : (
-          items.map((n) => (
-            <div
-              key={n.id}
-              className="flex flex-col gap-1 px-2.5 py-2 rounded-8 hover:bg-canvas-alt transition-colors"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="text-13 font-semibold text-ink leading-snug">{n.title}</span>
-                {!n.isRead && (
-                  <span
-                    aria-label="Unread"
-                    className="mt-1.5 w-2 h-2 rounded-full bg-brand shrink-0"
-                  />
-                )}
-              </div>
-              <p className="m-0 text-12 text-ink-2 leading-relaxed">{n.message}</p>
-              <Muted size={11}>{formatNotifTime(n.createdAt)}</Muted>
-            </div>
-          ))
+          items.map((n) => <NotificationItem key={n.id} item={n} onRead={onMarkOne} />)
         )}
       </div>
+      {items.length > 0 && (
+        <div className="border-0 border-t border-solid border-line-soft px-4 py-2.5 bg-canvas-alt/50 text-center">
+          <Link
+            to="/bookings"
+            onClick={onClose}
+            className="text-13 font-semibold text-brand no-underline hover:underline"
+          >
+            View my bookings
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -91,6 +127,14 @@ export function UserNotifications() {
     }));
   };
 
+  const handleMarkOne = async (id) => {
+    await markMyNotificationsRead(id);
+    setState((prev) => {
+      const items = prev.items.map((it) => (it.id === id ? { ...it, isRead: true } : it));
+      return { unreadCount: items.filter((it) => !it.isRead).length, items };
+    });
+  };
+
   return (
     <div ref={wrapRef} className="relative">
       <Button
@@ -116,6 +160,8 @@ export function UserNotifications() {
           items={state.items}
           unreadCount={state.unreadCount}
           onMarkAllRead={handleMarkAllRead}
+          onMarkOne={handleMarkOne}
+          onClose={() => setOpen(false)}
         />
       )}
     </div>
