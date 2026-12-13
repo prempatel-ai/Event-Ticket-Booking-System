@@ -208,6 +208,7 @@ export function CheckInPage() {
             onCheckIn={(t) => runLiveScan(t.ref)}
             onSimulate={handleSimulate}
             onScanCode={runLiveScan}
+            paused={Boolean(result)}
             showDemoControls={!hasLiveCheckin}
           />
           <RecentScansCard
