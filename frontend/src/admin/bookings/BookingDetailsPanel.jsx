@@ -4,8 +4,8 @@ import { Badge, Button, Card, Muted, SectionTitle } from '../../ui/index.js';
 function DetailRow({ label, value }) {
   return (
     <div className="flex justify-between gap-4 py-3 border-0 border-t border-solid border-line-soft text-14">
-      <Muted as="span">{label}</Muted>
-      <b className="text-right font-semibold text-ink">{value}</b>
+      <Muted as="span" className="shrink-0">{label}</Muted>
+      <b className="text-right font-semibold text-ink break-all">{value}</b>
     </div>
   );
 }

@@ -37,6 +37,11 @@ function mapAdminBooking(raw, now) {
   const ev = raw.event || {};
   const ts = raw.booked_at || raw.created_at || ev.starts_at || now.toISOString();
   const { day, time } = formatEventDate(ts, now);
+  const qty = Number(raw.tickets ?? raw.quantity ?? 1);
+  const total = Number(raw.total_price ?? 0);
+  const unitPrice = raw.unit_price != null ? Number(raw.unit_price) : (qty > 0 ? total / qty : 0);
+  const checkedInAt = raw.checked_in_at || null;
+  const ci = checkedInAt ? formatEventDate(checkedInAt, now) : null;
   return {
     id: String(raw.id),
     reference: raw.reference || `EVT-${raw.id}`,
@@ -44,15 +49,21 @@ function mapAdminBooking(raw, now) {
     eventName: ev.name || 'Event',
     guestName: raw.user_name || 'Prem',
     guestEmail: raw.user_email || '',
-    quantity: Number(raw.tickets ?? raw.quantity ?? 1),
-    total: Number(raw.total_price ?? 0),
+    quantity: qty,
+    tickets: qty,
+    unitPrice,
+    total,
     status: raw.status === 'cancelled' ? 'cancelled' : 'confirmed',
-    checkedInAt: raw.checked_in_at || null,
+    checkedInAt,
+    checkedInLabel: ci ? ci.time : '—',
+    checkedInDetail: ci ? `Checked in${raw.checked_in_gate ? ` · ${raw.checked_in_gate}` : ''}` : '',
+    checkedInTime: ci ? `${ci.day}, ${ci.time}` : '',
     createdAt: raw.booked_at || raw.created_at || '',
+    bookedLabel: `${day}, ${time}`,
     paymentProvider: raw.payment_provider || '',
     paymentOrderId: raw.payment_order_id || '',
     paymentId: raw.payment_id || '',
-    paymentStatus: raw.payment_status || (Number(raw.total_price ?? 0) === 0 ? 'free' : ''),
+    paymentStatus: raw.payment_status || (total === 0 ? 'free' : ''),
     dayLabel: day,
     timeLabel: time,
   };
