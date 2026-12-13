@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.bookings.models import UserNotification
 from apps.bookings.selectors import (
     admin_activity_feed,
     all_bookings_for_admin,
@@ -15,6 +16,7 @@ from apps.bookings.serializers import (
     AdminBookingSerializer,
     BookingSerializer,
     BookRequestSerializer,
+    UserNotificationSerializer,
 )
 from apps.bookings.services import get_booking_service, get_cancellation_service
 from apps.common.clock import get_clock
@@ -78,3 +80,31 @@ class AdminActivityView(APIView):
         except (TypeError, ValueError):
             limit = 50
         return Response(admin_activity_feed(get_clock().now(), limit=limit))
+
+
+class MyNotificationsView(APIView):
+    """Authenticated endpoint returning the caller's notifications newest first."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        """Return unread count and up to 30 recent notifications for request.user."""
+        qs = UserNotification.objects.filter(user=request.user).order_by("-created_at", "-id")
+        unread_count = qs.filter(is_read=False).count()
+        items = UserNotificationSerializer(qs[:30], many=True).data
+        return Response({"unreadCount": unread_count, "items": items})
+
+
+class MarkNotificationsReadView(APIView):
+    """Authenticated endpoint marking caller's notifications as read."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Request) -> Response:
+        """Mark all (or a specific id) notifications for request.user as read."""
+        notif_id = request.data.get("id") if isinstance(request.data, dict) else None
+        qs = UserNotification.objects.filter(user=request.user, is_read=False)
+        if notif_id is not None:
+            qs = qs.filter(pk=notif_id)
+        qs.update(is_read=True)
+        return Response({"ok": True})

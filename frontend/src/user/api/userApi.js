@@ -83,3 +83,25 @@ export async function cancelBooking(bookingId) {
   });
   return mapBooking(data);
 }
+
+/** Fetch authenticated user's notifications from PostgreSQL. */
+export async function listMyNotifications({ signal } = {}) {
+  try {
+    const data = await http('/api/notifications/me', { auth: 'required', signal });
+    return {
+      unreadCount: Number(data?.unreadCount ?? 0),
+      items: Array.isArray(data?.items) ? data.items : [],
+    };
+  } catch {
+    return { unreadCount: 0, items: [] };
+  }
+}
+
+/** Mark user's notifications as read. */
+export async function markMyNotificationsRead(id) {
+  return http('/api/notifications/me/read', {
+    method: 'POST',
+    body: id ? { id } : {},
+    auth: 'required',
+  });
+}

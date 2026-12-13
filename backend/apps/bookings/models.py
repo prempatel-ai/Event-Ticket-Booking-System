@@ -95,3 +95,30 @@ class Booking(models.Model):
     def __str__(self) -> str:
         """Return compact representation without querying related rows."""
         return f"Booking {self.pk} ({self.status})"
+
+
+class UserNotification(models.Model):
+    """Per-user notification persisted in PostgreSQL (e.g. cancelled event alerts)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    title = models.CharField(max_length=160)
+    message = models.TextField()
+    kind = models.CharField(max_length=32, default="event_cancelled")
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Order newest notifications first and index by user."""
+
+        ordering = ["-created_at", "-id"]
+        indexes = [
+            Index(fields=["user", "-created_at"], name="bookings_notif_user_idx"),
+        ]
+
+    def __str__(self) -> str:
+        """Return compact representation."""
+        return f"UserNotification {self.pk} for user {self.user_id}"

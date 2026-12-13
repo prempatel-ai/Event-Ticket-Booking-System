@@ -133,20 +133,42 @@ class EventService:
             return event
 
     def delete(self, event_id: int) -> None:
-        """Delete an event by id, raising EventNotFound or EventHasBookings."""
+        """Delete an event by id, notifying booked guests and removing its bookings atomically."""
         if not is_valid_pk(event_id):
             raise EventNotFound()
-        try:
-            with transaction.atomic():
-                deleted, _ = Event.objects.filter(pk=event_id).delete()
-        except ProtectedError as exc:
-            raise EventHasBookings() from exc
-        except IntegrityError as exc:
-            if Booking.objects.filter(event_id=event_id).exists():
-                raise EventHasBookings() from exc
-            raise
-        if deleted == 0:
-            raise EventNotFound()
+        from apps.bookings.models import UserNotification
+
+        with transaction.atomic():
+            event = Event.objects.filter(pk=event_id).first()
+            if event is None:
+                raise EventNotFound()
+
+            bookings = list(Booking.objects.filter(event_id=event_id).select_related("user"))
+            if bookings:
+                by_user: dict[int, dict[str, Any]] = {}
+                for b in bookings:
+                    entry = by_user.setdefault(b.user_id, {"tickets": 0, "refs": []})
+                    entry["tickets"] += b.tickets
+                    entry["refs"].append(b.reference)
+
+                UserNotification.objects.bulk_create(
+                    [
+                        UserNotification(
+                            user_id=uid,
+                            title=f"Event cancelled: {event.name}",
+                            message=(
+                                f"{event.name} at {event.venue} was cancelled by the organizer. "
+                                f"Your booking for {info['tickets']} ticket(s) "
+                                f"({', '.join(info['refs'][:3])}) has been cancelled for a full refund."
+                            ),
+                            kind="event_cancelled",
+                        )
+                        for uid, info in by_user.items()
+                    ]
+                )
+                Booking.objects.filter(event_id=event_id).delete()
+
+            Event.objects.filter(pk=event_id).delete()
 
     def add_seats(self, event_id: int, seats: int) -> Event:
         """Atomically increment seats_available with an INT32 capacity guard."""

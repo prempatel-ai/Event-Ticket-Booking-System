@@ -5,6 +5,7 @@ import { CategoryTabs } from './CategoryTabs.jsx';
 import { CityMenu } from './CityMenu.jsx';
 import { SearchField } from './SearchField.jsx';
 import { SearchPill } from './SearchPill.jsx';
+import { UserNotifications } from './UserNotifications.jsx';
 
 function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, cities, onCityChange }) {
   return (
@@ -13,7 +14,10 @@ function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, citie
         <Link to="/" className="no-underline" aria-label="EventHub Home">
           <BrandLogo size="sm" />
         </Link>
-        <AccountMenu />
+        <div className="flex items-center gap-2">
+          <UserNotifications />
+          <AccountMenu />
+        </div>
       </div>
       {showFilters && (
         <div className="px-4 pb-3">
@@ -46,7 +50,10 @@ export function Header({
         <Link to="/" className="no-underline" aria-label="EventHub Home">
           <BrandLogo size="md" />
         </Link>
-        <AccountMenu />
+        <div className="flex items-center gap-3">
+          <UserNotifications />
+          <AccountMenu />
+        </div>
       </div>
       {showFilters && (
         <div className="hidden md:block px-6 pb-5 pt-1">

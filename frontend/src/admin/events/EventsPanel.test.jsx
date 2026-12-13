@@ -203,14 +203,16 @@ describe('EventsPage and EventsPanel', () => {
     );
   });
 
-  test('delete section blocks when bookings exist and confirms delete when zero bookings', async () => {
+  test('delete section warns when bookings exist and confirms delete', async () => {
     const user = userEvent.setup();
     renderEvents('/admin/events?edit=rock-night', true);
     const dialog = await screen.findByRole('dialog', { name: 'Edit event' });
     expect(
-      within(dialog).getByText("12 bookings exist, so this event can't be deleted.")
+      within(dialog).getByText(
+        '12 bookings exist. Deleting will cancel them and notify affected guests.'
+      )
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Delete Rock Night' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Delete Rock Night' })).toBeEnabled();
 
     await user.keyboard('{Escape}');
     const laughRow = (await screen.findByText('Laugh Riot Live')).closest('tr');

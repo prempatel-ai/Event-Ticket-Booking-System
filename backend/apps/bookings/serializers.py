@@ -2,7 +2,7 @@
 
 from rest_framework import serializers
 
-from apps.bookings.models import Booking
+from apps.bookings.models import Booking, UserNotification
 from apps.bookings.rules import can_cancel
 from apps.common.clock import get_clock
 from apps.common.validators import INT32_MAX, AwareDateTimeField, StrictIntegerField
@@ -67,3 +67,14 @@ class AdminBookingSerializer(BookingSerializer):
 
     class Meta(BookingSerializer.Meta):
         fields = [*BookingSerializer.Meta.fields, "user_name", "user_email"]
+
+
+class UserNotificationSerializer(serializers.ModelSerializer):
+    """Read-only serializer for per-user notifications."""
+
+    isRead = serializers.BooleanField(source="is_read", read_only=True)
+    createdAt = AwareDateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = UserNotification
+        fields = ["id", "title", "message", "kind", "isRead", "createdAt"]

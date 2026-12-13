@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Button, ErrorBanner, Modal, Muted } from '../../ui/index.js';
 
-function DeleteConfirmModal({ open, name, deleting, onCancel, onConfirm }) {
+function DeleteConfirmModal({ open, name, bookingsTotal, deleting, onCancel, onConfirm }) {
+  const detail =
+    bookingsTotal > 0
+      ? `This permanently removes the event, cancels ${bookingsTotal} booking(s), and notifies guests who booked it.`
+      : 'This action permanently removes the event and cannot be undone.';
   return (
     <Modal open={open} onClose={onCancel} titleId="delete-event-modal-title">
       <div className="p-6 flex flex-col gap-5">
@@ -9,9 +13,7 @@ function DeleteConfirmModal({ open, name, deleting, onCancel, onConfirm }) {
           <h2 id="delete-event-modal-title" className="m-0 text-18 font-bold text-ink">
             Delete {name}?
           </h2>
-          <Muted size={14}>
-            This action permanently removes the event and cannot be undone.
-          </Muted>
+          <Muted size={14}>{detail}</Muted>
         </div>
         <div className="flex justify-end gap-3 pt-1">
           <Button variant="ghost" onClick={onCancel}>
@@ -30,7 +32,7 @@ function DeleteConfirmModal({ open, name, deleting, onCancel, onConfirm }) {
   );
 }
 
-function DangerBox({ name, copy, blocked, apiError, onOpen }) {
+function DangerBox({ name, copy, apiError, onOpen }) {
   return (
     <>
       <b className="text-14 text-danger-ink">Delete event</b>
@@ -41,9 +43,8 @@ function DangerBox({ name, copy, blocked, apiError, onOpen }) {
       <Button
         variant="ghost"
         fullWidth
-        disabled={blocked}
         onClick={onOpen}
-        className={blocked ? '' : 'text-danger-deep border-danger-edge'}
+        className="text-danger-deep border-danger-edge"
       >
         Delete {name}
       </Button>
@@ -51,14 +52,14 @@ function DangerBox({ name, copy, blocked, apiError, onOpen }) {
   );
 }
 
-/** Danger panel inside the Edit Event drawer/sheet following D3 (blocked when bookings > 0). */
+/** Danger panel inside the Edit Event drawer/sheet. */
 export function DeleteEventSection({ event, onDelete, apiError }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const blocked = event.bookingsTotal > 0;
-  const copy = blocked
-    ? `${event.bookingsTotal} bookings exist, so this event can't be deleted.`
-    : "No bookings yet. Deleting can't be undone.";
+  const copy =
+    event.bookingsTotal > 0
+      ? `${event.bookingsTotal} bookings exist. Deleting will cancel them and notify affected guests.`
+      : "No bookings yet. Deleting can't be undone.";
   const onConfirm = async () => {
     setDeleting(true);
     try {
@@ -73,13 +74,13 @@ export function DeleteEventSection({ event, onDelete, apiError }) {
       <DangerBox
         name={event.name}
         copy={copy}
-        blocked={blocked}
         apiError={apiError}
         onOpen={() => setConfirmOpen(true)}
       />
       <DeleteConfirmModal
         open={confirmOpen}
         name={event.name}
+        bookingsTotal={event.bookingsTotal}
         deleting={deleting}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={onConfirm}

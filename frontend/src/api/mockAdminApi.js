@@ -199,14 +199,7 @@ function buildSeatAndDeleteMutations(store, findRaw, getNow) {
     },
     async remove(id) {
       await maybeDelay();
-      const raw = findRaw(id);
-      if (raw.bookingsTotal > 0) {
-        throw new ApiError(
-          409,
-          'event_has_bookings',
-          `${raw.bookingsTotal} bookings exist, so this event can't be deleted.`
-        );
-      }
+      findRaw(id);
       store.events = store.events.filter((e) => e.id !== id);
     },
     async uploadImage(id, file) {
