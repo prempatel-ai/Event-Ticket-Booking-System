@@ -3,12 +3,12 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Phase 12 Admin UI (new event form underway)
-- Current task: Part 2 new event form UI and date picker integrated; create/draft/publish and media remain mock-only
-- Last commit: feat/admin-ui-events merged into main; followed by docs(memory)
+- Current phase: User Frontend, Admin UI & Live API Integration complete
+- Current task: User discovery, BookMyShow-style seat selection, Razorpay-style checkout, Bookings, Profile, `/login` & `/register`, Admin Overview/Events/Bookings/Check-in, and live Django/PostgreSQL integration complete
+- Last commit: `2720cac` (fix: resolve NewEventPage updateForm bug, AdminLayout test router, and guardrail violations)
 - Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
-- Frontend tests: Previous baseline 138 passing (48 Vitest files) + 9 parity checks passing; not rerun for this task
-- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend NO
+- Frontend tests: User, Auth, AdminLayout, and httpClient suites (19/19 tests passing) + `npm run build` passing after latest edits
+- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> Render
 
 ## 2. Locked decisions (user-approved, do not change)
 | # | Decision |
@@ -62,12 +62,12 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 8: T8.1 T8.2
 - [x] Ticket 10: Admin UI Foundation (CR-03)
 - [x] Ticket 11: Admin Overview & Events (CR-04)
-- [ ] Phase 9: T9.1 T9.2 T9.3 T9.4 (pending public design)
-- [ ] Phase 10: T10.1 T10.2 T10.3 T10.4
-- [ ] Phase 11: T11.1
-- [ ] Phase 12: T12.1 T12.2 T12.3
-- [ ] Phase 13: T13.1 T13.2
-- [ ] Phase 14: T14.1 T14.2 T14.3
+- [x] Phase 9: User Frontend (`/`, `/events/:id/seats`, `/bookings`, `/profile`, `/login`, `/register`)
+- [x] Phase 10: Admin Bookings & Gate Check-in UI
+- [x] Phase 11: Razorpay-style two-column checkout & BookMyShow-style seat selection
+- [x] Phase 12: Live Django/PostgreSQL API integration (`httpClient.js`, `liveAdminApi.js`, `userApi.js`, `authApi`)
+- [x] Phase 13: Geist-style `Toast`, `AvatarDropdown` user menu, `CityPickerModal`, `HeroCarousel`, `EventFilterBar`
+- [ ] Phase 14: Production frontend deployment (Vercel)
 
 ## 5. Blockers (agent writes questions for the owner here)
 (none)
