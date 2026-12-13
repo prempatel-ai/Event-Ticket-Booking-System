@@ -26,7 +26,14 @@ export function CheckInPage() {
   const ev = useAsync(() => adminApi.events.list({ now }), []);
   const [eventId, setEventId] = useState(initialEvent);
   const [togglingCheckIn, setTogglingCheckIn] = useState(false);
-  const [gate, setGate] = useState('B');
+  const [gate, setGate] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('eventhub_admin_settings_v1') || '{}');
+      return saved.defaultGate || 'B';
+    } catch {
+      return 'B';
+    }
+  });
   const [mode, setMode] = useState('scan');
   const [code, setCode] = useState('');
   const [scanFilter, setScanFilter] = useState('all');
