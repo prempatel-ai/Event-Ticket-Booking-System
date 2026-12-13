@@ -17,10 +17,10 @@ describe('Page skeletons', () => {
     vi.restoreAllMocks();
   });
 
-  it('EventCardSkeleton shares Card frame classes', () => {
+  it('EventCardSkeleton renders AirHome square tile and text lines', () => {
     const { container } = render(<EventCardSkeleton />);
-    expect(container.firstChild.className).toContain('bg-surface');
-    expect(container.firstChild.className).toContain('rounded-12');
+    expect(container.firstChild.querySelector('.aspect-square')).toBeInTheDocument();
+    expect(container.firstChild.querySelector('.rounded-16')).toBeInTheDocument();
   });
 
   it('HomePage shows skeleton grid on initial load then replaces with cards', async () => {

@@ -1,18 +1,18 @@
-import { Card, Skeleton, SkeletonText } from '../../../ui/index.js';
+import { Skeleton } from '../../../ui/index.js';
 
-/** Skeleton placeholder matching EventCard outer frame and spacing. */
+/** Borderless AirHome-style skeleton placeholder matching EventCard. */
 export function EventCardSkeleton() {
   return (
-    <Card className="h-full flex flex-col justify-between p-4">
-      <div className="space-y-3">
-        <Skeleton className="h-36 w-full rounded-8" />
-        <Skeleton className="h-3.5 w-28 rounded-6" />
-        <SkeletonText lines={2} />
+    <div className="min-w-0">
+      <div className="w-full aspect-square rounded-16 overflow-hidden">
+        <Skeleton className="w-full h-full" />
       </div>
-      <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
-        <Skeleton className="h-4 w-16 rounded-6" />
-        <Skeleton className="h-3.5 w-14 rounded-6" />
+      <div className="mt-3 space-y-2">
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-3.5 w-3/5" />
+        <Skeleton className="h-3.5 w-1/2" />
+        <Skeleton className="h-4 w-16 pt-1" />
       </div>
-    </Card>
+    </div>
   );
 }
