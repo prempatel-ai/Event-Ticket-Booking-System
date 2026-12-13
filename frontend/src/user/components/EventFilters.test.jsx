@@ -10,9 +10,9 @@ describe('EventFilters', () => {
       <EventFilters filters={DEFAULT_FILTERS} onChange={vi.fn()} onReset={vi.fn()} hasActiveFilters={false} />
     );
     expect(container.querySelector('select')).toBeNull();
-    expect(screen.getByRole('button', { name: /Date/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Date:/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Price/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Sort/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Sort:/i })).toBeInTheDocument();
   });
 
   it('applies valid custom price range and rejects inverted range', async () => {

@@ -20,10 +20,10 @@ export function HomePage() {
       category={filters.category}
       onCategoryChange={(category) => updateFilters({ category })}
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex items-baseline justify-between gap-4">
-          <PageTitle>Upcoming events</PageTitle>
-          {!loading && !error && <span className="text-13 text-muted tabular-nums">{visible.length} events</span>}
+          <PageTitle className="text-30">{filters.city ? `Events in ${filters.city}` : 'Events'}</PageTitle>
+          {!loading && !error && <span className="text-14 text-muted tabular-nums">{visible.length} events</span>}
         </div>
         <EventFilters filters={filters} onChange={updateFilters} onReset={resetFilters} hasActiveFilters={active} />
         {error && <ErrorBanner message={error} onRetry={reload} />}

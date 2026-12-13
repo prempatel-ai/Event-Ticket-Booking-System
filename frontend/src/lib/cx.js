@@ -8,7 +8,7 @@ const BTN_VARIANTS = {
   ghost: 'border border-solid border-field bg-surface text-ink shadow-none hover:bg-canvas-alt',
   plain: 'border-0 bg-transparent text-ink-2 shadow-none hover:text-ink',
 };
-const BTN_SIZES = { default: 'min-h-10 px-4', sm: 'min-h-8 px-3 text-13' };
+const BTN_SIZES = { default: 'min-h-10 px-4', sm: 'min-h-10 px-3 text-13' };
 const BTN_ICON_ONLY = { default: 'w-control h-control px-0', sm: 'w-9 h-9 px-0' };
 const BTN_DISABLED = 'bg-chip text-subtle border-line cursor-not-allowed shadow-none';
 export const SEG_ITEM_BASE =

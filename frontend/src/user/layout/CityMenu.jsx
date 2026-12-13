@@ -1,18 +1,63 @@
-import { Select } from '../../ui/index.js';
+import { useMenu } from '../../lib/useMenu.js';
+import { BottomSheet, Button, Icon } from '../../ui/index.js';
 
-/** City selector persisted in localStorage (`eventhub.city`). */
-export function CityMenu({ city, cities = [], onChange }) {
-  const options = [
-    { value: '', label: 'All cities' },
-    ...cities.map((c) => ({ value: c, label: c })),
-  ];
+function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown }) {
   return (
-    <Select
-      aria-label="City"
-      value={city}
-      onChange={(e) => onChange(e.target.value)}
-      options={options}
-      className="w-36"
-    />
+    <>
+      {options.map((opt, idx) => (
+        <Button
+          key={opt.value || 'all'}
+          ref={(el) => { itemRefs.current[idx] = el; }}
+          variant="plain"
+          role="menuitem"
+          onKeyDown={(e) => onMenuKeyDown(idx, e)}
+          onClick={() => onSelect(opt.value)}
+          className="w-full justify-between px-3 py-2 text-14 font-normal text-ink hover:bg-canvas-alt rounded-6"
+        >
+          <span>{opt.label}</span>
+          {city === opt.value && <Icon name="check" size={16} className="text-brand" />}
+        </Button>
+      ))}
+    </>
+  );
+}
+
+/** Accessible popover / mobile bottom-sheet city selector without native select. */
+export function CityMenu({ city, cities = [], onChange, compact = false }) {
+  const options = [{ value: '', label: 'All cities' }, ...cities.map((c) => ({ value: c, label: c }))];
+  const { open, setOpen, wrapRef, btnRef, itemRefs, onMenuKeyDown } = useMenu(options.length);
+  if (cities.length === 0) return null;
+
+  const rawLabel = city || 'All cities';
+  const label = compact && rawLabel.length > 10 ? `${rawLabel.slice(0, 10)}…` : rawLabel;
+  const select = (val) => { onChange(val); setOpen(false); btnRef.current?.focus(); };
+  const handleKey = (idx, e) => {
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+      const hit = options.findIndex((o) => o.label.toLowerCase().startsWith(e.key.toLowerCase()));
+      if (hit >= 0) itemRefs.current[hit]?.focus();
+    } else onMenuKeyDown(idx, e);
+  };
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <Button ref={btnRef} variant="plain" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="px-3 text-13 font-medium text-ink">
+        <Icon name="pin" size={16} className="text-muted" />
+        <span>{label}</span>
+        <Icon name="chevronDown" size={16} className="text-muted" />
+      </Button>
+      {open && !compact && (
+        <div role="menu" className="absolute right-0 mt-1.5 w-60 max-h-80 overflow-y-auto bg-surface border border-solid border-line rounded-10 shadow-hairline p-1 z-30">
+          <CityOptions options={options} city={city} itemRefs={itemRefs} onSelect={select} onMenuKeyDown={handleKey} />
+        </div>
+      )}
+      {compact && (
+        <BottomSheet open={open} onClose={() => setOpen(false)} titleId="city-sheet-title">
+          <div className="p-4 space-y-2">
+            <h2 id="city-sheet-title" className="text-16 font-semibold text-ink px-2">Select city</h2>
+            <CityOptions options={options} city={city} itemRefs={itemRefs} onSelect={select} onMenuKeyDown={handleKey} />
+          </div>
+        </BottomSheet>
+      )}
+    </div>
   );
 }

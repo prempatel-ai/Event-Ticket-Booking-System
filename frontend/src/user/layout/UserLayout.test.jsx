@@ -21,8 +21,8 @@ describe('UserLayout', () => {
         </AuthProvider>
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Log in' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Sign up' }).length).toBeGreaterThan(0);
     expect(screen.queryByText('AK')).not.toBeInTheDocument();
   });
 
@@ -42,9 +42,9 @@ describe('UserLayout', () => {
         </AuthProvider>
       </MemoryRouter>
     );
+    await user.click(screen.getAllByRole('button', { name: 'Account menu' })[0]);
     expect(screen.getByText('Maya Rao')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Account menu' }));
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
-    expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Log in' }).length).toBeGreaterThan(0);
   });
 });

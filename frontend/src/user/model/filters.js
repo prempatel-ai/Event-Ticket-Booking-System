@@ -6,6 +6,8 @@ export const DEFAULT_FILTERS = {
   dateFrom: '',
   dateTo: '',
   pricePreset: 'any',
+  minPrice: '',
+  maxPrice: '',
   availableOnly: false,
   sort: 'soonest',
 };
@@ -45,7 +47,14 @@ function resolveDateBounds(filters, now) {
   return {};
 }
 
-function resolvePriceBounds(pricePreset) {
+function resolvePriceBounds(filters) {
+  const { pricePreset, minPrice, maxPrice } = filters;
+  if (pricePreset === 'custom') {
+    return {
+      ...(minPrice !== '' ? { min_price: String(minPrice) } : {}),
+      ...(maxPrice !== '' ? { max_price: String(maxPrice) } : {}),
+    };
+  }
   if (pricePreset === 'free') return { max_price: '0' };
   if (pricePreset === 'under500') return { max_price: '500' };
   if (pricePreset === '500to1500') return { min_price: '500', max_price: '1500' };
@@ -61,7 +70,7 @@ export function buildSearchParams(filters, now = new Date()) {
   if (filters.q?.trim()) params.set('q', filters.q.trim());
   const dates = resolveDateBounds(filters, now);
   Object.entries(dates).forEach(([k, v]) => params.set(k, v));
-  const prices = resolvePriceBounds(filters.pricePreset);
+  const prices = resolvePriceBounds(filters);
   Object.entries(prices).forEach(([k, v]) => params.set(k, v));
   return params;
 }

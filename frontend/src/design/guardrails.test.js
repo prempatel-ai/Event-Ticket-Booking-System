@@ -169,4 +169,14 @@ describe('frontend design and code guardrails', () => {
       expect(/unsplash|pexels|bg-gradient-|animate-shimmer|backdrop-blur/.test(text), `Disallowed pattern in ${rel(file)}`).toBe(false);
     }
   });
+
+  test('no native select elements in user browsing chrome', () => {
+    const chromeFiles = allSrcFiles().filter(
+      (p) => rel(p).startsWith('user/layout/') || /EventFilters|FilterMenus|FiltersSheet/.test(rel(p))
+    );
+    for (const file of chromeFiles) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(/<select\b|<Select\b/.test(text), `Native select found in ${rel(file)}`).toBe(false);
+    }
+  });
 });

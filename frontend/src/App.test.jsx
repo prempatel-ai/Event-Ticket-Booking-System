@@ -10,14 +10,14 @@ describe('App routing', () => {
     localStorage.clear();
   });
 
-  test('root renders public Upcoming events page', async () => {
+  test('root renders public Events page', async () => {
     installFetchStub(() => ({ body: [] }));
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('heading', { level: 1, name: 'Upcoming events' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument();
   });
 
   test('unknown route shows NotFoundPage', () => {
