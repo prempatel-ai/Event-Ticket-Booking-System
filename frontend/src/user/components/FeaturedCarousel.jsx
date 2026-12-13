@@ -13,6 +13,12 @@ const BANNER_TONES = {
   movie: 'bg-brand-tint',
 };
 
+function buildRingTrack(events) {
+  const track = [...events];
+  while (track.length < 4) track.push(...events);
+  return track;
+}
+
 function BannerCard({ ev, now, single = false, duplicate = false }) {
   const { day, time } = formatEventDate(ev.startsAt, now);
   const coverUrl = ev.coverImageUrl || ev.images?.[0]?.url || '';
@@ -53,21 +59,27 @@ function BannerCard({ ev, now, single = false, duplicate = false }) {
   );
 }
 
-/** Seamless infinite auto-scrolling strip of clickable featured event banners (pauses on hover). */
+/** Seamless infinite ring scroller of clickable featured event banners (never cuts off). */
 export function FeaturedCarousel({ events }) {
   const now = useNow();
   if (!events || events.length === 0) return null;
   if (events.length === 1) return <BannerCard ev={events[0]} now={now} single />;
 
+  const ring = buildRingTrack(events);
+
   return (
     <div className="overflow-hidden">
-      <div className="animate-featured-scroll flex w-max gap-4">
-        {events.map((ev) => (
-          <BannerCard key={`a-${ev.id}`} ev={ev} now={now} />
-        ))}
-        {events.map((ev) => (
-          <BannerCard key={`b-${ev.id}`} ev={ev} now={now} duplicate />
-        ))}
+      <div className="animate-featured-scroll flex w-max">
+        <div className="flex shrink-0 gap-4 pr-4">
+          {ring.map((ev, idx) => (
+            <BannerCard key={`a-${ev.id}-${idx}`} ev={ev} now={now} duplicate={idx >= events.length} />
+          ))}
+        </div>
+        <div className="flex shrink-0 gap-4 pr-4" aria-hidden="true">
+          {ring.map((ev, idx) => (
+            <BannerCard key={`b-${ev.id}-${idx}`} ev={ev} now={now} duplicate />
+          ))}
+        </div>
       </div>
     </div>
   );
