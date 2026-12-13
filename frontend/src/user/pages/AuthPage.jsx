@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { GoogleSignInButton } from '../../auth/GoogleSignInButton.jsx';
 import { useAuth } from '../../auth/useAuth.js';
-import { Button, ErrorBanner, Field, Input, PageTitle, TextLink } from '../../ui/index.js';
+import { BrandLogo, Button, ErrorBanner, Field, Input, PageTitle, TextLink } from '../../ui/index.js';
 
 export function resolveSafeNext(rawNext) {
   if (!rawNext || typeof rawNext !== 'string') return '/';
@@ -81,7 +81,9 @@ function AuthShowcase() {
   return (
     <div className="hidden lg:flex flex-1 p-6">
       <div className="flex w-full flex-col justify-between rounded-16 bg-warning-soft p-12">
-        <Link to="/" className="text-24 font-bold text-brand no-underline">EventHub</Link>
+        <Link to="/" className="no-underline" aria-label="EventHub Home">
+          <BrandLogo size="md" />
+        </Link>
         <div className="space-y-3 max-w-md">
           <h2 className="m-0 text-30 font-semibold text-ink leading-tight">Live events, booked in seconds.</h2>
           <p className="m-0 text-15 text-ink-2">Concerts, comedy, theatre, sports, and conferences with transparent pricing and instant seat confirmation.</p>

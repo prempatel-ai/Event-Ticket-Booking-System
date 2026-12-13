@@ -3,6 +3,7 @@ export { AccountIcon, AvatarDropdown } from './AvatarDropdown.jsx';
 export { Badge } from './Badge.jsx';
 export { BarChart } from './BarChart.jsx';
 export { BottomSheet } from './BottomSheet.jsx';
+export { BrandLogo } from './BrandLogo.jsx';
 export { Button } from './Button.jsx';
 export { Calendar } from './Calendar.jsx';
 export { CalendarDropdown } from './CalendarDropdown.jsx';

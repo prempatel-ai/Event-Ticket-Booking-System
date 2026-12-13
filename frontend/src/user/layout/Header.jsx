@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../../ui/index.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { CategoryTabs } from './CategoryTabs.jsx';
 import { CityMenu } from './CityMenu.jsx';
@@ -9,7 +10,9 @@ function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, citie
   return (
     <div className="md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
-        <Link to="/" className="text-20 font-extrabold text-brand no-underline tracking-tight" aria-label="EventHub Home">EventHub</Link>
+        <Link to="/" className="no-underline" aria-label="EventHub Home">
+          <BrandLogo size="sm" />
+        </Link>
         <AccountMenu />
       </div>
       {showFilters && (
@@ -40,7 +43,9 @@ export function Header({
   return (
     <header className="sticky top-0 z-20 border-0 border-b border-solid border-line bg-surface">
       <div className="box-border mx-auto hidden max-w-[1280px] items-center justify-between gap-6 px-10 h-20 md:flex">
-        <Link to="/" className="text-24 font-extrabold text-brand no-underline tracking-tight" aria-label="EventHub Home">EventHub</Link>
+        <Link to="/" className="no-underline" aria-label="EventHub Home">
+          <BrandLogo size="md" />
+        </Link>
         <AccountMenu />
       </div>
       {showFilters && (

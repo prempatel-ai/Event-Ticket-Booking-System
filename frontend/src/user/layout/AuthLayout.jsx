@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Logo } from '../../ui/index.js';
+import { BrandLogo } from '../../ui/index.js';
 
 /** Minimal distraction-free layout for /login and /register (brand bar only, no footer). */
 export function AuthLayout({ children }) {
@@ -8,7 +8,7 @@ export function AuthLayout({ children }) {
       <header className="h-16 border-b border-line bg-surface">
         <div className="mx-auto flex h-full max-w-[1200px] items-center px-4 sm:px-6">
           <Link to="/" className="no-underline" aria-label="EventHub Home">
-            <Logo size={32} />
+            <BrandLogo size="sm" />
           </Link>
         </div>
       </header>

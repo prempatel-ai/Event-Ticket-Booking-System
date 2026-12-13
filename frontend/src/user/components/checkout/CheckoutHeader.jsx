@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../../auth/useAuth.js';
 import { cx } from '../../../lib/cx.js';
 import { initials } from '../../../lib/format.js';
+import { BrandLogo } from '../../../ui/index.js';
 
 const STEPS = [
   { id: 1, label: '1. Select' },
@@ -18,8 +19,8 @@ export function CheckoutHeader({ eventId, step }) {
     <header className="sticky top-0 z-20 border-0 border-b border-solid border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
         <div className="flex items-center gap-7">
-          <Link to="/" className="text-24 font-bold text-ink no-underline tracking-tight">
-            EventHub
+          <Link to="/" className="no-underline" aria-label="EventHub Home">
+            <BrandLogo size="sm" />
           </Link>
           <Link to={`/events/${eventId}`} className="text-14 font-semibold text-brand no-underline hover:underline">
             Back to event
