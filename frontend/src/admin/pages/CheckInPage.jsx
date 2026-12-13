@@ -31,7 +31,7 @@ export function CheckInPage() {
     t.ref.toLowerCase().includes(code.trim().toLowerCase())
   );
 
-  if (ev.loading) {
+  if (ev.loading && !ev.data) {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader title="Gate check-in" />

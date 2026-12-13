@@ -70,7 +70,7 @@ export function OverviewPage() {
   const ov = useAsync(() => adminApi.overview(), []);
   const ev = useAsync(() => adminApi.events.list({ now }), [nowKey]);
 
-  if (ov.loading || ev.loading) return <OverviewSkeleton />;
+  if ((ov.loading && !ov.data) || (!isDesktop && ev.loading && !ev.data)) return <OverviewSkeleton />;
   if (ov.error || ev.error) {
     return (
       <ErrorBanner

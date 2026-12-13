@@ -36,7 +36,7 @@ function DesktopTable({ rows, onEdit, onAddSeats, onBookings, onCopy }) {
 /** Loading/error/empty/table/card body for `EventsPanel`. */
 export function EventsListBody(props) {
   const { isDesktop, listState, events, visible, hasFilter, onClear, reloadAll } = props;
-  if (listState.loading) return <TableSkeleton rows={5} label="Loading events…" />;
+  if (listState.loading && !listState.data) return <TableSkeleton rows={5} label="Loading events…" />;
   if (listState.error) return <ErrorBanner message="Couldn't load events." onRetry={reloadAll} />;
   if (events.length === 0) {
     return (
@@ -48,21 +48,18 @@ export function EventsListBody(props) {
       />
     );
   }
-  if (!isDesktop) {
-    return (
-      <div className="flex flex-col gap-4">
-        {visible.map((ev) => (
-          <EventCard
-            key={ev.id}
-            event={ev}
-            onEdit={() => props.onEdit(ev.id)}
-            onAddSeats={() => props.onAddSeats(ev)}
-          />
-        ))}
-      </div>
-    );
-  }
-  return (
+  const content = !isDesktop ? (
+    <div className="flex flex-col gap-4">
+      {visible.map((ev) => (
+        <EventCard
+          key={ev.id}
+          event={ev}
+          onEdit={() => props.onEdit(ev.id)}
+          onAddSeats={() => props.onAddSeats(ev)}
+        />
+      ))}
+    </div>
+  ) : (
     <DesktopTable
       rows={visible}
       onEdit={props.onEdit}
@@ -70,5 +67,11 @@ export function EventsListBody(props) {
       onBookings={props.onBookings}
       onCopy={props.onCopy}
     />
+  );
+
+  return (
+    <div className={listState.loading ? 'opacity-60 transition-opacity' : undefined}>
+      {content}
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ADMIN_NAV } from './admin/adminNav.js';
 import { AdminLayout } from './admin/layout/AdminLayout.jsx';
 import { ActivityPage } from './admin/pages/ActivityPage.jsx';
@@ -27,13 +27,23 @@ const PAGES = {
   'check-in': CheckInPage,
 };
 
-const wrapAdmin = (crumb, navCounts, el) => (
-  <RequireAdmin>
-    <AdminLayout crumb={crumb} navCounts={navCounts}>
-      {el}
-    </AdminLayout>
-  </RequireAdmin>
-);
+const EXTRA_CRUMBS = {
+  '/admin/events/new': 'New event',
+  '/admin/activity': 'Activity',
+};
+
+function AdminShellRoute({ navCounts }) {
+  const { pathname } = useLocation();
+  const navMatch = ADMIN_NAV.find((item) => item.path === pathname);
+  const crumb = navMatch?.crumb || EXTRA_CRUMBS[pathname] || 'Overview';
+  return (
+    <RequireAdmin>
+      <AdminLayout crumb={crumb} navCounts={navCounts}>
+        <Outlet />
+      </AdminLayout>
+    </RequireAdmin>
+  );
+}
 
 /** Application route table wiring public user pages, protected booking routes, and admin console. */
 export function AppRoutes() {
@@ -54,12 +64,14 @@ export function AppRoutes() {
             <Route path="/checkout/:id" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
             <Route path="/bookings" element={<RequireAuth><BookingsPage /></RequireAuth>} />
             <Route path="/bookings/:id" element={<RequireAuth><BookingConfirmedPage /></RequireAuth>} />
-            {ADMIN_NAV.map((item) => {
-              const Page = PAGES[item.id];
-              return <Route key={item.id} path={item.path} element={wrapAdmin(item.crumb, navCounts, <Page />)} />;
-            })}
-            <Route path="/admin/events/new" element={wrapAdmin('New event', navCounts, <NewEventPage />)} />
-            <Route path="/admin/activity" element={wrapAdmin('Activity', navCounts, <ActivityPage />)} />
+            <Route element={<AdminShellRoute navCounts={navCounts} />}>
+              {ADMIN_NAV.map((item) => {
+                const Page = PAGES[item.id];
+                return <Route key={item.id} path={item.path} element={<Page />} />;
+              })}
+              <Route path="/admin/events/new" element={<NewEventPage />} />
+              <Route path="/admin/activity" element={<ActivityPage />} />
+            </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </ToastProvider>

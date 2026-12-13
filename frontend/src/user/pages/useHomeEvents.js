@@ -35,5 +35,16 @@ export function useHomeEvents() {
   const cities = useMemo(() => [...new Set(events.map((e) => e.city).filter(Boolean))].sort(), [events]);
   const active = hasServerFilters(filters) || filters.availableOnly || filters.sort !== 'soonest';
 
-  return { filters, visible, cities, active, loading, error: error?.message || '', reload, updateFilters, resetFilters };
+  return {
+    filters,
+    visible,
+    cities,
+    active,
+    loading: loading && !data,
+    refreshing: loading && Boolean(data),
+    error: error?.message || '',
+    reload,
+    updateFilters,
+    resetFilters,
+  };
 }

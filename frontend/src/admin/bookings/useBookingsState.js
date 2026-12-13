@@ -45,6 +45,7 @@ function useBookingResults(query, countsQuery, isDesktop, page, selectedId) {
   ];
   return {
     loading: listRes.loading && !listRes.data,
+    refreshing: listRes.loading && Boolean(listRes.data),
     rows,
     visible,
     active,

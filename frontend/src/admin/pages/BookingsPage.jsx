@@ -50,12 +50,14 @@ function BookingsListCard({ s }) {
           onAction={s.onClear}
         />
       ) : (
-        <BookingsTable
-          rows={s.visible}
-          selectedId={s.active?.id}
-          isDesktop={s.isDesktop}
-          onSelect={s.setSelectedId}
-        />
+        <div className={s.refreshing ? 'opacity-60 transition-opacity' : undefined}>
+          <BookingsTable
+            rows={s.visible}
+            selectedId={s.active?.id}
+            isDesktop={s.isDesktop}
+            onSelect={s.setSelectedId}
+          />
+        </div>
       )}
       <Pagination
         isDesktop={s.isDesktop}
