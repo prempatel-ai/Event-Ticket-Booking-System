@@ -26,7 +26,6 @@ function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown }) {
 export function CityMenu({ city, cities = [], onChange, compact = false, pill = false }) {
   const options = [{ value: '', label: 'All cities' }, ...cities.map((c) => ({ value: c, label: c }))];
   const { open, setOpen, wrapRef, btnRef, itemRefs, onMenuKeyDown } = useMenu(options.length);
-  if (cities.length === 0) return null;
 
   const rawLabel = city || 'All cities';
   const label = compact && rawLabel.length > 10 ? `${rawLabel.slice(0, 10)}…` : rawLabel;

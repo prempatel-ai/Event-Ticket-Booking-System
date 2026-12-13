@@ -36,7 +36,7 @@ export function SearchPill({ city, cities, onCityChange, datePreset = 'any', onD
   return (
     <div className="box-border mx-auto flex h-[68px] max-w-[760px] items-center rounded-[48px] border border-solid border-field bg-surface shadow-seg px-2">
       <CityMenu pill city={city} cities={cities} onChange={onCityChange} />
-      {cities.length > 0 && <div className="h-8 w-px bg-line shrink-0" aria-hidden="true" />}
+      <div className="h-8 w-px bg-line shrink-0" aria-hidden="true" />
       {onDateChange && (
         <>
           <WhenSegment datePreset={datePreset} onDateChange={onDateChange} />
