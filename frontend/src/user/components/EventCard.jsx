@@ -5,7 +5,7 @@ import { Button } from '../../ui/index.js';
 import { useWishlist } from '../model/useWishlist.js';
 import { EventImage } from './EventImage.jsx';
 
-/** Clean AirHome-style event card with square poster tile, wishlist heart, and 4 text lines. */
+/** Clean AirHome-style event card with square poster tile, 4 text lines, and visible wishlist button. */
 export function EventCard({ event }) {
   const now = useNow();
   const { has, toggle } = useWishlist();
@@ -23,24 +23,24 @@ export function EventCard({ event }) {
 
   return (
     <Link to={`/events/${event.id}`} className="block no-underline group min-w-0">
-      <div className="relative">
-        <EventImage event={event} square />
-        <Button
-          variant="plain"
-          size="sm"
-          iconOnly
-          icon={saved ? 'heartFilled' : 'heart'}
-          aria-label={saved ? `Remove ${event.name} from wishlist` : `Save ${event.name} to wishlist`}
-          aria-pressed={saved}
-          onClick={onToggle}
-          className={`absolute top-3 right-3 h-9 w-9 rounded-full bg-surface shadow-hairline ${saved ? 'text-danger hover:text-danger' : 'text-ink hover:text-brand'}`}
-        />
-      </div>
+      <EventImage event={event} square />
       <div className="mt-3 space-y-0.5 text-14 leading-snug">
         <h3 className="m-0 text-15 font-semibold text-ink group-hover:text-brand truncate">{event.name}</h3>
         <p className="m-0 text-muted truncate">{event.venue}{event.city ? `, ${event.city}` : ''}</p>
         <p className="m-0 text-muted tabular-nums">{day}, {time}</p>
-        <p className="m-0 pt-1 font-semibold text-ink tabular-nums">{statusOrPrice}</p>
+        <div className="pt-1 flex items-center justify-between gap-2">
+          <span className="font-semibold text-ink tabular-nums">{statusOrPrice}</span>
+          <Button
+            variant="plain"
+            size="sm"
+            iconOnly
+            icon={saved ? 'heartFilled' : 'heart'}
+            aria-label={saved ? `Remove ${event.name} from wishlist` : `Save ${event.name} to wishlist`}
+            aria-pressed={saved}
+            onClick={onToggle}
+            className={`h-8 w-8 rounded-full ${saved ? 'text-danger hover:text-danger' : 'text-muted hover:text-ink'}`}
+          />
+        </div>
       </div>
     </Link>
   );
