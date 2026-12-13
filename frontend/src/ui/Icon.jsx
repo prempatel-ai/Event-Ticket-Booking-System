@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { APP_ICONS } from './appIcons.js';
 import { ICONS } from './icons.js';
 
 function parseSvgChildren(markup) {
@@ -19,7 +20,7 @@ function parseSvgChildren(markup) {
  * @param {{ name: keyof typeof ICONS, size?: number, label?: string, className?: string }} props
  */
 export function Icon({ name, size = 20, label, className, ...rest }) {
-  const markup = ICONS[name];
+  const markup = ICONS[name] ?? APP_ICONS[name];
   if (!markup) {
     throw new Error(`Unknown icon name: "${name}"`);
   }
