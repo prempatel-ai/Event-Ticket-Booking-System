@@ -176,7 +176,23 @@ export function CheckInPage() {
           )}
         </div>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="sm:hidden grid grid-cols-3 gap-2 bg-surface border border-solid border-line rounded-12 p-3">
+        <div>
+          <div className="text-11 text-muted">Checked in</div>
+          <div className="text-16 font-semibold text-ink">
+            {stats.checkedIn} / {stats.capacity}
+          </div>
+        </div>
+        <div>
+          <div className="text-11 text-muted">To arrive</div>
+          <div className="text-16 font-semibold text-ink">{stats.stillToArrive}</div>
+        </div>
+        <div>
+          <div className="text-11 text-muted">Progress</div>
+          <div className="text-16 font-semibold text-ink">{stats.percent}%</div>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6">
           <ScannerCard
             mode={mode}

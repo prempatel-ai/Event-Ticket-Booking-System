@@ -69,7 +69,7 @@ function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
 
   return (
     <>
-      <div className="relative h-72 sm:h-80 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
+      <div className="relative aspect-[4/3] sm:aspect-auto sm:h-80 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
         <video
           ref={videoRef}
           muted
@@ -77,7 +77,7 @@ function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
           className={cameraOn ? 'absolute inset-0 w-full h-full object-cover' : 'hidden'}
         />
         <canvas ref={canvasRef} className="hidden" />
-        <span className="absolute z-10 top-3 left-3 bg-surface/15 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
+        <span className="absolute z-10 top-3 left-3 bg-surface/20 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
           {cameraOn ? 'Scanning live…' : 'Camera ready'}
         </span>
         <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 grid place-items-center pointer-events-none">
@@ -85,18 +85,20 @@ function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
           <span className="absolute top-0 right-0 w-7 h-7 border-0 border-t-2 border-r-2 border-solid border-surface rounded-tr-8" />
           <span className="absolute bottom-0 left-0 w-7 h-7 border-0 border-b-2 border-l-2 border-solid border-surface rounded-bl-8" />
           <span className="absolute bottom-0 right-0 w-7 h-7 border-0 border-b-2 border-r-2 border-solid border-surface rounded-br-8" />
-          <span className="w-32 sm:w-36 h-0.5 bg-brand-light rounded-full" />
+          <span
+            className={`w-32 sm:w-36 h-0.5 bg-brand-light rounded-full ${cameraOn ? 'animate-pulse' : ''}`}
+          />
         </div>
         <span className="absolute z-10 bottom-3 inset-x-4 text-center text-field text-12 sm:text-13 leading-snug">
           {camError || (cameraOn ? 'Point camera at the guest QR code' : 'Tap Start camera or Enter code to check in')}
         </span>
       </div>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mt-3">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mt-3.5">
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Button
             variant={cameraOn ? 'ghost' : 'primary'}
             onClick={cameraOn ? stopCamera : startCamera}
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto h-11 sm:h-10 text-15 sm:text-14"
           >
             {cameraOn ? 'Stop camera' : 'Start camera'}
           </Button>
