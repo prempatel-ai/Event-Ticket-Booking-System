@@ -1,9 +1,9 @@
 import { useMenu } from '../../lib/useMenu.js';
 import { BottomSheet, Button, Icon } from '../../ui/index.js';
 
-function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown }) {
+function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown, grid = false }) {
   return (
-    <>
+    <div className={grid ? 'grid grid-cols-2 gap-1' : 'flex flex-col gap-0.5'}>
       {options.map((opt, idx) => (
         <Button
           key={opt.value || 'all'}
@@ -12,13 +12,15 @@ function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown }) {
           role="menuitem"
           onKeyDown={(e) => onMenuKeyDown(idx, e)}
           onClick={() => onSelect(opt.value)}
-          className="w-full justify-between px-3 py-2 text-14 font-normal text-ink hover:bg-canvas-alt rounded-6"
+          className={`w-full justify-between px-3 py-2 text-13 font-medium rounded-8 hover:bg-canvas-alt ${
+            grid && opt.value === '' ? 'col-span-2' : ''
+          } ${city === opt.value ? 'text-brand bg-brand-soft/50' : 'text-ink'}`}
         >
-          <span>{opt.label}</span>
-          {city === opt.value && <Icon name="check" size={16} className="text-brand" />}
+          <span className="truncate">{opt.label}</span>
+          {city === opt.value && <Icon name="check" size={14} className="text-brand shrink-0" />}
         </Button>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -47,8 +49,8 @@ export function CityMenu({ city, cities = [], onChange, compact = false, pill = 
         )}
       </Button>
       {open && !compact && (
-        <div role="menu" className="absolute left-0 mt-2 w-60 max-h-80 overflow-y-auto bg-surface border border-solid border-line rounded-12 shadow-seg p-1.5 z-30">
-          <CityOptions options={options} city={city} itemRefs={itemRefs} onSelect={select} onMenuKeyDown={handleKey} />
+        <div role="menu" className="absolute left-0 mt-2 w-[340px] max-h-96 overflow-y-auto no-scrollbar bg-surface border border-solid border-line rounded-12 shadow-seg p-2 z-30">
+          <CityOptions options={options} city={city} itemRefs={itemRefs} onSelect={select} onMenuKeyDown={handleKey} grid />
         </div>
       )}
       {compact && (

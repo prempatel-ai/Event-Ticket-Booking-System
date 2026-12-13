@@ -6,3 +6,12 @@ body {
   font-variant-numeric: tabular-nums;
   @apply font-sans text-ink bg-canvas;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
