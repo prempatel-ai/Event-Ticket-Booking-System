@@ -76,4 +76,27 @@ describe('AuthPage', () => {
       expect(screen.getByText('A user with this email already exists.')).toBeInTheDocument()
     );
   });
+
+  it('renders AuthLayout without header Log in/Sign up buttons, toggles password visibility, and links back to events', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/login" element={<AuthPage mode="login" />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument();
+
+    const pw = screen.getByLabelText('Password');
+    expect(pw).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(pw).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true');
+  });
 });
