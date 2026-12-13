@@ -92,6 +92,7 @@ def test_returns_event_object_matching_api_md(admin_client, fixed_clock) -> None
         "seats_available",
         "has_started",
         "is_sold_out",
+        "lineup",
     ]
     assert data["has_started"] is False
     assert data["is_sold_out"] is False

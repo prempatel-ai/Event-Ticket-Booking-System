@@ -114,6 +114,7 @@ def test_response_matches_event_object_shape(admin_client, fixed_clock) -> None:
         "seats_available",
         "has_started",
         "is_sold_out",
+        "lineup",
     ]
 
 
@@ -351,15 +352,6 @@ def test_non_integer_id_returns_404_envelope(admin_client, fixed_clock) -> None:
     )
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
-
-
-@pytest.mark.django_db
-def test_get_event_detail_returns_405_envelope(admin_client) -> None:
-    """GET /api/events/{id} returns 405 method_not_allowed envelope."""
-    event = make_event()
-    response = admin_client.get(_detail_url(event.id))
-    assert response.status_code == 405
-    assert response.json()["error"]["code"] == "method_not_allowed"
 
 
 @pytest.mark.django_db

@@ -66,6 +66,11 @@ ENDPOINTS: tuple[EndpointSpec, ...] = (
         expectations={"anon": 200, "user": 200, "admin": 200},
     ),
     EndpointSpec(
+        method="GET",
+        route="/api/events/{id}",
+        expectations={"anon": 200, "user": 200, "admin": 200},
+    ),
+    EndpointSpec(
         method="POST",
         route="/api/events",
         expectations={"anon": 401, "user": 403, "admin": 201},
