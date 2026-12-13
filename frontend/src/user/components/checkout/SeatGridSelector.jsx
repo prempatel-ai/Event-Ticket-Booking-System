@@ -29,19 +29,23 @@ function SeatRow({ row, selected, onToggle }) {
         const isSold = row.sold.includes(num);
         const isSel = selected.includes(code);
         return (
-          <Button
+          <button
             key={code}
-            variant="plain"
+            type="button"
             disabled={isSold}
             aria-label={`Seat ${code} ${isSold ? 'sold' : isSel ? 'selected' : 'available'}`}
             onClick={() => onToggle(code)}
             className={cx(
-              'h-8 w-8 min-h-0 px-0 text-12 font-semibold rounded-6 border border-solid',
-              isSold ? 'border-line bg-chip text-muted' : isSel ? 'border-brand bg-brand text-surface hover:text-surface' : 'border-brand bg-surface text-brand hover:bg-brand-soft'
+              'inline-flex items-center justify-center h-8 w-8 text-12 font-semibold rounded-6 border border-solid transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2',
+              isSold
+                ? 'border-line bg-chip text-muted cursor-not-allowed opacity-70'
+                : isSel
+                  ? 'border-brand bg-brand text-surface cursor-pointer'
+                  : 'border-brand bg-surface text-brand hover:bg-brand-soft cursor-pointer'
             )}
           >
             {num}
-          </Button>
+          </button>
         );
       })}
     </div>
@@ -51,9 +55,9 @@ function SeatRow({ row, selected, onToggle }) {
 function SeatLegend() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-6 pt-2 text-13 text-ink-2">
-      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-brand bg-surface" />Available</div>
-      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-brand bg-brand" />Selected</div>
-      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-line bg-chip" />Sold</div>
+      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-solid border-brand bg-surface" />Available</div>
+      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-solid border-brand bg-brand" />Selected</div>
+      <div className="flex items-center gap-2"><span className="h-4 w-4 rounded-4 border border-solid border-line bg-chip" />Sold</div>
     </div>
   );
 }
