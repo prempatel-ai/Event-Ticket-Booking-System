@@ -305,3 +305,27 @@ def test_bookings_work_on_demo_events(auth_client, fixed_clock) -> None:
     by_code = {item["code"]: item for item in all_res.json()}
     assert by_code["DEMO-SPT-002"]["seats_available"] == 0
     assert by_code["DEMO-SPT-002"]["is_sold_out"] is True
+
+
+@pytest.mark.django_db
+def test_seed_demo_events_creates_lineup_for_at_least_six_events(fixed_clock) -> None:
+    """At least 6 seeded demo events include non-empty ordered lineup performers."""
+    _run_seed()
+    events_with_lineup = [event for event in Event.objects.all() if event.lineup.count() >= 1]
+    assert len(events_with_lineup) >= 6
+    for event in events_with_lineup:
+        orders = list(event.lineup.order_by("sort_order").values_list("sort_order", flat=True))
+        assert orders == list(range(len(orders)))
+
+
+@pytest.mark.django_db
+def test_seed_demo_events_does_not_overwrite_or_duplicate_lineup_on_rerun(fixed_clock) -> None:
+    """Re-running seed_demo_events preserves existing lineup and adds no duplicates."""
+    _run_seed()
+    first_event = Event.objects.get(code="DEMO-CON-001")
+    initial_names = list(first_event.lineup.order_by("sort_order").values_list("name", flat=True))
+    assert len(initial_names) >= 1
+
+    first_event.lineup.all().delete()
+    _run_seed()
+    assert first_event.lineup.count() == 0
