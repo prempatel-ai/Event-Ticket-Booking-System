@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Badge, Button, Card, ErrorBanner, Muted, PageTitle, SectionTitle, TicketQR } from '../../ui/index.js';
+import { Badge, Button, Card, ErrorBanner, Icon, Muted, PageTitle, SectionTitle, TicketQR } from '../../ui/index.js';
 import { listMyBookings } from '../api/userApi.js';
 import { EventImage } from '../components/EventImage.jsx';
 import { TicketSkeleton } from '../components/skeletons/TicketSkeleton.jsx';
@@ -20,6 +20,40 @@ function TicketStatusBadge({ booking, now }) {
     );
   }
   return <Badge tone="ok">Confirmed</Badge>;
+}
+
+function ConfirmationHeader({ booking }) {
+  const used = Boolean(booking?.checkedInAt);
+  const cancelled = booking?.status === 'cancelled';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center gap-4">
+        <span
+          aria-hidden="true"
+          className={`w-12 h-12 rounded-full grid place-items-center shrink-0 ${
+            cancelled ? 'bg-danger-soft text-danger-deep' : used ? 'bg-brand-soft text-brand' : 'bg-success-soft text-success-ink'
+          }`}
+        >
+          <Icon name={cancelled ? 'xCircle' : 'check'} size={24} />
+        </span>
+        <div>
+          <PageTitle className="text-30">
+            {used ? 'Entry pass (Used)' : 'Booking confirmed'}
+          </PageTitle>
+          <Muted size={14}>
+            {used
+              ? 'This ticket has been scanned and admitted at the gate.'
+              : 'Your ticket has been successfully booked.'}
+          </Muted>
+        </div>
+      </div>
+      {booking && (
+        <Badge tone={cancelled ? 'no' : used ? 'ps' : 'ok'} className="px-3.5 py-1.5 text-13">
+          Booking ID: {booking.reference}
+        </Badge>
+      )}
+    </div>
+  );
 }
 
 function TicketPassCard({ booking, day, time, total, now }) {
@@ -39,19 +73,19 @@ function TicketPassCard({ booking, day, time, total, now }) {
             </span>
           </div>
           <div>
-            <h2 className="m-0 text-20 font-semibold text-ink">{booking.event.name}</h2>
+            <h2 className="m-0 text-20 font-bold text-ink">{booking.event.name}</h2>
             <p className="mt-1 mb-0 text-14 text-muted tabular-nums">
               {day}, {time} · {booking.event.venue}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-14">
+          <div className="grid grid-cols-3 gap-3 border-t border-line-soft pt-4 text-14">
             <div>
               <Muted size={12}>Tickets</Muted>
-              <div className="font-semibold text-ink tabular-nums mt-0.5">{booking.tickets}</div>
+              <div className="font-bold text-ink tabular-nums mt-0.5">{booking.tickets}</div>
             </div>
             <div>
               <Muted size={12}>Price each</Muted>
-              <div className="font-semibold text-ink tabular-nums mt-0.5">{unit}</div>
+              <div className="font-bold text-ink tabular-nums mt-0.5">{unit}</div>
             </div>
             <div className="text-right">
               <Muted size={12}>Total paid</Muted>
@@ -60,12 +94,12 @@ function TicketPassCard({ booking, day, time, total, now }) {
           </div>
         </div>
         <div className="flex flex-col items-center justify-center gap-3 p-6 bg-canvas-alt/60 border-0 border-t sm:border-t-0 sm:border-l border-dashed border-line text-center">
-          <TicketQR value={booking.reference} used={used || cancelled} size={148} />
+          <TicketQR value={booking.reference} used={used || cancelled} size={152} />
           <div className="text-14 font-bold tracking-wider text-ink tabular-nums">
             {booking.reference}
           </div>
           <Muted size={12}>
-            {used ? 'Checked in at gate' : cancelled ? 'Booking cancelled' : 'Scan QR or show code at gate'}
+            {used ? 'Checked in at gate' : cancelled ? 'Booking cancelled' : 'Scan this QR code at the venue'}
           </Muted>
         </div>
       </div>
@@ -86,9 +120,9 @@ function ManageSidebar({ booking, now }) {
 
   return (
     <Card className="p-6 rounded-16 shadow-seg space-y-5">
-      <div className="space-y-2">
+      <div className="space-y-3">
         <SectionTitle>Pass details</SectionTitle>
-        <div className="space-y-1.5 text-13">
+        <div className="space-y-2 text-13">
           <div className="flex justify-between gap-2">
             <span className="text-muted">Reference</span>
             <span className="font-semibold text-ink tabular-nums">{booking.reference}</span>
@@ -100,24 +134,24 @@ function ManageSidebar({ booking, now }) {
             </div>
           )}
           <div className="flex justify-between gap-2">
-            <span className="text-muted">Entry</span>
-            <span className="font-medium text-ink">Gates open 30m prior</span>
+            <span className="text-muted">Entry gates</span>
+            <span className="font-medium text-ink">Open 30 mins prior</span>
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2.5 border-t border-line pt-4">
-        <Button variant="primary" className="w-full min-h-11" onClick={() => navigate('/bookings')}>
+      <div className="flex flex-col gap-2.5 border-t border-line-soft pt-4">
+        <Button variant="primary" className="w-full min-h-11 rounded-full" onClick={() => navigate('/bookings')}>
           View my bookings
         </Button>
         <div className="grid grid-cols-2 gap-2.5">
-          <Button variant="ghost" size="sm" onClick={copyRef}>
+          <Button variant="ghost" size="sm" className="rounded-full" onClick={copyRef}>
             {copied ? 'Copied!' : 'Copy code'}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => window.print()}>
+          <Button variant="ghost" size="sm" className="rounded-full" onClick={() => window.print()}>
             Print pass
           </Button>
         </div>
-        <Button variant="ghost" className="w-full min-h-11" onClick={() => navigate('/')}>
+        <Button variant="ghost" className="w-full min-h-11 rounded-full" onClick={() => navigate('/')}>
           Browse events
         </Button>
       </div>
@@ -131,9 +165,20 @@ function ConfirmedDetails({ booking }) {
   const total = booking.totalPrice === 0 ? 'Free' : formatPrice(booking.totalPrice);
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 items-start">
-      <TicketPassCard booking={booking} day={day} time={time} total={total} now={now} />
-      <ManageSidebar booking={booking} now={now} />
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 items-start">
+        <TicketPassCard booking={booking} day={day} time={time} total={total} now={now} />
+        <ManageSidebar booking={booking} now={now} />
+      </div>
+      <Card className="px-5 py-3.5 rounded-12 bg-canvas-alt/60 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-13 text-muted">
+          <Icon name="info" size={16} className="text-brand shrink-0" />
+          <span>Need to manage or cancel this pass? You can review all your passes anytime.</span>
+        </div>
+        <Link to="/bookings" className="text-13 font-semibold text-brand no-underline hover:underline">
+          Go to My bookings →
+        </Link>
+      </Card>
     </div>
   );
 }
@@ -154,10 +199,8 @@ export function BookingConfirmedPage() {
 
   return (
     <UserLayout>
-      <div className="mx-auto max-w-[1120px] space-y-5">
-        <PageTitle className="text-30">
-          {booking?.checkedInAt ? 'Entry pass (Used)' : 'Booking confirmed'}
-        </PageTitle>
+      <div className="mx-auto max-w-[1120px] space-y-6">
+        <ConfirmationHeader booking={booking} />
         {loading && !booking && <TicketSkeleton />}
         {error && !booking && <ErrorBanner message={error.message || 'Could not load booking.'} onRetry={reload} />}
         {!loading && !error && !booking && <ErrorBanner message="Booking not found." />}
