@@ -4,6 +4,7 @@ from django.urls import path
 
 from apps.events.views import (
     EventAddSeatsView,
+    EventCheckInToggleView,
     EventCoversView,
     EventDetailView,
     EventImageCoverView,
@@ -22,6 +23,7 @@ urlpatterns = [
     path("events/search", EventSearchView.as_view(), name="event-search"),
     path("events/<int:pk>", EventDetailView.as_view(), name="event-detail"),
     path("events/<int:pk>/add-seats", EventAddSeatsView.as_view(), name="event-add-seats"),
+    path("events/<int:pk>/check-in", EventCheckInToggleView.as_view(), name="event-check-in-toggle"),
     path("events/<int:pk>/images", EventImageListCreateView.as_view(), name="event-image-list"),
     path(
         "events/<int:pk>/images/<int:image_id>",

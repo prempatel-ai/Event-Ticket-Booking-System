@@ -87,12 +87,20 @@ function HappeningNowHeader({ eyebrow, statusLabel, statusTone, eventName, venue
  * Live gate check-in summary card for desktop and mobile Overview.
  * @param {{ happeningNow: { eventName: string, venueLabel: string, checkedIn: number, capacity: number, percent: number, stillToArrive: number, scanRate: string, rejected: number, gates?: { name: string, scanned: number, rate: string }[] }, compact?: boolean }} props
  */
-export function HappeningNow({ happeningNow, compact = false }) {
+export function HappeningNow({
+  happeningNow,
+  compact = false,
+  onStartCheckIn,
+  startingCheckIn = false,
+}) {
   const isLive = happeningNow.isLive ?? true;
   const eyebrow = happeningNow.eyebrow || 'Happening now';
   const statusLabel = happeningNow.statusLabel || 'Check-in open';
   const statusTone = happeningNow.statusTone || 'ok';
-  const ctaLabel = happeningNow.ctaLabel || 'Open gate check-in';
+  const ctaLabel = happeningNow.ctaLabel || (isLive ? 'Open gate check-in' : 'Start gate check-in');
+  const checkInUrl = happeningNow.eventId
+    ? `/admin/check-in?event=${happeningNow.eventId}`
+    : '/admin/check-in';
   const metrics = [
     [compact ? 'To arrive' : 'Still to arrive', formatCount(happeningNow.stillToArrive)],
     [compact ? 'Rate' : 'Scan rate', happeningNow.scanRate],
@@ -120,15 +128,20 @@ export function HappeningNow({ happeningNow, compact = false }) {
       />
       <GateMetricsStrip metrics={metrics} />
       {!compact && <ActiveGatesList gates={happeningNow.gates} />}
-      <Button
-        as={Link}
-        to="/admin/check-in"
-        variant={isLive ? 'primary' : 'outline'}
-        fullWidth
-        className="mt-auto no-underline"
-      >
-        {ctaLabel}
-      </Button>
+      {isLive || !onStartCheckIn || !happeningNow.eventId ? (
+        <Button as={Link} to={checkInUrl} fullWidth className="mt-auto no-underline">
+          {ctaLabel}
+        </Button>
+      ) : (
+        <Button
+          fullWidth
+          className="mt-auto"
+          loading={startingCheckIn}
+          onClick={() => onStartCheckIn(happeningNow.eventId)}
+        >
+          {ctaLabel}
+        </Button>
+      )}
     </Card>
   );
 }

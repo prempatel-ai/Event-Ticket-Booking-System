@@ -24,6 +24,7 @@ from apps.events.selectors import (
 )
 from apps.events.serializers import (
     AddSeatsSerializer,
+    EventCheckInToggleSerializer,
     EventDetailSerializer,
     EventImageSerializer,
     EventImageUploadSerializer,
@@ -122,6 +123,25 @@ class EventAddSeatsView(APIView):
         serializer.is_valid(raise_exception=True)
         updated = get_event_service().add_seats(pk, serializer.validated_data["seats"])
         return Response(EventSerializer(updated).data)
+
+
+class EventCheckInToggleView(APIView):
+    """Admin-only endpoint to start or stop gate check-in and notify ticket holders."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def post(self, request: Request, pk: int) -> Response:
+        """Open or close gate check-in for the target event."""
+        serializer = EventCheckInToggleSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        open_check_in = serializer.validated_data.get("open", True)
+        event, notified_users = get_event_service().set_check_in_status(pk, open_check_in)
+        return Response(
+            {
+                "event": EventSerializer(event).data,
+                "notified_users": notified_users,
+            }
+        )
 
 
 def _binary_image_response(data: bytes | memoryview, content_type: str) -> HttpResponse:

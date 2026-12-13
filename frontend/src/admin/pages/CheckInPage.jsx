@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import {
   CHECKIN_EVENTS,
@@ -9,7 +10,7 @@ import {
 import { useNow } from '../../lib/clock.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
 import { useAsync } from '../../lib/useAsync.js';
-import { Select, useToast } from '../../ui/index.js';
+import { Badge, Button, Select, useToast } from '../../ui/index.js';
 import { CheckInSkeleton } from '../checkin/CheckInSkeleton.jsx';
 import { CheckInStatsColumn } from '../checkin/CheckInStatsColumn.jsx';
 import { RecentScansCard } from '../checkin/RecentScansCard.jsx';
@@ -19,9 +20,12 @@ import { ScanResultModal } from '../checkin/ScanResultModal.jsx';
 /** Admin Gate check-in screen with live camera QR scanner, DB code lookup, and real stats. */
 export function CheckInPage() {
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
+  const initialEvent = searchParams.get('event') || 'rock-night';
   const now = useNow();
   const ev = useAsync(() => adminApi.events.list({ now }), []);
-  const [eventId, setEventId] = useState('rock-night');
+  const [eventId, setEventId] = useState(initialEvent);
+  const [togglingCheckIn, setTogglingCheckIn] = useState(false);
   const [gate, setGate] = useState('B');
   const [mode, setMode] = useState('scan');
   const [code, setCode] = useState('');
@@ -35,6 +39,28 @@ export function CheckInPage() {
   const activeEventId = eventOptions.some((o) => o.value === eventId)
     ? eventId
     : eventOptions[0]?.value ?? eventId;
+  const activeEventObj = ev.data?.find((e) => e.id === activeEventId) || null;
+
+  const handleToggleCheckIn = async (open) => {
+    if (!adminApi.events?.setCheckIn || !activeEventId) return;
+    setTogglingCheckIn(true);
+    try {
+      const res = await adminApi.events.setCheckIn(activeEventId, open);
+      const count = res.notifiedUsers || 0;
+      showToast({
+        message: open
+          ? count > 0
+            ? `Gate check-in started · Notified ${count} ticket holder${count === 1 ? '' : 's'}`
+            : 'Gate check-in started'
+          : 'Gate check-in closed',
+      });
+      ev.reload();
+    } catch (err) {
+      showToast({ message: err.message || 'Could not update check-in status', type: 'error' });
+    } finally {
+      setTogglingCheckIn(false);
+    }
+  };
 
   const liveSummary = useAsync(
     () => (adminApi.checkin?.summary ? adminApi.checkin.summary({ eventId: activeEventId }) : Promise.resolve(null)),
@@ -119,10 +145,15 @@ export function CheckInPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title="Gate check-in" />
       <div className="flex justify-between items-center gap-4 flex-wrap">
-        <div className="text-14 font-medium text-muted">
-          {hasLiveCheckin ? 'Live gate · synced with database' : 'Live gate · synced 2s ago'}
+        <div className="flex items-center gap-2.5 text-14 font-medium text-muted">
+          <span>{hasLiveCheckin ? 'Live gate · synced with database' : 'Live gate · synced 2s ago'}</span>
+          {activeEventObj && (
+            <Badge tone={activeEventObj.checkInOpen ? 'ok' : 'neutral'}>
+              {activeEventObj.checkInOpen ? 'Check-in open' : 'Not started'}
+            </Badge>
+          )}
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <span className="text-13 text-muted">Event</span>
           <Select
             aria-label="Event"
@@ -131,6 +162,16 @@ export function CheckInPage() {
             onChange={(e) => setEventId(e.target.value)}
             className="w-72"
           />
+          {activeEventObj && adminApi.events?.setCheckIn && (
+            <Button
+              variant={activeEventObj.checkInOpen ? 'outline' : 'primary'}
+              size="sm"
+              loading={togglingCheckIn}
+              onClick={() => handleToggleCheckIn(!activeEventObj.checkInOpen)}
+            >
+              {activeEventObj.checkInOpen ? 'Close check-in' : 'Start gate check-in'}
+            </Button>
+          )}
         </div>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">

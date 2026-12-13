@@ -25,6 +25,8 @@ function mapAdminEvent(raw, now) {
     seatsLeft,
     bookingsTotal: Number(raw.bookings_total ?? 0),
     status,
+    checkInOpen: Boolean(raw.check_in_open),
+    checkInStartedAt: raw.check_in_started_at || null,
     lowSeats: isLowSeats({ seatsLeft, capacity, status }),
     initials: initials(raw.name),
     images: Array.isArray(raw.images) ? raw.images : [],
@@ -197,14 +199,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       const upcoming = events.filter((e) => e.status === 'upcoming');
       const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
       const soldOut = events.filter((e) => e.status === 'sold_out').length;
-      const nowMs = now.getTime();
-      const isEventInCheckInWindow = (ev) => {
-        const startMs = new Date(ev.startsAt).getTime();
-        if (Number.isNaN(startMs)) return false;
-        const diffMin = (startMs - nowMs) / 60000;
-        return diffMin <= 120 && diffMin >= -240;
-      };
-      const liveEvent = upcoming.find(isEventInCheckInWindow) || events.find(isEventInCheckInWindow) || null;
+      const liveEvent = events.find((e) => e.checkInOpen) || null;
       const featuredEvent = liveEvent || upcoming[0] || events[0] || null;
       const isLive = Boolean(liveEvent);
       const confirmedBookings = bookings.filter((b) => b.status === 'confirmed');
@@ -217,6 +212,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         .reduce((sum, b) => sum + b.quantity, 0);
       const stillToArrive = Math.max(0, soldTickets - checkedInTickets);
       const percent = soldTickets > 0 ? Math.round((checkedInTickets / soldTickets) * 100) : 0;
+      const nowMs = now.getTime();
       const recentScans = featuredBookings
         .filter((b) => b.checkedInAt && nowMs - new Date(b.checkedInAt).getTime() <= 15 * 60000)
         .reduce((sum, b) => sum + b.quantity, 0);
@@ -249,6 +245,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           series,
         },
         happeningNow: {
+          eventId: featuredEvent?.id || null,
           isLive,
           eyebrow: isLive ? 'Happening now' : 'Next up',
           statusLabel,
@@ -265,7 +262,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           scanRate,
           rejected: 0,
           gates: [],
-          ctaLabel: isLive ? 'Open gate check-in' : 'View gate check-in',
+          ctaLabel: isLive ? 'Open gate check-in' : 'Start gate check-in',
         },
         activity: activityFeed.items.slice(0, 6),
         activitySummary: {
@@ -332,6 +329,17 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           auth: 'required',
         });
         return mapAdminEvent(updated, now);
+      },
+      async setCheckIn(id, open = true, now = getNow()) {
+        const res = await http(`/api/events/${id}/check-in`, {
+          method: 'POST',
+          body: { open: Boolean(open) },
+          auth: 'required',
+        });
+        return {
+          event: mapAdminEvent(res.event, now),
+          notifiedUsers: Number(res.notified_users ?? 0),
+        };
       },
       async uploadImage(id, file) {
         const fd = new FormData();

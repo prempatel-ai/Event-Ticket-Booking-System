@@ -213,6 +213,12 @@ class AddSeatsSerializer(serializers.Serializer):
     seats = StrictIntegerField(min_value=1, max_value=MAX_SEATS)
 
 
+class EventCheckInToggleSerializer(serializers.Serializer):
+    """Request serializer for POST /api/events/{id}/check-in."""
+
+    open = serializers.BooleanField(default=True, required=False)
+
+
 class EventSerializer(serializers.ModelSerializer):
     """Read-only serializer matching the public Event API contract."""
 
@@ -244,6 +250,8 @@ class EventSerializer(serializers.ModelSerializer):
             "seats_available",
             "has_started",
             "is_sold_out",
+            "check_in_open",
+            "check_in_started_at",
         ]
         read_only_fields = fields
 
