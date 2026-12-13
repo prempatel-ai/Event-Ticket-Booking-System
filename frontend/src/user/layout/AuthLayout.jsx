@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Logo, TextLink } from '../../ui/index.js';
+import { Logo } from '../../ui/index.js';
 
 /** Minimal distraction-free layout for /login and /register (brand bar only, no footer). */
 export function AuthLayout({ children }) {
@@ -13,14 +13,7 @@ export function AuthLayout({ children }) {
         </div>
       </header>
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-8 min-h-[calc(100vh-64px)]">
-        <div className="w-full max-w-[420px] space-y-4">
-          {children}
-          <div className="text-center">
-            <TextLink to="/" className="text-13">
-              Back to events
-            </TextLink>
-          </div>
-        </div>
+        <div className="w-full max-w-[420px]">{children}</div>
       </main>
     </div>
   );
