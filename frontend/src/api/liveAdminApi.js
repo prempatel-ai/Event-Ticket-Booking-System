@@ -32,18 +32,19 @@ function mapAdminEvent(raw, now) {
 
 function mapAdminBooking(raw, now) {
   const ev = raw.event || {};
-  const { day, time } = formatEventDate(raw.created_at || ev.starts_at || now.toISOString(), now);
+  const ts = raw.booked_at || raw.created_at || ev.starts_at || now.toISOString();
+  const { day, time } = formatEventDate(ts, now);
   return {
     id: String(raw.id),
     reference: raw.reference || `EVT-${raw.id}`,
     eventId: String(ev.id || raw.event_id || ''),
     eventName: ev.name || 'Event',
-    guestName: raw.user_name || 'Guest',
+    guestName: raw.user_name || 'Prem',
     guestEmail: raw.user_email || '',
-    quantity: Number(raw.quantity ?? 1),
+    quantity: Number(raw.tickets ?? raw.quantity ?? 1),
     total: Number(raw.total_price ?? 0),
     status: raw.status === 'cancelled' ? 'cancelled' : 'confirmed',
-    createdAt: raw.created_at || '',
+    createdAt: raw.booked_at || raw.created_at || '',
     dayLabel: day,
     timeLabel: time,
   };
