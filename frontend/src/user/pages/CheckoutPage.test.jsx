@@ -62,15 +62,26 @@ function renderCheckout(initial = '/checkout/7?tickets=2') {
 
 describe('CheckoutPage and BookingConfirmedPage', () => {
   beforeEach(() => {
+    delete window.Razorpay;
     localStorage.clear();
     vi.restoreAllMocks();
   });
 
-  it('submits booking through Select -> Review -> Confirm and displays EVT reference on AirTicket page', async () => {
+  it('submits paid booking through Select -> Review -> Razorpay -> Verify and displays EVT reference on AirTicket page', async () => {
     const user = userEvent.setup();
+    window.Razorpay = function MockRazorpay(opts) {
+      this.open = () => opts.handler({
+        razorpay_order_id: opts.order_id,
+        razorpay_payment_id: 'pay_test_123',
+        razorpay_signature: 'sig_test_123',
+      });
+    };
     installFetchStub((url, init) => {
       if (url === '/api/events/7' && init.method === 'GET') return { body: EVENT_PAYLOAD };
-      if (url === '/api/events/7/book' && init.method === 'POST') return { status: 201, body: BOOKING_PAYLOAD };
+      if (url === '/api/events/7/payment/order' && init.method === 'POST') {
+        return { body: { keyId: 'rzp_test_1', orderId: 'order_1', amount: 100000, currency: 'INR' } };
+      }
+      if (url === '/api/events/7/payment/verify' && init.method === 'POST') return { status: 201, body: BOOKING_PAYLOAD };
       return { status: 404, body: {} };
     });
 
@@ -81,9 +92,28 @@ describe('CheckoutPage and BookingConfirmedPage', () => {
     await user.click(screen.getByRole('button', { name: 'Review booking' }));
     expect(screen.getByText('Review your booking')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    await user.click(screen.getByRole('button', { name: 'Pay & confirm' }));
     await waitFor(() => expect(screen.getAllByText('EVT-8F3K2A').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText('Booking confirmed')).toBeInTheDocument();
+  });
+
+  it('books free events directly without opening Razorpay', async () => {
+    const user = userEvent.setup();
+    installFetchStub((url, init) => {
+      if (url === '/api/events/7' && init.method === 'GET') {
+        return { body: { ...EVENT_PAYLOAD, ticket_price: '0.00' } };
+      }
+      if (url === '/api/events/7/book' && init.method === 'POST') {
+        return { status: 201, body: { ...BOOKING_PAYLOAD, unit_price: '0.00', total_price: '0.00' } };
+      }
+      return { status: 404, body: {} };
+    });
+
+    renderCheckout();
+    await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Review booking' }));
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    await waitFor(() => expect(screen.getAllByText('EVT-8F3K2A').length).toBeGreaterThanOrEqual(1));
   });
 
   it('shows 409 conflict message when seats are exhausted', async () => {
@@ -96,7 +126,7 @@ describe('CheckoutPage and BookingConfirmedPage', () => {
     renderCheckout();
     await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Review booking' }));
-    await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    await user.click(screen.getByRole('button', { name: 'Pay & confirm' }));
     await waitFor(() => expect(screen.getByText('Not enough seats available.')).toBeInTheDocument());
   });
 

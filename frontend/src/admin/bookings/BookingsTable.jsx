@@ -56,6 +56,9 @@ function BookingDesktopRow({ b, selected, onSelect }) {
       <Td>{b.tickets}</Td>
       <Td>
         <b>{formatPrice(b.total)}</b>
+        {b.paymentProvider === 'razorpay' && (
+          <Muted size={12}>{b.paymentStatus === 'refunded' ? 'Refunded' : 'Razorpay'}</Muted>
+        )}
       </Td>
       <Td>
         <Badge tone={b.status === 'confirmed' ? 'ok' : 'ps'}>

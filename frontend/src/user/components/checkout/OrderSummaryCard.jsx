@@ -27,20 +27,18 @@ export function OrderSummaryCard({ event, tickets, summaryLabel, step, submittin
       </div>
       {submitError && <ErrorBanner message={submitError} />}
       {step === 1 ? (
-        <Button variant="primary" className="w-full min-h-12 text-16" onClick={onReview}>
-          Review booking
-        </Button>
+        <Button variant="primary" className="w-full min-h-12 text-16" onClick={onReview}>Review booking</Button>
       ) : (
         <div className="space-y-2.5">
           <Button variant="primary" className="w-full min-h-12 text-16" loading={submitting} onClick={onConfirm}>
-            Confirm booking
+            {event.price === 0 ? 'Confirm booking' : 'Pay & confirm'}
           </Button>
-          <Button variant="ghost" className="w-full min-h-10" disabled={submitting} onClick={onBack}>
-            Edit selection
-          </Button>
+          <Button variant="ghost" className="w-full min-h-10" disabled={submitting} onClick={onBack}>Edit selection</Button>
         </div>
       )}
-      <p className="m-0 text-13 text-muted">You can check everything before you pay.</p>
+      <p className="m-0 text-13 text-muted">
+        {event.price === 0 ? 'No payment required for free events.' : 'Secured by Razorpay · UPI, cards & netbanking.'}
+      </p>
     </Card>
   );
 }

@@ -5,7 +5,8 @@ import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice, initials } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { Avatar, Badge, Card, ErrorBanner, Icon, PageTitle, SectionTitle } from '../../ui/index.js';
-import { bookEvent, getEventDetail } from '../api/userApi.js';
+import { bookEvent, createPaymentOrder, getEventDetail, verifyPayment } from '../api/userApi.js';
+import { openRazorpayCheckout } from '../api/razorpay.js';
 import { CheckoutHeader } from '../components/checkout/CheckoutHeader.jsx';
 import { ComedySelector } from '../components/checkout/ComedySelector.jsx';
 import { ConcertSelector } from '../components/checkout/ConcertSelector.jsx';
@@ -111,6 +112,18 @@ function CheckoutBody({ event, user, step, setStep, tickets, setTickets, summary
   );
 }
 
+async function submitCheckout(event, tickets) {
+  if (event.price === 0) return bookEvent(event.id, tickets);
+  const order = await createPaymentOrder(event.id, tickets);
+  const payment = await openRazorpayCheckout(order);
+  return verifyPayment(event.id, {
+    tickets,
+    razorpay_order_id: payment.razorpay_order_id,
+    razorpay_payment_id: payment.razorpay_payment_id,
+    razorpay_signature: payment.razorpay_signature,
+  });
+}
+
 /** Category-aware Select -> Review -> Confirm booking flow matching Air* specs. */
 export function CheckoutPage() {
   const { id } = useParams();
@@ -128,7 +141,7 @@ export function CheckoutPage() {
     setSubmitting(true);
     setSubmitError('');
     try {
-      const booking = await bookEvent(event.id, tickets);
+      const booking = await submitCheckout(event, tickets);
       navigate(`/bookings/${booking.id}`, { replace: true, state: { booking } });
     } catch (err) {
       setSubmitError(err.message || 'Could not complete booking.');

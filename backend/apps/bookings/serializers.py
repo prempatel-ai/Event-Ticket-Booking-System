@@ -15,6 +15,15 @@ class BookRequestSerializer(serializers.Serializer):
     tickets = StrictIntegerField(min_value=1, max_value=INT32_MAX)
 
 
+class PaymentVerifySerializer(serializers.Serializer):
+    """Request serializer for POST /api/events/{id}/payment/verify."""
+
+    tickets = StrictIntegerField(min_value=1, max_value=INT32_MAX)
+    razorpay_order_id = serializers.CharField(max_length=64, trim_whitespace=True)
+    razorpay_payment_id = serializers.CharField(max_length=64, trim_whitespace=True)
+    razorpay_signature = serializers.CharField(max_length=128, trim_whitespace=True)
+
+
 class EventSummarySerializer(serializers.ModelSerializer):
     """Compact read-only event summary embedded in booking responses."""
 
@@ -74,6 +83,10 @@ class AdminBookingSerializer(BookingSerializer):
             "user_email",
             "checked_in_at",
             "checked_in_gate",
+            "payment_provider",
+            "payment_order_id",
+            "payment_id",
+            "payment_status",
         ]
 
 

@@ -59,11 +59,30 @@ export async function getEventDetail(eventId, { signal } = {}) {
   return { ...mapEvent(data), images };
 }
 
-/** Reserve tickets on an event (requires authenticated user session). */
+/** Reserve tickets on a free event (requires authenticated user session). */
 export async function bookEvent(eventId, tickets) {
   const data = await http(`/api/events/${eventId}/book`, {
     method: 'POST',
     body: { tickets },
+    auth: 'required',
+  });
+  return mapBooking(data);
+}
+
+/** Create a Razorpay order for a paid event booking. */
+export function createPaymentOrder(eventId, tickets) {
+  return http(`/api/events/${eventId}/payment/order`, {
+    method: 'POST',
+    body: { tickets },
+    auth: 'required',
+  });
+}
+
+/** Verify Razorpay payment signature and create the booking atomically. */
+export async function verifyPayment(eventId, payload) {
+  const data = await http(`/api/events/${eventId}/payment/verify`, {
+    method: 'POST',
+    body: payload,
     auth: 'required',
   });
   return mapBooking(data);

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from django.db import transaction
-from django.db.models import F
+from django.db.models import Case, F, Value, When
 
 from apps.bookings.constants import Status
 from apps.bookings.models import Booking
@@ -46,6 +46,8 @@ class CancellationService:
             self._restore_seats(booking.event_id, booking.tickets)
             booking.status = Status.CANCELLED
             booking.cancelled_at = now
+            if booking.payment_status == "paid":
+                booking.payment_status = "refunded"
             return booking
 
     def _load_booking(self, booking_id: int) -> Booking:
@@ -62,7 +64,14 @@ class CancellationService:
         flipped = Booking.objects.filter(
             pk=booking_id,
             status=Status.CONFIRMED,
-        ).update(status=Status.CANCELLED, cancelled_at=now)
+        ).update(
+            status=Status.CANCELLED,
+            cancelled_at=now,
+            payment_status=Case(
+                When(payment_status="paid", then=Value("refunded")),
+                default=F("payment_status"),
+            ),
+        )
         if flipped == 0:
             raise BookingAlreadyCancelled()
 

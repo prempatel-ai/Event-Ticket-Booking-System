@@ -118,3 +118,24 @@ class GoogleUnavailable(DomainError):
 
     code = "google_unavailable"
     default_message = "Google sign-in is temporarily unavailable."
+
+
+class PaymentNotConfigured(DomainError):
+    """Raised when Razorpay payment is requested without API keys configured."""
+
+    code = "payment_not_configured"
+    default_message = "Online payment is not available."
+
+
+class PaymentVerificationFailed(DomainError):
+    """Raised when Razorpay payment signature verification fails."""
+
+    code = "payment_verification_failed"
+    default_message = "Payment verification failed."
+
+
+class PaymentGatewayError(DomainError):
+    """Raised when the payment gateway returns an error or is unreachable."""
+
+    code = "payment_gateway_error"
+    default_message = "Payment gateway is temporarily unavailable."

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { adminApi } from '../../api/index.js';
 import { CHECKIN_GATES } from '../../api/fixtures/checkInSample.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Button, Card, Muted, SectionTitle, Select, useToast } from '../../ui/index.js';
+import { useAsync } from '../../lib/useAsync.js';
+import { Badge, Button, Card, Muted, SectionTitle, Select, useToast } from '../../ui/index.js';
 import {
   loadAdminSettings,
   resetAdminSettings,
@@ -54,6 +56,7 @@ const SECTIONS = [
   { id: 'all', label: 'All settings' },
   { id: 'checkin', label: 'Gate check-in' },
   { id: 'notifications', label: 'Notifications' },
+  { id: 'payments', label: 'Payments' },
 ];
 
 function SettingsNav({ section, onSelect }) {
@@ -127,11 +130,41 @@ function NotificationsSection({ form, updateField }) {
   );
 }
 
+function PaymentsSection({ status, loading }) {
+  const badge = loading
+    ? { tone: 'ps', label: 'Checking…' }
+    : !status?.configured
+      ? { tone: 'wa', label: 'Not configured' }
+      : status.mode === 'test'
+        ? { tone: 'ok', label: 'Connected · Test mode' }
+        : { tone: 'ok', label: 'Connected · Live mode' };
+
+  return (
+    <Card className="flex flex-col">
+      <div className="pb-2">
+        <SectionTitle>Payments (Razorpay)</SectionTitle>
+        <Muted size={13} className="mt-0.5">Online checkout for paid events and automatic refund status on cancellation.</Muted>
+      </div>
+      <SettingRow
+        htmlFor="rzp-status" title="Gateway status"
+        description={status?.keyPrefix ? `Active key: ${status.keyPrefix}` : 'Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in backend environment.'}
+        control={<Badge tone={badge.tone}>{badge.label}</Badge>}
+      />
+      <SettingRow
+        htmlFor="rzp-currency" title="Settlement currency"
+        description="Razorpay orders are created in paise (INR)."
+        control={<span className="inline-flex items-center px-3 py-1.5 rounded-8 bg-canvas-alt border border-solid border-line-soft text-13 font-medium text-ink-2">INR (₹)</span>}
+      />
+    </Card>
+  );
+}
+
 /** Modern structured admin settings page where every preference directly controls app behavior. */
 export function AdminSettingsPage() {
   const { showToast } = useToast();
   const [form, setForm] = useState(loadAdminSettings);
   const [section, setSection] = useState('all');
+  const paymentRes = useAsync(() => adminApi.payments?.status?.(), []);
 
   const updateField = (key, value) => {
     setForm((prev) => {
@@ -156,6 +189,9 @@ export function AdminSettingsPage() {
         <form onSubmit={(e) => { e.preventDefault(); saveAdminSettings(form); showToast({ message: 'Settings saved' }); }} className="lg:col-span-3 flex flex-col gap-6">
           {(section === 'all' || section === 'checkin') && <GateCheckinSection form={form} updateField={updateField} />}
           {(section === 'all' || section === 'notifications') && <NotificationsSection form={form} updateField={updateField} />}
+          {(section === 'all' || section === 'payments') && (
+            <PaymentsSection status={paymentRes.data} loading={paymentRes.loading} />
+          )}
           <div className="flex items-center justify-end gap-3">
             <Button type="submit">Save changes</Button>
           </div>

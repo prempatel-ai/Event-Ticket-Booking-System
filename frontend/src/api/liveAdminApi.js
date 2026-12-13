@@ -49,6 +49,10 @@ function mapAdminBooking(raw, now) {
     status: raw.status === 'cancelled' ? 'cancelled' : 'confirmed',
     checkedInAt: raw.checked_in_at || null,
     createdAt: raw.booked_at || raw.created_at || '',
+    paymentProvider: raw.payment_provider || '',
+    paymentOrderId: raw.payment_order_id || '',
+    paymentId: raw.payment_id || '',
+    paymentStatus: raw.payment_status || (Number(raw.total_price ?? 0) === 0 ? 'free' : ''),
     dayLabel: day,
     timeLabel: time,
   };
@@ -506,6 +510,15 @@ export function createLiveAdminApi(getNow = () => new Date()) {
             tier: 'Standard',
             message: err?.message || 'Ticket already used or invalid.',
           };
+        }
+      },
+    },
+    payments: {
+      async status() {
+        try {
+          return await http('/api/admin/payments/status', { auth: 'required' });
+        } catch {
+          return { configured: false, mode: 'unconfigured', keyPrefix: '' };
         }
       },
     },

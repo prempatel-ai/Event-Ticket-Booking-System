@@ -1,6 +1,8 @@
 """HTTP views for booking endpoints."""
 
 from datetime import timedelta
+
+from django.conf import settings
 from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -19,9 +21,14 @@ from apps.bookings.serializers import (
     AdminBookingSerializer,
     BookingSerializer,
     BookRequestSerializer,
+    PaymentVerifySerializer,
     UserNotificationSerializer,
 )
-from apps.bookings.services import get_booking_service, get_cancellation_service
+from apps.bookings.services import (
+    get_booking_service,
+    get_cancellation_service,
+    get_payment_service,
+)
 from apps.common.clock import get_clock
 from apps.common.permissions import IsStaffUser
 
@@ -288,3 +295,67 @@ class AdminSpreadBookingsView(APIView):
                 b.cancelled_at = target_dt + timedelta(hours=1)
         Booking.objects.bulk_update(rows, ["booked_at", "cancelled_at"])
         return Response({"updated": len(rows)})
+
+
+class CreatePaymentOrderView(APIView):
+    """Authenticated endpoint that creates a Razorpay order for an event booking."""
+
+    def post(self, request: Request, pk: int) -> Response:
+        """Validate ticket count and availability, then create a Razorpay order."""
+        serializer = BookRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order_data = get_payment_service().create_order(
+            request.user,
+            pk,
+            serializer.validated_data["tickets"],
+        )
+        return Response(order_data, status=status.HTTP_200_OK)
+
+
+class VerifyPaymentView(APIView):
+    """Authenticated endpoint that verifies a Razorpay payment and creates the booking."""
+
+    def post(self, request: Request, pk: int) -> Response:
+        """Verify HMAC signature, reserve seats atomically, and return the booking."""
+        serializer = PaymentVerifySerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        booking, created = get_payment_service().verify_and_book(
+            request.user,
+            pk,
+            data["tickets"],
+            data["razorpay_order_id"],
+            data["razorpay_payment_id"],
+            data["razorpay_signature"],
+        )
+        payload = BookingSerializer(booking).data
+        payload["payment_provider"] = booking.payment_provider
+        payload["payment_order_id"] = booking.payment_order_id
+        payload["payment_id"] = booking.payment_id
+        payload["payment_status"] = booking.payment_status
+        return Response(
+            payload,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class AdminPaymentStatusView(APIView):
+    """Staff-only endpoint reporting Razorpay configuration status without exposing secrets."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def get(self, request: Request) -> Response:
+        """Return whether Razorpay keys are configured and whether test or live mode is active."""
+        key_id = getattr(settings, "RAZORPAY_KEY_ID", "").strip()
+        key_secret = getattr(settings, "RAZORPAY_KEY_SECRET", "").strip()
+        configured = bool(key_id and key_secret)
+        if not configured:
+            mode = "unconfigured"
+            prefix = ""
+        elif key_id.startswith("rzp_test_"):
+            mode = "test"
+            prefix = key_id[:14] + "…"
+        else:
+            mode = "live"
+            prefix = key_id[:14] + "…"
+        return Response({"configured": configured, "mode": mode, "keyPrefix": prefix})

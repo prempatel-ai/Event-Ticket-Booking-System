@@ -36,10 +36,14 @@ from apps.common.exceptions import (
     InvalidGoogleToken,
     NotBookingOwner,
     NotEnoughSeats,
+    PaymentGatewayError,
+    PaymentNotConfigured,
+    PaymentVerificationFailed,
 )
 
 STATUS_BY_EXCEPTION: dict[type[DomainError], int] = {
     DomainValidationError: status.HTTP_400_BAD_REQUEST,
+    PaymentVerificationFailed: status.HTTP_400_BAD_REQUEST,
     InvalidCredentials: status.HTTP_401_UNAUTHORIZED,
     InvalidGoogleToken: status.HTTP_401_UNAUTHORIZED,
     NotBookingOwner: status.HTTP_403_FORBIDDEN,
@@ -51,8 +55,10 @@ STATUS_BY_EXCEPTION: dict[type[DomainError], int] = {
     EventAlreadyStarted: status.HTTP_409_CONFLICT,
     BookingAlreadyCancelled: status.HTTP_409_CONFLICT,
     EventHasBookings: status.HTTP_409_CONFLICT,
+    PaymentGatewayError: status.HTTP_502_BAD_GATEWAY,
     GoogleNotConfigured: status.HTTP_503_SERVICE_UNAVAILABLE,
     GoogleUnavailable: status.HTTP_503_SERVICE_UNAVAILABLE,
+    PaymentNotConfigured: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 STATIC_ERROR_SPECS: list[tuple[tuple[type[Exception], ...], int, str, str]] = [

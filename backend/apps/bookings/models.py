@@ -48,6 +48,10 @@ class Booking(models.Model):
     checked_in_at = models.DateTimeField(null=True, blank=True)
     checked_in_gate = models.CharField(max_length=32, blank=True, default="")
     reference = models.CharField(max_length=REFERENCE_MAX_LENGTH)
+    payment_provider = models.CharField(max_length=20, blank=True, default="")
+    payment_order_id = models.CharField(max_length=64, blank=True, default="")
+    payment_id = models.CharField(max_length=64, blank=True, default="")
+    payment_status = models.CharField(max_length=20, blank=True, default="")
 
     class Meta:
         """Database CHECK constraints and user-bookings lookup index."""

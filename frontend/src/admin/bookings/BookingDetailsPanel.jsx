@@ -50,6 +50,14 @@ function DetailsHeader({ booking }) {
  * Sticky booking detail inspector panel (no QR code per owner spec).
  * @param {{ booking: object|null, onCopy: (ref: string) => void }} props
  */
+function paymentLabel(booking) {
+  if (booking.paymentProvider === 'razorpay') {
+    return booking.paymentStatus === 'refunded' ? 'Razorpay · Refunded' : 'Razorpay · Paid';
+  }
+  if (booking.total === 0) return 'Free';
+  return 'Direct';
+}
+
 export function BookingDetailsPanel({ booking, onCopy }) {
   if (!booking) return null;
   return (
@@ -58,6 +66,9 @@ export function BookingDetailsPanel({ booking, onCopy }) {
       <DetailRow label="Tickets" value={booking.tickets} />
       <DetailRow label="Price at booking" value={`${formatPrice(booking.unitPrice)} each`} />
       <DetailRow label="Total" value={formatPrice(booking.total)} />
+      <DetailRow label="Payment" value={paymentLabel(booking)} />
+      {booking.paymentId && <DetailRow label="Razorpay Payment ID" value={booking.paymentId} />}
+      {booking.paymentOrderId && <DetailRow label="Razorpay Order ID" value={booking.paymentOrderId} />}
       <DetailRow label="Booked" value={booking.bookedLabel} />
       <div className="border-0 border-t border-solid border-line-soft pt-4">
         <b className="text-14 font-semibold text-ink block mb-3">Timeline</b>

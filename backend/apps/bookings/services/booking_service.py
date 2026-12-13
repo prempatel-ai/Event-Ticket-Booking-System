@@ -43,7 +43,17 @@ class BookingService:
             else lambda: random_code(REFERENCE_PREFIX, REFERENCE_SUFFIX_LENGTH)
         )
 
-    def book(self, user: Any, event_id: int, tickets: int) -> Booking:
+    def book(
+        self,
+        user: Any,
+        event_id: int,
+        tickets: int,
+        *,
+        payment_provider: str = "",
+        payment_order_id: str = "",
+        payment_id: str = "",
+        payment_status: str = "",
+    ) -> Booking:
         """Reserve tickets atomically using a guarded UPDATE before reading price and inserting."""
         if type(tickets) is not int or tickets < 1:
             raise ValueError("tickets must be a positive integer.")
@@ -53,7 +63,16 @@ class BookingService:
         with transaction.atomic():
             now = self._clock.now()
             event = self._reserve_seats(event_id, tickets, now)
-            return self._create_booking(user, event, tickets, now)
+            return self._create_booking(
+                user,
+                event,
+                tickets,
+                now,
+                payment_provider=payment_provider,
+                payment_order_id=payment_order_id,
+                payment_id=payment_id,
+                payment_status=payment_status,
+            )
 
     def _reserve_seats(self, event_id: int, tickets: int, now: datetime) -> Event:
         """Atomically decrement seats if event is open, then read the locked row for pricing."""
@@ -86,6 +105,11 @@ class BookingService:
         event: Event,
         tickets: int,
         now: datetime,
+        *,
+        payment_provider: str = "",
+        payment_order_id: str = "",
+        payment_id: str = "",
+        payment_status: str = "",
     ) -> Booking:
         """Persist a confirmed booking snapshotting the event unit_price."""
         unit_price = event.ticket_price
@@ -101,6 +125,10 @@ class BookingService:
                 status=Booking.Status.CONFIRMED,
                 booked_at=now,
                 reference=candidate,
+                payment_provider=payment_provider,
+                payment_order_id=payment_order_id,
+                payment_id=payment_id,
+                payment_status=payment_status,
             ),
             constraint_name=REFERENCE_UNIQUE_CONSTRAINT,
             exhausted_message="Could not generate a unique booking reference.",
