@@ -37,6 +37,8 @@ function FilteredSection({ visible, filters, onResetFilters }) {
   );
 }
 
+const HOME_CATEGORY_ORDER = ['movie', ...CATEGORIES.filter((c) => c !== 'all' && c !== 'movie')];
+
 function CategorySections({ visible, onSelectCategory }) {
   const { isFeatured } = useFeaturedEvents();
   const featured = useMemo(() => {
@@ -46,9 +48,7 @@ function CategorySections({ visible, onSelectCategory }) {
 
   const groups = useMemo(
     () =>
-      CATEGORIES.filter((c) => c !== 'all')
-        .map((cat) => ({ cat, label: CATEGORY_LABELS[cat], items: visible.filter((e) => e.category === cat) }))
-        .filter((g) => g.items.length > 0),
+      HOME_CATEGORY_ORDER.map((cat) => ({ cat, label: CATEGORY_LABELS[cat], items: visible.filter((e) => e.category === cat) })).filter((g) => g.items.length > 0),
     [visible]
   );
 
