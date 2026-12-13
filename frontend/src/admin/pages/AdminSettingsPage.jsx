@@ -1,27 +1,17 @@
 import { useState } from 'react';
 import { CHECKIN_GATES } from '../../api/fixtures/checkInSample.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Button, Card, Input, Muted, SectionTitle, Select, useToast } from '../../ui/index.js';
+import { Button, Card, Muted, SectionTitle, Select, useToast } from '../../ui/index.js';
+import {
+  loadAdminSettings,
+  resetAdminSettings,
+  saveAdminSettings,
+} from '../adminSettings.js';
 
-const STORAGE_KEY = 'eventhub_admin_settings_v1';
-
-const DEFAULT_SETTINGS = {
-  defaultGate: 'B',
-  lowSeatThreshold: '15',
-  notifyCheckIn: true,
-  notifyCancellations: true,
-  autoCloseAfterEvent: false,
-  compactTables: false,
-};
-
-function loadSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : DEFAULT_SETTINGS;
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
+const SCAN_MODES = [
+  { value: 'scan', label: 'Camera QR' },
+  { value: 'code', label: 'Enter code' },
+];
 
 function ToggleSwitch({ id, checked, onChange, label }) {
   return (
@@ -32,14 +22,14 @@ function ToggleSwitch({ id, checked, onChange, label }) {
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-0 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 ${
+      className={`relative inline-flex items-center p-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full border-0 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2 ${
         checked ? 'bg-brand' : 'bg-line'
       }`}
     >
       <span
         aria-hidden="true"
-        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-surface shadow-sm transition-transform duration-150 mt-0.5 ${
-          checked ? 'translate-x-5.5 ml-0.5' : 'translate-x-0.5'
+        className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-150 ${
+          checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
     </button>
@@ -62,33 +52,32 @@ function SettingRow({ title, description, control, htmlFor }) {
 
 const SECTIONS = [
   { id: 'all', label: 'All settings' },
-  { id: 'checkin', label: 'Gate & Inventory' },
+  { id: 'checkin', label: 'Gate check-in' },
   { id: 'notifications', label: 'Notifications' },
 ];
 
-/** Modern structured admin settings page with toggle switches and section filter. */
+/** Modern structured admin settings page where every preference directly controls app behavior. */
 export function AdminSettingsPage() {
   const { showToast } = useToast();
-  const [form, setForm] = useState(loadSettings);
+  const [form, setForm] = useState(loadAdminSettings);
   const [section, setSection] = useState('all');
+
+  const updateField = (key, value) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      saveAdminSettings(next);
+      return next;
+    });
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(form));
-    } catch {
-      /* ignore storage errors */
-    }
+    saveAdminSettings(form);
     showToast({ message: 'Settings saved' });
   };
 
   const handleReset = () => {
-    setForm(DEFAULT_SETTINGS);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    setForm(resetAdminSettings());
     showToast({ message: 'Settings reset to defaults' });
   };
 
@@ -125,42 +114,39 @@ export function AdminSettingsPage() {
           {(section === 'all' || section === 'checkin') && (
             <Card className="flex flex-col">
               <div className="pb-2">
-                <SectionTitle>Gate & inventory</SectionTitle>
+                <SectionTitle>Gate check-in</SectionTitle>
                 <Muted size={13} className="mt-0.5">
-                  Configure default gate check-in and seat capacity alerts.
+                  Defaults applied immediately when you open the Gate check-in scanner.
                 </Muted>
               </div>
 
               <SettingRow
                 htmlFor="default-gate"
                 title="Default check-in gate"
-                description="Pre-selected gate when opening the mobile QR scanner."
+                description="Pre-selected entry gate when opening Gate check-in."
                 control={
                   <Select
                     id="default-gate"
                     options={CHECKIN_GATES}
                     value={form.defaultGate}
-                    onChange={(e) => setForm((f) => ({ ...f, defaultGate: e.target.value }))}
+                    onChange={(e) => updateField('defaultGate', e.target.value)}
                     className="w-36"
                   />
                 }
               />
 
               <SettingRow
-                htmlFor="low-seats"
-                title="Low-seat warning threshold"
-                description="Highlight events in Overview when remaining seats fall below this count."
+                htmlFor="default-scan-mode"
+                title="Default scanner mode"
+                description="Start Gate check-in in camera QR mode or manual ticket code lookup."
                 control={
-                  <div className="w-28">
-                    <Input
-                      id="low-seats"
-                      type="number"
-                      min="1"
-                      max="500"
-                      value={form.lowSeatThreshold}
-                      onChange={(e) => setForm((f) => ({ ...f, lowSeatThreshold: e.target.value }))}
-                    />
-                  </div>
+                  <Select
+                    id="default-scan-mode"
+                    options={SCAN_MODES}
+                    value={form.defaultScanMode}
+                    onChange={(e) => updateField('defaultScanMode', e.target.value)}
+                    className="w-36"
+                  />
                 }
               />
 
@@ -182,20 +168,20 @@ export function AdminSettingsPage() {
               <div className="pb-2">
                 <SectionTitle>Notifications</SectionTitle>
                 <Muted size={13} className="mt-0.5">
-                  Control real-time alerts surfaced in your admin bell menu.
+                  Filter which live events appear in your admin notification bell.
                 </Muted>
               </div>
 
               <SettingRow
-                htmlFor="notify-checkin"
-                title="Gate check-in status changes"
-                description="Show alerts when an operator opens or closes gate check-in."
+                htmlFor="notify-bookings"
+                title="New ticket bookings"
+                description="Show confirmed guest orders in the notification bell."
                 control={
                   <ToggleSwitch
-                    id="notify-checkin"
-                    label="Gate check-in status changes"
-                    checked={form.notifyCheckIn}
-                    onChange={(v) => setForm((f) => ({ ...f, notifyCheckIn: v }))}
+                    id="notify-bookings"
+                    label="New ticket bookings"
+                    checked={form.notifyBookings}
+                    onChange={(v) => updateField('notifyBookings', v)}
                   />
                 }
               />
@@ -203,13 +189,27 @@ export function AdminSettingsPage() {
               <SettingRow
                 htmlFor="notify-cancel"
                 title="Booking cancellations & refunds"
-                description="Surface guest cancellations and seat releases in the notification feed."
+                description="Show guest cancellations and seat releases in the notification bell."
                 control={
                   <ToggleSwitch
                     id="notify-cancel"
                     label="Booking cancellations & refunds"
                     checked={form.notifyCancellations}
-                    onChange={(v) => setForm((f) => ({ ...f, notifyCancellations: v }))}
+                    onChange={(v) => updateField('notifyCancellations', v)}
+                  />
+                }
+              />
+
+              <SettingRow
+                htmlFor="notify-events"
+                title="Event updates & publishes"
+                description="Show newly published events in the notification bell."
+                control={
+                  <ToggleSwitch
+                    id="notify-events"
+                    label="Event updates & publishes"
+                    checked={form.notifyEvents}
+                    onChange={(v) => updateField('notifyEvents', v)}
                   />
                 }
               />

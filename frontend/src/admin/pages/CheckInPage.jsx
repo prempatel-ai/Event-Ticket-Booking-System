@@ -11,6 +11,7 @@ import { useNow } from '../../lib/clock.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
 import { useAsync } from '../../lib/useAsync.js';
 import { Badge, Button, Select, useToast } from '../../ui/index.js';
+import { loadAdminSettings } from '../adminSettings.js';
 import { CheckInSkeleton } from '../checkin/CheckInSkeleton.jsx';
 import { CheckInStatsColumn } from '../checkin/CheckInStatsColumn.jsx';
 import { RecentScansCard } from '../checkin/RecentScansCard.jsx';
@@ -26,15 +27,8 @@ export function CheckInPage() {
   const ev = useAsync(() => adminApi.events.list({ now }), []);
   const [eventId, setEventId] = useState(initialEvent);
   const [togglingCheckIn, setTogglingCheckIn] = useState(false);
-  const [gate, setGate] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('eventhub_admin_settings_v1') || '{}');
-      return saved.defaultGate || 'B';
-    } catch {
-      return 'B';
-    }
-  });
-  const [mode, setMode] = useState('scan');
+  const [gate, setGate] = useState(() => loadAdminSettings().defaultGate || 'B');
+  const [mode, setMode] = useState(() => loadAdminSettings().defaultScanMode || 'scan');
   const [code, setCode] = useState('');
   const [scanFilter, setScanFilter] = useState('all');
   const [result, setResult] = useState(null);

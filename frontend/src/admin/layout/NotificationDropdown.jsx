@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi } from '../../api/index.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useMenu } from '../../lib/useMenu.js';
 import { Badge, Button, Muted, TextLink } from '../../ui/index.js';
+import { loadAdminSettings, subscribeAdminSettings } from '../adminSettings.js';
 
 const SEEN_KEY = 'eh_notif_seen_id';
 
@@ -81,8 +82,18 @@ function NotificationPopover({ items, unread, onMarkRead, onClose }) {
 /** Bell trigger and dropdown popover showing recent EventHub activity notifications. */
 export function NotificationDropdown() {
   const [seenId, setSeenId] = useState(readSeenId);
-  const { data, reload } = useAsync(() => adminApi.activity.list({ limit: 6 }), []);
-  const items = (data || []).slice(0, 6);
+  const [prefs, setPrefs] = useState(loadAdminSettings);
+  useEffect(() => subscribeAdminSettings(() => setPrefs(loadAdminSettings())), []);
+
+  const { data, reload } = useAsync(() => adminApi.activity.list({ limit: 15 }), []);
+  const items = (data || [])
+    .filter((item) => {
+      if (item.type === 'booking' && !prefs.notifyBookings) return false;
+      if (item.type === 'cancellation' && !prefs.notifyCancellations) return false;
+      if (item.type === 'event' && !prefs.notifyEvents) return false;
+      return true;
+    })
+    .slice(0, 6);
   const latestId = items[0]?.id || '';
   const unread = Boolean(latestId && latestId !== seenId);
   const { open, setOpen, wrapRef, btnRef } = useMenu(items.length);

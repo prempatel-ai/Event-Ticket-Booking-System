@@ -4,7 +4,22 @@ import { AuthContext } from '../../auth/AuthContext.js';
 import { clearSession } from '../../auth/sessionStorage.js';
 import { initials } from '../../lib/format.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Avatar, Badge, Button, Card, Input, Muted, SectionTitle, useToast } from '../../ui/index.js';
+import { Avatar, Badge, Button, Card, Field, Input, Muted, SectionTitle, useToast } from '../../ui/index.js';
+
+const PROFILE_STORAGE_PREFIX = 'eventhub_admin_profile_';
+
+function loadSavedProfile(email, fallbackName) {
+  try {
+    const raw = localStorage.getItem(`${PROFILE_STORAGE_PREFIX}${email}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      displayName: parsed.displayName || fallbackName,
+      teamRole: parsed.teamRole || 'Operations Lead',
+    };
+  } catch {
+    return { displayName: fallbackName, teamRole: 'Operations Lead' };
+  }
+}
 
 const CAPABILITIES = [
   'Publish & edit live events and seat inventory',
@@ -19,17 +34,20 @@ export function AdminProfilePage() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const user = auth?.user || {};
-  const initialName = user.full_name || user.name || 'Admin Operator';
+  const fallbackName = user.full_name || user.name || 'Admin Operator';
   const email = user.email || 'admin@eventhub.local';
 
-  const [displayName, setDisplayName] = useState(initialName);
-  const [phone, setPhone] = useState(user.phone || '');
-  const [teamRole, setTeamRole] = useState('Operations Lead');
-  const avatarInitials = initials(displayName || initialName) || 'AD';
+  const [form, setForm] = useState(() => loadSavedProfile(email, fallbackName));
+  const avatarInitials = initials(form.displayName || fallbackName) || 'AD';
 
   const handleSave = (e) => {
     e.preventDefault();
-    showToast({ message: 'Profile preferences updated' });
+    try {
+      localStorage.setItem(`${PROFILE_STORAGE_PREFIX}${email}`, JSON.stringify(form));
+    } catch {
+      /* ignore storage errors */
+    }
+    showToast({ message: 'Profile updated' });
   };
 
   const handleLogout = () => {
@@ -59,26 +77,31 @@ export function AdminProfilePage() {
       />
 
       <Card padding="none" className="overflow-hidden">
-        <div className="h-24 sm:h-28 bg-gradient-to-r from-brand/15 via-brand-soft to-canvas-alt border-0 border-b border-solid border-line-soft" />
+        <div
+          className="h-24 sm:h-28 border-0 border-b border-solid border-line-soft"
+          style={{
+            background: 'linear-gradient(120deg, #0f172a 0%, #1e3a8a 55%, #2563eb 100%)',
+          }}
+        />
         <div className="px-6 pb-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-9">
             <div className="flex items-end gap-4 min-w-0">
-              <div className="rounded-full ring-4 ring-surface bg-surface shrink-0">
+              <div className="rounded-full ring-4 ring-surface bg-surface shrink-0 shadow-sm">
                 <Avatar initials={avatarInitials} size={72} />
               </div>
               <div className="min-w-0 pb-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <h2 className="m-0 text-20 font-semibold tracking-tight text-ink truncate">
-                    {displayName || initialName}
+                    {form.displayName || fallbackName}
                   </h2>
                   <Badge tone="ok">Administrator</Badge>
                 </div>
                 <Muted size={13} className="truncate mt-0.5">
-                  {email} · EventHub Operations
+                  {email} · {form.teamRole}
                 </Muted>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-12 text-muted bg-canvas-alt border border-solid border-line-soft px-3 py-1.5 rounded-8 self-start sm:self-auto">
+            <div className="inline-flex items-center gap-2 text-12 bg-canvas-alt border border-solid border-line-soft px-3 py-1.5 rounded-8 self-start sm:self-auto">
               <span className="w-2 h-2 rounded-full bg-success shrink-0" aria-hidden="true" />
               <span className="font-medium text-ink">Active session</span>
             </div>
@@ -91,43 +114,35 @@ export function AdminProfilePage() {
           <div>
             <SectionTitle>Personal information</SectionTitle>
             <Muted size={13} className="mt-0.5">
-              Your operator identity shown in activity logs and notifications.
+              Update your display name and operator title.
             </Muted>
           </div>
 
           <form onSubmit={handleSave} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                id="profile-name"
-                label="Display name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-              />
-              <Input
-                id="profile-email"
-                label="Email address"
-                value={email}
-                readOnly
-                hint="Verified account email"
-              />
-              <Input
-                id="profile-role"
-                label="Title / Team"
-                value={teamRole}
-                onChange={(e) => setTeamRole(e.target.value)}
-              />
-              <Input
-                id="profile-phone"
-                label="Contact phone"
-                placeholder="+91 98765 43210"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
+              <Field id="profile-name" label="Display name">
+                <Input
+                  value={form.displayName}
+                  onChange={(e) => setForm((f) => ({ ...f, displayName: e.target.value }))}
+                  required
+                />
+              </Field>
+              <Field id="profile-email" label="Email address" hint="Verified account email">
+                <Input value={email} readOnly />
+              </Field>
+              <Field id="profile-role" label="Title / Team">
+                <Input
+                  value={form.teamRole}
+                  onChange={(e) => setForm((f) => ({ ...f, teamRole: e.target.value }))}
+                />
+              </Field>
+              <Field id="profile-access" label="Access level">
+                <Input value="Staff Administrator" readOnly />
+              </Field>
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-3 border-0 border-t border-solid border-line-soft">
-              <Muted size={12}>Changes apply to your current workspace view.</Muted>
+              <Muted size={12}>Saved locally for this operator browser profile.</Muted>
               <Button type="submit">Save changes</Button>
             </div>
           </form>
