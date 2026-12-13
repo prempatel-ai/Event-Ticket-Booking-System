@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Badge, Button, Card, ErrorBanner, PageTitle, SectionTitle, TicketQR } from '../../ui/index.js';
+import { Badge, Button, Card, ErrorBanner, Muted, PageTitle, SectionTitle, TicketQR } from '../../ui/index.js';
 import { listMyBookings } from '../api/userApi.js';
 import { EventImage } from '../components/EventImage.jsx';
 import { TicketSkeleton } from '../components/skeletons/TicketSkeleton.jsx';
@@ -24,61 +25,115 @@ function TicketStatusBadge({ booking, now }) {
 function TicketPassCard({ booking, day, time, total, now }) {
   const used = Boolean(booking.checkedInAt);
   const cancelled = booking.status === 'cancelled';
+  const unit = booking.unitPrice === 0 ? 'Free' : formatPrice(booking.unitPrice);
 
   return (
-    <Card className="p-6 rounded-16 space-y-5 lg:col-span-2">
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 items-center">
-        <div className="sm:col-span-2 space-y-4">
+    <Card padding="none" className="rounded-16 overflow-hidden lg:col-span-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3">
+        <div className="sm:col-span-2 p-6 space-y-4">
           <EventImage event={booking.event} compact />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <TicketStatusBadge booking={booking} now={now} />
-            <span className="text-14 font-bold text-ink tabular-nums">{booking.reference}</span>
+            <span className="text-13 font-bold tracking-wider text-muted tabular-nums">
+              {booking.reference}
+            </span>
           </div>
           <div>
             <h2 className="m-0 text-20 font-semibold text-ink">{booking.event.name}</h2>
-            <p className="mt-1 text-14 text-muted tabular-nums">{day}, {time} · {booking.event.venue}</p>
+            <p className="mt-1 mb-0 text-14 text-muted tabular-nums">
+              {day}, {time} · {booking.event.venue}
+            </p>
           </div>
-          <div className="flex items-center justify-between border-t border-line pt-3 text-14">
-            <span className="text-muted">Tickets</span>
-            <span className="font-semibold text-ink tabular-nums">{booking.tickets}</span>
-          </div>
-          <div className="flex items-center justify-between border-t border-line pt-3 text-15">
-            <span className="text-muted">Paid</span>
-            <span className="font-bold text-ink tabular-nums">{total}</span>
+          <div className="grid grid-cols-3 gap-3 border-t border-line pt-4 text-14">
+            <div>
+              <Muted size={12}>Tickets</Muted>
+              <div className="font-semibold text-ink tabular-nums mt-0.5">{booking.tickets}</div>
+            </div>
+            <div>
+              <Muted size={12}>Price each</Muted>
+              <div className="font-semibold text-ink tabular-nums mt-0.5">{unit}</div>
+            </div>
+            <div className="text-right">
+              <Muted size={12}>Total paid</Muted>
+              <div className="font-bold text-ink tabular-nums mt-0.5">{total}</div>
+            </div>
           </div>
         </div>
-        <div className="flex flex-col items-center justify-center gap-2.5 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 p-6 bg-canvas-alt/60 border-0 border-t sm:border-t-0 sm:border-l border-dashed border-line text-center">
           <TicketQR value={booking.reference} used={used || cancelled} size={148} />
-          <div className="text-13 font-bold tracking-wider text-ink tabular-nums">
+          <div className="text-14 font-bold tracking-wider text-ink tabular-nums">
             {booking.reference}
           </div>
-          <span className="text-12 text-muted">
+          <Muted size={12}>
             {used ? 'Checked in at gate' : cancelled ? 'Booking cancelled' : 'Scan QR or show code at gate'}
-          </span>
+          </Muted>
         </div>
       </div>
     </Card>
   );
 }
 
-function ConfirmedDetails({ booking }) {
+function ManageSidebar({ booking, now }) {
   const navigate = useNavigate();
+  const [copied, setCopied] = useState(false);
+  const booked = booking.bookedAt ? formatEventDate(booking.bookedAt, now) : null;
+
+  const copyRef = () => {
+    navigator.clipboard?.writeText(booking.reference);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <Card className="p-6 rounded-16 shadow-seg space-y-5">
+      <div className="space-y-2">
+        <SectionTitle>Pass details</SectionTitle>
+        <div className="space-y-1.5 text-13">
+          <div className="flex justify-between gap-2">
+            <span className="text-muted">Reference</span>
+            <span className="font-semibold text-ink tabular-nums">{booking.reference}</span>
+          </div>
+          {booked && (
+            <div className="flex justify-between gap-2">
+              <span className="text-muted">Booked on</span>
+              <span className="font-medium text-ink tabular-nums">{booked.day}, {booked.time}</span>
+            </div>
+          )}
+          <div className="flex justify-between gap-2">
+            <span className="text-muted">Entry</span>
+            <span className="font-medium text-ink">Gates open 30m prior</span>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2.5 border-t border-line pt-4">
+        <Button variant="primary" className="w-full min-h-11" onClick={() => navigate('/bookings')}>
+          View my bookings
+        </Button>
+        <div className="grid grid-cols-2 gap-2.5">
+          <Button variant="ghost" size="sm" onClick={copyRef}>
+            {copied ? 'Copied!' : 'Copy code'}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => window.print()}>
+            Print pass
+          </Button>
+        </div>
+        <Button variant="ghost" className="w-full min-h-11" onClick={() => navigate('/')}>
+          Browse events
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function ConfirmedDetails({ booking }) {
   const now = useNow();
   const { day, time } = formatEventDate(booking.event.startsAt, now);
   const total = booking.totalPrice === 0 ? 'Free' : formatPrice(booking.totalPrice);
 
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-3 items-start">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 items-start">
       <TicketPassCard booking={booking} day={day} time={time} total={total} now={now} />
-      <Card className="p-6 rounded-16 shadow-seg space-y-3">
-        <SectionTitle>Manage booking</SectionTitle>
-        <Button variant="primary" className="w-full min-h-12" onClick={() => navigate('/bookings')}>
-          View my bookings
-        </Button>
-        <Button variant="ghost" className="w-full min-h-12" onClick={() => navigate('/')}>
-          Browse events
-        </Button>
-      </Card>
+      <ManageSidebar booking={booking} now={now} />
     </div>
   );
 }
