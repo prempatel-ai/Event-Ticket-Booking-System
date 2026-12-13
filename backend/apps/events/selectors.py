@@ -33,9 +33,16 @@ def _date_to_q(value: date) -> Q:
     return Q(starts_at__lt=_utc_day_start(value + timedelta(days=1)))
 
 
+def _q_filter(value: str) -> Q:
+    """Match a search query across event name, venue, or city (case-insensitive)."""
+    return Q(name__icontains=value) | Q(venue__icontains=value) | Q(city__icontains=value)
+
+
 FILTER_RULES: tuple[FilterRule, ...] = (
     FilterRule("name", lambda value: Q(name__icontains=value)),
     FilterRule("venue", lambda value: Q(venue__icontains=value)),
+    FilterRule("city", lambda value: Q(city__iexact=value)),
+    FilterRule("q", _q_filter),
     FilterRule("category", lambda value: Q(category=value)),
     FilterRule("date_from", lambda value: Q(starts_at__gte=_utc_day_start(value))),
     FilterRule("date_to", _date_to_q),
@@ -61,13 +68,6 @@ def get_event_with_lineup(pk: int) -> Event:
     lineup_qs = EventPerformer.objects.defer("photo_data").order_by("sort_order", "id")
     try:
         return Event.objects.prefetch_related(Prefetch("lineup", queryset=lineup_qs)).get(pk=pk)
-    except Event.DoesNotExist as exc:
-        raise EventNotFound() from exc
-    """Return the Event with the given primary key or raise EventNotFound."""
-    if not is_valid_pk(pk):
-        raise EventNotFound()
-    try:
-        return Event.objects.get(pk=pk)
     except Event.DoesNotExist as exc:
         raise EventNotFound() from exc
 

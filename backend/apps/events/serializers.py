@@ -56,6 +56,8 @@ class EventSearchParamsSerializer(QueryParamsSerializer):
 
     name = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
     venue = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
+    city = serializers.CharField(max_length=CITY_MAX_LENGTH, trim_whitespace=True, required=False)
+    q = serializers.CharField(max_length=NAME_MAX_LENGTH, trim_whitespace=True, required=False)
     category = serializers.ChoiceField(choices=Category.choices, required=False)
     date_from = StrictDateField(required=False)
     date_to = StrictDateField(required=False)
