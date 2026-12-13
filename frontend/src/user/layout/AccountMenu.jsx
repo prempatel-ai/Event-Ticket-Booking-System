@@ -3,8 +3,9 @@ import { useAuth } from '../../auth/useAuth.js';
 import { initials } from '../../lib/format.js';
 import { useMenu } from '../../lib/useMenu.js';
 import { Avatar, Button, Icon } from '../../ui/index.js';
+import { useWishlist } from '../model/useWishlist.js';
 
-const PROTECTED_PREFIXES = ['/bookings', '/checkout', '/admin'];
+const PROTECTED_PREFIXES = ['/bookings', '/checkout', '/admin', '/wishlist', '/profile'];
 
 function AccountPopover({ user, items, itemRefs, onMenuKeyDown, onSelect }) {
   return (
@@ -35,9 +36,12 @@ function AccountPopover({ user, items, itemRefs, onMenuKeyDown, onSelect }) {
 /** Header account controls: Log in / Sign up when anonymous, user popover when signed in. */
 export function AccountMenu() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { count: wishlistCount } = useWishlist();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const items = [
+    { id: 'profile', label: 'Profile', icon: 'user', onSelect: () => navigate('/profile') },
+    { id: 'wishlist', label: wishlistCount > 0 ? `Wishlist (${wishlistCount})` : 'Wishlist', icon: 'heart', onSelect: () => navigate('/wishlist') },
     { id: 'bookings', label: 'My bookings', onSelect: () => navigate('/bookings') },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin panel', onSelect: () => navigate('/admin') }] : []),
     { id: 'logout', label: 'Log out', icon: 'logOut', divider: true, onSelect: () => {

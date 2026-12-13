@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
+import { ErrorBanner, PageTitle, SectionTitle, Button } from '../../ui/index.js';
 import { getEventDetail } from '../api/userApi.js';
 import { EventGallery } from '../components/EventImage.jsx';
 import { LineupList } from '../components/LineupList.jsx';
@@ -11,6 +11,7 @@ import { TicketBox } from '../components/TicketBox.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 import { getCategoryBlueprint } from '../model/categoryBlueprints.js';
 import { formatAddress } from '../model/eventModel.js';
+import { useWishlist } from '../model/useWishlist.js';
 
 function EventFactsGrid({ event, day, time }) {
   const address = formatAddress(event);
@@ -55,12 +56,19 @@ function EventMainColumn({ event, day, time, blueprint }) {
 
 function EventDetailBody({ event }) {
   const now = useNow();
+  const { has, toggle } = useWishlist();
+  const saved = has(event.id);
   const { day, time } = formatEventDate(event.startsAt, now);
   const blueprint = getCategoryBlueprint(event);
 
   return (
     <div className="space-y-6">
-      <PageTitle className="text-30 tracking-tight">{event.name}</PageTitle>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageTitle className="text-30 tracking-tight">{event.name}</PageTitle>
+        <Button variant="ghost" size="sm" icon={saved ? 'heartFilled' : 'heart'} onClick={() => toggle(event.id)} className={saved ? 'text-danger' : ''}>
+          {saved ? 'Saved' : 'Save'}
+        </Button>
+      </div>
       <EventGallery event={event} />
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 items-start">
         <EventMainColumn event={event} day={day} time={time} blueprint={blueprint} />

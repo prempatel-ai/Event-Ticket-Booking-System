@@ -23,6 +23,8 @@ import { BookingsPage } from './user/pages/BookingsPage.jsx';
 import { CheckoutPage } from './user/pages/CheckoutPage.jsx';
 import { EventPage } from './user/pages/EventPage.jsx';
 import { HomePage } from './user/pages/HomePage.jsx';
+import { ProfilePage } from './user/pages/ProfilePage.jsx';
+import { WishlistPage } from './user/pages/WishlistPage.jsx';
 
 const PAGES = {
   overview: OverviewPage,
@@ -74,6 +76,8 @@ export function AppRoutes() {
             <Route path="/checkout/:id" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
             <Route path="/bookings" element={<RequireAuth><BookingsPage /></RequireAuth>} />
             <Route path="/bookings/:id" element={<RequireAuth><BookingConfirmedPage /></RequireAuth>} />
+            <Route path="/wishlist" element={<RequireAuth><WishlistPage /></RequireAuth>} />
+            <Route path="/profile" element={<RequireAuth><ProfilePage /></RequireAuth>} />
             <Route element={<AdminShellRoute navCounts={navCounts} />}>
               {ADMIN_NAV.map((item) => {
                 const Page = PAGES[item.id];

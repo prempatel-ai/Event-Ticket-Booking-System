@@ -11,4 +11,7 @@ export const APP_ICONS = {
   trophy: '<path d="M7 4h10v5a5 5 0 01-10 0z"></path><path d="M12 14v6"></path><path d="M8 20h8"></path><path d="M7 6H4q0 4 3 4"></path><path d="M17 6h3q0 4-3 4"></path>',
   film: '<path d="M3 8h18v12H3z"></path><path d="M3 8l2-4 14 0 2 4"></path><path d="M9 4l2 4"></path><path d="M14 4l2 4"></path>',
   monitor: '<path d="M4 4h16v11H4z"></path><path d="M12 15v6"></path><path d="M8 21h8"></path>',
+  heart: '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"></path>',
+  heartFilled: '<path fill="currentColor" d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z"></path>',
+  user: '<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>',
 };
