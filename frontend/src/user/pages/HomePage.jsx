@@ -1,11 +1,40 @@
-import { EmptyState, ErrorBanner, PageTitle } from '../../ui/index.js';
+import { EmptyState, ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
 import { EventFilters } from '../components/EventFilters.jsx';
 import { EventGrid } from '../components/EventGrid.jsx';
 import { EventGridSkeleton } from '../components/skeletons/EventGridSkeleton.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 import { useHomeEvents } from './useHomeEvents.js';
 
-/** Public event discovery page with floating search pill, icon tabs, and 4-column AirHome grid. */
+function HomeSections({ visible, active, city, filters, onUpdateFilters, onResetFilters }) {
+  const showSplit = !active && !city && visible.length > 4;
+  const thisWeek = showSplit ? visible.slice(0, 4) : visible;
+  const more = showSplit ? visible.slice(4) : [];
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {showSplit ? (
+            <SectionTitle className="text-24">Happening this week</SectionTitle>
+          ) : (
+            <PageTitle className="text-24">{city ? `Events in ${city}` : 'Events'}</PageTitle>
+          )}
+          <EventFilters filters={filters} onChange={onUpdateFilters} onReset={onResetFilters} hasActiveFilters={active} />
+        </div>
+        {showSplit && <h1 className="sr-only">Events</h1>}
+        <EventGrid events={thisWeek} />
+      </div>
+      {more.length > 0 && (
+        <div className="space-y-5">
+          <SectionTitle className="text-24">More to explore</SectionTitle>
+          <EventGrid events={more} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Public AirHome event discovery page with floating search pill, icon tabs, and 4-column grid. */
 export function HomePage() {
   const { filters, visible, cities, active, loading, error, reload, updateFilters, resetFilters } = useHomeEvents();
 
@@ -22,23 +51,19 @@ export function HomePage() {
       category={filters.category}
       onCategoryChange={(category) => updateFilters({ category })}
     >
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      {error && <ErrorBanner message={error} onRetry={reload} />}
+      {loading && visible.length === 0 && <EventGridSkeleton count={8} />}
+      {!loading && !error && visible.length === 0 && (
+        <div className="space-y-4">
           <PageTitle className="text-24">{filters.city ? `Events in ${filters.city}` : 'Events'}</PageTitle>
-          {!loading && !error && <span className="text-14 text-muted tabular-nums">{visible.length} events</span>}
-        </div>
-        <EventFilters filters={filters} onChange={updateFilters} onReset={resetFilters} hasActiveFilters={active} />
-        {error && <ErrorBanner message={error} onRetry={reload} />}
-        {loading && visible.length === 0 && <EventGridSkeleton count={8} />}
-        {!loading && !error && visible.length === 0 && (
           <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
-        )}
-        {!error && visible.length > 0 && (
-          <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : ''}>
-            <EventGrid events={visible} />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+      {!error && visible.length > 0 && (
+        <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : ''}>
+          <HomeSections visible={visible} active={active} city={filters.city} filters={filters} onUpdateFilters={updateFilters} onResetFilters={resetFilters} />
+        </div>
+      )}
     </UserLayout>
   );
 }

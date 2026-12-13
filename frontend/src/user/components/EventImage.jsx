@@ -11,7 +11,7 @@ const CATEGORY_TONES = {
   movie: 'bg-brand-soft text-ink',
 };
 
-/** Square or banner typographic poster tile matching AirHome / AirBookings aspect ratios. */
+/** Clean borderless pastel poster tile matching AirHome square cards. */
 export function EventImage({ event, compact = false, square = false, className }) {
   const unavailable = event.hasStarted || event.isSoldOut || event.seatsAvailable === 0;
   const tone = unavailable ? 'bg-chip text-muted' : (CATEGORY_TONES[event.category] || 'bg-chip text-ink');
@@ -20,7 +20,7 @@ export function EventImage({ event, compact = false, square = false, className }
   return (
     <div
       className={cx(
-        'flex flex-col justify-between rounded-16 border border-line p-5',
+        'flex flex-col justify-between rounded-16 p-5',
         sizeCls,
         tone,
         layoutClass(className)

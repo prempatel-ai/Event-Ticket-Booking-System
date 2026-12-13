@@ -1,13 +1,13 @@
 export const CATEGORIES = ['all', 'concert', 'conference', 'sports', 'theatre', 'comedy', 'movie'];
 
 export const CATEGORY_LABELS = {
-  all: 'All events',
-  concert: 'Concert',
-  conference: 'Conference',
+  all: 'All',
+  concert: 'Concerts',
+  conference: 'Conferences',
   sports: 'Sports',
   theatre: 'Theatre',
   comedy: 'Comedy',
-  movie: 'Movie',
+  movie: 'Movies',
 };
 
 export const ROLE_LABELS = {

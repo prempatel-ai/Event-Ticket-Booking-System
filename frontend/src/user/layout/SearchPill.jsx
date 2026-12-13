@@ -43,11 +43,11 @@ export function SearchPill({ city, cities, onCityChange, datePreset = 'any', onD
           <div className="h-8 w-px bg-line shrink-0" aria-hidden="true" />
         </>
       )}
-      <div className="relative flex-1 min-w-0 px-4">
+      <div className="relative flex-1 min-w-0 px-5">
         <label htmlFor="pill-what-input" className="block text-12 font-semibold text-ink">What</label>
-        <Input id="pill-what-input" size="sm" aria-label="Search events" placeholder="Events, artists, venues" value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} className="h-6 min-h-0 border-0 p-0 pr-7 text-13 font-normal focus-visible:outline-none" />
+        <Input id="pill-what-input" size="sm" aria-label="Search events" placeholder="Events, artists, venues" value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} className="h-5 min-h-0 border-0 bg-transparent p-0 pr-7 text-13 font-normal text-ink placeholder:text-muted focus-visible:outline-none" />
         {searchQuery && (
-          <span className="absolute right-2 top-3">
+          <span className="absolute right-2 top-2.5">
             <Button variant="plain" size="sm" iconOnly icon="close" iconSize={14} aria-label="Clear search" onClick={() => onSearchChange('')} className="h-6 w-6 min-h-0" />
           </span>
         )}
