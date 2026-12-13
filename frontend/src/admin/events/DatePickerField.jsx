@@ -62,7 +62,7 @@ export function DatePickerField({ id = 'date', value, onChange, error }) {
           id={id}
           leadingIcon="calendar"
           value={value}
-          readOnly
+          onChange={(e) => onChange(e.target.value)}
           placeholder="Select event date"
           aria-haspopup="dialog"
           aria-expanded={open}
