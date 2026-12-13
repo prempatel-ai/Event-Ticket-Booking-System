@@ -81,49 +81,69 @@ export function EventImage({ event, compact = false, square = false, className }
   );
 }
 
-function GalleryTile({ image, event, slotIndex, primary = false }) {
-  if (image?.url) {
-    return (
-      <img
-        src={apiUrl(image.url)}
-        alt={primary ? event.name : `${event.name} photo ${slotIndex + 1}`}
-        className="w-full h-full min-h-36 object-cover block"
-      />
-    );
-  }
-  const tone = GALLERY_TONES[slotIndex % GALLERY_TONES.length];
+function GalleryImg({ image, alt, className }) {
   return (
-    <div
-      className={cx(
-        'w-full h-full flex flex-col p-5',
-        primary ? 'min-h-64 justify-between' : 'min-h-36 items-center justify-center text-14',
-        tone
-      )}
-    >
-      {primary ? (
-        <>
-          <span className="text-11 font-semibold uppercase tracking-wider opacity-75">
-            {CATEGORY_LABELS[event.category] || event.category}
-          </span>
-          <span className="text-30 font-extrabold tracking-tight">{initials(event.name)}</span>
-        </>
-      ) : (
-        <span>{event.categoryLabel || 'Event'}</span>
-      )}
-    </div>
+    <img
+      src={apiUrl(image.url)}
+      alt={alt}
+      className={cx('w-full h-full object-cover block', className)}
+    />
   );
 }
 
-/** AirEvent 5-tile photo collage grid (2fr 1fr 1fr) showing real event images or pastel placeholders. */
+/** Adaptive AirEvent photo gallery showing only uploaded images without empty placeholder boxes. */
 export function EventGallery({ event }) {
-  const images = Array.isArray(event.images) ? event.images : [];
-  const slots = [0, 1, 2, 3, 4];
+  const raw = Array.isArray(event.images) ? event.images.filter((im) => im?.url) : [];
+  const images = [...raw].sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover))).slice(0, 5);
 
+  if (images.length === 0) {
+    return (
+      <div className="rounded-16 overflow-hidden">
+        <EventImage event={event} className="h-64 md:h-80" />
+      </div>
+    );
+  }
+  if (images.length === 1) {
+    return (
+      <div className="rounded-16 overflow-hidden h-64 md:h-96">
+        <GalleryImg image={images[0]} alt={event.name} />
+      </div>
+    );
+  }
+  if (images.length === 2) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
+        {images.map((im, i) => (
+          <GalleryImg key={im.id ?? i} image={im} alt={`${event.name} photo ${i + 1}`} />
+        ))}
+      </div>
+    );
+  }
+  if (images.length === 3) {
+    return (
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
+        <div className="col-span-2 md:row-span-2 min-h-0">
+          <GalleryImg image={images[0]} alt={event.name} />
+        </div>
+        {images.slice(1).map((im, i) => (
+          <div key={im.id ?? i} className="min-h-0">
+            <GalleryImg image={im} alt={`${event.name} photo ${i + 2}`} />
+          </div>
+        ))}
+      </div>
+    );
+  }
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 rounded-16 overflow-hidden">
-      {slots.map((slotIndex) => (
-        <div key={slotIndex} className={slotIndex === 0 ? 'col-span-2 md:row-span-2' : ''}>
-          <GalleryTile image={images[slotIndex]} event={event} slotIndex={slotIndex} primary={slotIndex === 0} />
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
+      <div className="col-span-2 md:row-span-2 min-h-0">
+        <GalleryImg image={images[0]} alt={event.name} />
+      </div>
+      {images.slice(1).map((im, i) => (
+        <div
+          key={im.id ?? i}
+          className={images.length === 4 && i === 0 ? 'col-span-2 min-h-0' : 'min-h-0'}
+        >
+          <GalleryImg image={im} alt={`${event.name} photo ${i + 2}`} />
         </div>
       ))}
     </div>
