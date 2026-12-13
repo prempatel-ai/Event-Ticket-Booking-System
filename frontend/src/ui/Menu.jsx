@@ -15,8 +15,8 @@ function MenuList({ items, itemRefs, onMenuKeyDown, onClose }) {
           role="menuitem"
           onKeyDown={(e) => onMenuKeyDown(idx, e)}
           onClick={() => {
-            onClose();
             item.onSelect();
+            onClose();
           }}
           className={MENU_ITEM_CLS}
         >

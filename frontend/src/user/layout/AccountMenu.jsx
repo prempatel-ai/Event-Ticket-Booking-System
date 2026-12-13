@@ -1,12 +1,15 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth.js';
 import { initials } from '../../lib/format.js';
 import { Avatar, Button, Menu, TextLink } from '../../ui/index.js';
+
+const PROTECTED_PREFIXES = ['/bookings', '/checkout', '/admin'];
 
 /** Header account controls: Log in / Sign up when anonymous, user menu when signed in. */
 export function AccountMenu() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   if (!isAuthenticated) {
     return (
@@ -21,10 +24,17 @@ export function AccountMenu() {
     );
   }
 
+  const handleLogout = () => {
+    logout();
+    if (PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+      navigate('/', { replace: true });
+    }
+  };
+
   const items = [
     { id: 'bookings', label: 'My bookings', onSelect: () => navigate('/bookings') },
     ...(isAdmin ? [{ id: 'admin', label: 'Admin console', onSelect: () => navigate('/admin') }] : []),
-    { id: 'logout', label: 'Log out', onSelect: logout },
+    { id: 'logout', label: 'Log out', onSelect: handleLogout },
   ];
 
   return (

@@ -29,6 +29,16 @@ export function useMenu(itemCount) {
   }, [open]);
 
   const onMenuKeyDown = (idx, e) => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+      itemRefs.current[0]?.focus();
+      return;
+    }
+    if (e.key === 'End') {
+      e.preventDefault();
+      itemRefs.current[itemCount - 1]?.focus();
+      return;
+    }
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
     const dir = e.key === 'ArrowDown' ? 1 : -1;

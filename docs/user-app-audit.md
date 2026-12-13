@@ -16,5 +16,9 @@ Audited `frontend/src/user/`, `frontend/src/api/httpClient.js`, `frontend/src/ro
 
 ## Actions Taken
 - Removed the legacy `frontend/src/user/` directory in full to rebuild cleanly against the live Django API.
-- Parameterized `vite.config.js` proxy target via `VITE_API_PROXY_TARGET` (default `http://localhost:8000`).
+- Parameterized `vite.config.js` proxy target via `VITE_API_PROXY_TARGET` (default `https://event-ticket-booking-system-l4fh.onrender.com`).
 - Rebuilding `src/api/http.js`, `src/auth/*`, `src/user/*`, and `src/routes.jsx` using shared `src/ui/` primitives and EventHub tokens.
+
+## Logout Root Causes (Ticket 13 / CR-06)
+1. **Protected-route bounce**: Calling `logout()` while on `/bookings`, `/checkout/*`, or `/admin/*` cleared `session`, causing `RequireAuth`/`RequireAdmin` to immediately redirect to `/login?next=...` instead of `/`. Fixed `AccountMenu` to navigate to `/` when logging out from a protected route.
+2. **Keyboard & menu order**: `Menu` closed before invoking `item.onSelect()`, and `useMenu` lacked `Home`/`End` keyboard navigation. Fixed `Menu` to invoke `item.onSelect()` before closing and added `Home`/`End` support in `useMenu`.
