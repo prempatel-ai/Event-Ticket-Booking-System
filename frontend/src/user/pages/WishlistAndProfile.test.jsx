@@ -76,18 +76,45 @@ describe('Wishlist and Profile', () => {
     expect(screen.getByText('Jazz Under Stars')).toBeInTheDocument();
   });
 
-  it('renders ProfilePage with user details', () => {
+  it('renders ProfilePage with user details, stats, and recent bookings', async () => {
     signIn();
+    installFetchStub((url) => {
+      if (url === '/api/bookings/me') {
+        return {
+          body: [
+            {
+              id: 31,
+              reference: 'EVT-9A2B1C',
+              event: { id: 10, code: 'CON-10', name: 'Jazz Under Stars', venue: 'Blue Note', starts_at: '2027-02-01T19:30:00Z' },
+              tickets: 2,
+              unit_price: '799.00',
+              total_price: '1598.00',
+              status: 'confirmed',
+              booked_at: '2027-01-15T12:00:00Z',
+              cancelled_at: null,
+              can_cancel: true,
+            },
+          ],
+        };
+      }
+      return { body: EVENTS };
+    });
+
     render(
       <MemoryRouter initialEntries={['/profile']}>
-        <AuthProvider>
-          <ProfilePage />
-        </AuthProvider>
+        <ClockProvider now={new Date('2027-01-15T12:00:00Z')}>
+          <AuthProvider>
+            <ProfilePage />
+          </AuthProvider>
+        </ClockProvider>
       </MemoryRouter>
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument();
     expect(screen.getAllByText('Prem Patel').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('prempatel7740@gmail.com').length).toBeGreaterThanOrEqual(1);
+    await waitFor(() => expect(screen.getByText('Jazz Under Stars')).toBeInTheDocument());
+    expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
+    expect(screen.getByText('Account & preferences')).toBeInTheDocument();
   });
 });
