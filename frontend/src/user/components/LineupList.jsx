@@ -8,23 +8,23 @@ function PerformerAvatar({ member }) {
       <img
         src={apiUrl(member.photoUrl)}
         alt={member.name}
-        className="h-11 w-11 shrink-0 rounded-full object-cover border border-line"
+        className="h-12 w-12 shrink-0 rounded-full object-cover border border-line"
       />
     );
   }
   return (
-    <div className="h-11 w-11 shrink-0 rounded-full bg-canvas-alt text-ink flex items-center justify-center text-13 font-bold">
+    <div className="h-12 w-12 shrink-0 rounded-full bg-canvas-alt text-ink flex items-center justify-center text-14 font-bold">
       {initials(member.name)}
     </div>
   );
 }
 
-/** Ordered cast & lineup section for EventPage matching AirEvent styling. */
-export function LineupList({ lineup }) {
+/** Ordered cast / artists / speakers section driven by category blueprint heading. */
+export function LineupList({ lineup, heading = 'Lineup' }) {
   if (!lineup || lineup.length === 0) return null;
   return (
     <section className="space-y-4">
-      <SectionTitle className="text-22">Cast &amp; lineup</SectionTitle>
+      <SectionTitle className="text-22">{heading}</SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {lineup.map((member) => (
           <div

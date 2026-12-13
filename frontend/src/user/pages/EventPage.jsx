@@ -10,8 +10,22 @@ import { EventPageSkeleton } from '../components/skeletons/EventPageSkeleton.jsx
 import { TicketBox } from '../components/TicketBox.jsx';
 import { VenueBlock } from '../components/VenueBlock.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
+import { getCategoryBlueprint } from '../model/categoryBlueprints.js';
 
-function EventMainColumn({ event, day, time, aboutText }) {
+function HighlightsRow({ items }) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {items.map((item) => (
+        <div key={item.label} className="rounded-12 border border-line bg-canvas-alt px-4 py-3">
+          <div className="text-11 font-semibold uppercase tracking-wider text-muted">{item.label}</div>
+          <div className="mt-1 text-13 font-semibold text-ink">{item.value}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EventMainColumn({ event, day, time, blueprint }) {
   return (
     <div className="space-y-6 lg:col-span-2">
       <div>
@@ -23,13 +37,14 @@ function EventMainColumn({ event, day, time, aboutText }) {
           {day}, {time} · {event.code}
         </p>
       </div>
+      <HighlightsRow items={blueprint.highlights} />
       <div className="border-t border-line pt-6 space-y-2.5">
-        <SectionTitle className="text-22">About this event</SectionTitle>
-        <p className="m-0 text-15 text-ink-2 whitespace-pre-line leading-relaxed">{aboutText}</p>
+        <SectionTitle className="text-22">{blueprint.aboutHeading}</SectionTitle>
+        <p className="m-0 text-15 text-ink-2 whitespace-pre-line leading-relaxed">{blueprint.aboutText}</p>
       </div>
       {event.lineup?.length > 0 && (
         <div className="border-t border-line pt-6">
-          <LineupList lineup={event.lineup} />
+          <LineupList lineup={event.lineup} heading={blueprint.lineupHeading} />
         </div>
       )}
       <div className="border-t border-line pt-6">
@@ -37,9 +52,7 @@ function EventMainColumn({ event, day, time, aboutText }) {
       </div>
       <div className="border-t border-line pt-6 space-y-2.5">
         <SectionTitle className="text-22">Good to know</SectionTitle>
-        <p className="m-0 text-14 text-muted">
-          Bookings can be cancelled anytime before the event starts. Seats are released immediately upon cancellation.
-        </p>
+        <p className="m-0 text-14 text-muted">{blueprint.goodToKnow}</p>
       </div>
     </div>
   );
@@ -48,16 +61,14 @@ function EventMainColumn({ event, day, time, aboutText }) {
 function EventDetailBody({ event }) {
   const now = useNow();
   const { day, time } = formatEventDate(event.startsAt, now);
-  const aboutText =
-    event.description ||
-    `${event.categoryLabel} hosted at ${event.venue}${event.city ? ` in ${event.city}` : ''}.`;
+  const blueprint = getCategoryBlueprint(event);
 
   return (
     <div className="space-y-6">
       <PageTitle className="text-30 tracking-tight">{event.name}</PageTitle>
       <EventGallery event={event} />
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-3 items-start">
-        <EventMainColumn event={event} day={day} time={time} aboutText={aboutText} />
+        <EventMainColumn event={event} day={day} time={time} blueprint={blueprint} />
         <div className="lg:sticky lg:top-24">
           <TicketBox event={event} />
         </div>
@@ -66,7 +77,7 @@ function EventDetailBody({ event }) {
   );
 }
 
-/** Public AirEvent detail page showing gallery, description, cast/lineup, venue, and ticket selection. */
+/** Public AirEvent detail page showing gallery, category-driven blueprint details, lineup, venue, and booking box. */
 export function EventPage() {
   const { id } = useParams();
   const { data: event, loading, error, reload } = useAsync(() => getEventDetail(id), [id]);

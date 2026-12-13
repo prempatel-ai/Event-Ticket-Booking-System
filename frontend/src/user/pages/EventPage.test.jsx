@@ -60,13 +60,15 @@ describe('EventPage', () => {
     installFetchStub(() => ({ body: DETAIL_PAYLOAD }));
     renderEventPage();
     await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
-    expect(screen.getByText('About this event')).toBeInTheDocument();
+    expect(screen.getByText('About the concert')).toBeInTheDocument();
     expect(screen.getByText('Three live bands on the waterfront.')).toBeInTheDocument();
-    expect(screen.getByText('Cast & lineup')).toBeInTheDocument();
+    expect(screen.getByText('Artists')).toBeInTheDocument();
     expect(screen.getByText('The Harbour Project')).toBeInTheDocument();
     expect(screen.getByText('Headliner')).toBeInTheDocument();
     expect(screen.getByText('Where you’ll be')).toBeInTheDocument();
-    expect(screen.getByText('Riverside Arena')).toBeInTheDocument();
+    expect(screen.getAllByText('Riverside Arena').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Filling fast')).toBeInTheDocument();
+    expect(screen.queryByText(/seats left/i)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Book tickets' }));
     expect(screen.getByTestId('dest')).toHaveTextContent('/login?next=%2Fcheckout%2F7%3Ftickets%3D1');
