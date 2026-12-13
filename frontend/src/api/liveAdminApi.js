@@ -27,6 +27,7 @@ function mapAdminEvent(raw, now) {
     status,
     lowSeats: isLowSeats({ seatsLeft, capacity, status }),
     initials: initials(raw.name),
+    images: Array.isArray(raw.images) ? raw.images : [],
   };
 }
 
@@ -252,7 +253,11 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         );
       },
       async get(id, now = getNow()) {
-        return mapAdminEvent(await http(`/api/events/${id}`, { auth: 'optional' }), now);
+        const [raw, images] = await Promise.all([
+          http(`/api/events/${id}`, { auth: 'optional' }),
+          http(`/api/events/${id}/images`, { auth: 'optional' }).catch(() => []),
+        ]);
+        return mapAdminEvent({ ...raw, images: Array.isArray(images) ? images : [] }, now);
       },
       async create(payload, now = getNow()) {
         const created = await http('/api/events', {
@@ -273,10 +278,32 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       async addSeats(id, n, now = getNow()) {
         const updated = await http(`/api/events/${id}/add-seats`, {
           method: 'POST',
-          body: { amount: Number(n) },
+          body: { seats: Number(n) },
           auth: 'required',
         });
         return mapAdminEvent(updated, now);
+      },
+      async uploadImage(id, file) {
+        const fd = new FormData();
+        fd.append('image', file);
+        return http(`/api/events/${id}/images`, {
+          method: 'POST',
+          body: fd,
+          auth: 'required',
+        });
+      },
+      async setCoverImage(id, imageId) {
+        return http(`/api/events/${id}/images/${imageId}/cover`, {
+          method: 'POST',
+          body: {},
+          auth: 'required',
+        });
+      },
+      async deleteImage(id, imageId) {
+        await http(`/api/events/${id}/images/${imageId}`, {
+          method: 'DELETE',
+          auth: 'required',
+        });
       },
       async removeSeats(id) {
         return this.get(id);

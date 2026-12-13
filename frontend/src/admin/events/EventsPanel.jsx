@@ -52,9 +52,13 @@ function EventEditOverlay({ s }) {
       errors={s.editState.errors}
       deleteError={s.editState.deleteError}
       saving={s.editState.saving}
+      uploadingImage={s.editState.uploadingImage}
       onField={s.editState.onField}
       onSave={s.editState.onSave}
       onDelete={s.editState.onDelete}
+      onUploadImage={s.editState.onUploadImage}
+      onSetCoverImage={s.editState.onSetCoverImage}
+      onDeleteImage={s.editState.onDeleteImage}
       onClose={s.closeEdit}
     />
   );

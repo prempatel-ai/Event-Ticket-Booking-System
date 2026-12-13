@@ -30,6 +30,7 @@ function useLoadedEvent(editId, now, onClose) {
     loaded: active ? state.loaded : null,
     form: active ? state.form : null,
     setForm: (fn) => setState((p) => ({ ...p, form: fn(p.form) })),
+    setLoaded: (fn) => setState((p) => ({ ...p, loaded: fn(p.loaded) })),
   };
 }
 
@@ -48,7 +49,7 @@ async function saveEventChanges({
   setSaving(true);
   try {
     const updated = await adminApi.events.update(loaded.id, payload, now);
-    if (form.seatsTouched && form.seatsToAdd > 0)
+    if (form.seatsTouched && form.seatsToAdd > 0) {
       await runQuickAddSeats({
         event: updated,
         api: adminApi,
@@ -57,10 +58,14 @@ async function saveEventChanges({
         now,
         amount: form.seatsToAdd,
       });
+    } else {
+      showToast({ message: `${updated.name} updated` });
+    }
     onSaved();
     onClose();
   } catch (err) {
     if (err instanceof ApiError && err.code === 'validation_error') setErrors(mapErr(err));
+    else showToast({ message: err?.message || "Couldn't save changes.", type: 'error' });
   } finally {
     setSaving(false);
   }
@@ -68,16 +73,59 @@ async function saveEventChanges({
 
 /** Manage Edit Event drawer/sheet state, field validation, save, seat addition, and deletion. */
 export function useEditEvent({ editId, now, showToast, onClose, onSaved }) {
-  const { loaded, form, setForm } = useLoadedEvent(editId, now, onClose);
+  const { loaded, form, setForm, setLoaded } = useLoadedEvent(editId, now, onClose);
   const [errors, setErrors] = useState({});
   const [deleteError, setDeleteError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const onField = (k, v) => {
     setForm((p) => ({ ...p, [k]: v, seatsTouched: k === 'seatsToAdd' ? true : p.seatsTouched }));
     setErrors((p) => (p[k] ? { ...p, [k]: undefined } : p));
   };
   const onSave = () =>
     saveEventChanges({ loaded, form, now, showToast, onSaved, onClose, setErrors, setSaving });
+  const onUploadImage = async (file) => {
+    if (!loaded) return;
+    setUploadingImage(true);
+    try {
+      const img = await adminApi.events.uploadImage(loaded.id, file);
+      setLoaded((ev) => ({ ...ev, images: [...(ev.images || []), img] }));
+      showToast({ message: 'Image uploaded' });
+      onSaved();
+    } catch (err) {
+      showToast({ message: err?.message || "Couldn't upload image.", type: 'error' });
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+  const onSetCoverImage = async (imageId) => {
+    if (!loaded) return;
+    try {
+      await adminApi.events.setCoverImage(loaded.id, imageId);
+      setLoaded((ev) => ({
+        ...ev,
+        images: (ev.images || []).map((im) => ({ ...im, is_cover: im.id === imageId })),
+      }));
+      showToast({ message: 'Cover image updated' });
+      onSaved();
+    } catch (err) {
+      showToast({ message: err?.message || "Couldn't set cover image.", type: 'error' });
+    }
+  };
+  const onDeleteImage = async (imageId) => {
+    if (!loaded) return;
+    try {
+      await adminApi.events.deleteImage(loaded.id, imageId);
+      setLoaded((ev) => ({
+        ...ev,
+        images: (ev.images || []).filter((im) => im.id !== imageId),
+      }));
+      showToast({ message: 'Image removed' });
+      onSaved();
+    } catch (err) {
+      showToast({ message: err?.message || "Couldn't remove image.", type: 'error' });
+    }
+  };
   const onDelete = async () => {
     setDeleteError(null);
     try {
@@ -89,5 +137,18 @@ export function useEditEvent({ editId, now, showToast, onClose, onSaved }) {
       setDeleteError(err?.message || "Couldn't delete event.");
     }
   };
-  return { loaded, form, errors, deleteError, saving, onField, onSave, onDelete };
+  return {
+    loaded,
+    form,
+    errors,
+    deleteError,
+    saving,
+    uploadingImage,
+    onField,
+    onSave,
+    onDelete,
+    onUploadImage,
+    onSetCoverImage,
+    onDeleteImage,
+  };
 }

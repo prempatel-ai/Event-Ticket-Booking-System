@@ -82,8 +82,10 @@ export function initEditForm(event) {
     name: event.name,
     category: event.category,
     venue: event.venue,
-    city: event.city,
-    state: event.state,
+    streetAddress: event.streetAddress || '',
+    city: event.city || '',
+    state: event.state || '',
+    description: event.description || '',
     date: formatFormDate(event.startsAt),
     time: formatFormTime(event.startsAt),
     price: String(event.price),
@@ -116,8 +118,8 @@ export function buildUpdatePayload(loadedEvent, form) {
       state: form.state,
       startsAt,
       price: Number(form.price),
-      description: loadedEvent.description,
-      streetAddress: loadedEvent.streetAddress,
+      description: form.description ?? loadedEvent.description ?? '',
+      streetAddress: form.streetAddress ?? loadedEvent.streetAddress ?? '',
     },
   };
 }

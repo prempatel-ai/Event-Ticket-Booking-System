@@ -19,7 +19,18 @@ function CodeReadOnly({ code }) {
 }
 
 /** Shared Edit Event form rendered inside desktop Drawer or mobile BottomSheet (`MFormEdit.dc.html`). */
-export function EditEventForm({ event, form, errors, deleteError, onField, onDelete }) {
+export function EditEventForm({
+  event,
+  form,
+  errors,
+  deleteError,
+  uploadingImage,
+  onField,
+  onDelete,
+  onUploadImage,
+  onSetCoverImage,
+  onDeleteImage,
+}) {
   return (
     <div>
       <Field label="Event name" htmlFor="edit-name" error={errors.name}>
@@ -69,7 +80,15 @@ export function EditEventForm({ event, form, errors, deleteError, onField, onDel
         seatsLeft={event.seatsLeft}
         onField={onField}
       />
-      <MediaAndSeats event={event} seatsToAdd={form.seatsToAdd} onField={onField} />
+      <MediaAndSeats
+        event={event}
+        seatsToAdd={form.seatsToAdd}
+        uploadingImage={uploadingImage}
+        onField={onField}
+        onUploadImage={onUploadImage}
+        onSetCoverImage={onSetCoverImage}
+        onDeleteImage={onDeleteImage}
+      />
       <DeleteEventSection event={event} onDelete={onDelete} apiError={deleteError} />
     </div>
   );

@@ -1,4 +1,6 @@
-import { Field, Icon, Input, Muted, Select, Stepper } from '../../ui/index.js';
+import { useRef } from 'react';
+import { apiUrl } from '../../api/http.js';
+import { Badge, Button, Field, Input, Muted, Select, Stepper } from '../../ui/index.js';
 import { INDIAN_STATES } from './constants.js';
 
 const STATE_OPTIONS = INDIAN_STATES.map((s) => ({ value: s, label: s }));
@@ -47,13 +49,6 @@ export function LocationFields({ form, errors, onField }) {
 export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
   return (
     <>
-      <Field label="Street address" htmlFor="edit-street" error={errors.streetAddress}>
-        <Input
-          id="edit-street"
-          value={form.streetAddress || ''}
-          onChange={(e) => onField('streetAddress', e.target.value)}
-        />
-      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date" htmlFor="edit-date" error={errors.date || errors.startsAt}>
           <Input
@@ -72,13 +67,6 @@ export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
           />
         </Field>
       </div>
-      <Field label="Street address" htmlFor="edit-street" error={errors.streetAddress}>
-        <Input
-          id="edit-street"
-          value={form.streetAddress || ''}
-          onChange={(e) => onField('streetAddress', e.target.value)}
-        />
-      </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Price (₹)" htmlFor="edit-price" error={errors.ticket_price}>
           <Input
@@ -97,24 +85,87 @@ export function ScheduleAndPriceFields({ form, errors, seatsLeft, onField }) {
   );
 }
 
-/** Static media/lineup row and Add seats stepper box for `EditEventForm`. */
-export function MediaAndSeats({ event, seatsToAdd, onField }) {
+function EventImagesSection({ event, uploadingImage, onUploadImage, onSetCoverImage, onDeleteImage }) {
+  const inputRef = useRef(null);
+  const images = event.images || [];
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (file && onUploadImage) onUploadImage(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="mt-5 border border-solid border-line rounded-12 p-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <b className="text-14 text-ink">Event images</b>
+          <Muted size={12}>JPG, PNG or WebP · max 5 MB ({images.length}/6)</Muted>
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          onChange={handleFile}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          loading={uploadingImage}
+          disabled={images.length >= 6}
+          onClick={() => inputRef.current?.click()}
+        >
+          Upload image
+        </Button>
+      </div>
+      {images.length > 0 && (
+        <div className="grid grid-cols-2 gap-2.5">
+          {images.map((img) => (
+            <div key={img.id} className="relative rounded-8 overflow-hidden border border-solid border-line bg-canvas-alt">
+              <img src={apiUrl(img.url)} alt={event.name} className="w-full h-24 object-cover block" />
+              <div className="flex items-center justify-between gap-1 p-1.5 bg-surface border-0 border-t border-solid border-line-soft">
+                {img.is_cover ? (
+                  <Badge tone="ok">Cover</Badge>
+                ) : (
+                  <Button type="button" variant="plain" size="sm" onClick={() => onSetCoverImage?.(img.id)}>
+                    Set cover
+                  </Button>
+                )}
+                <Button type="button" variant="plain" size="sm" onClick={() => onDeleteImage?.(img.id)}>
+                  Remove
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Event image uploader and Add seats stepper box for `EditEventForm`. */
+export function MediaAndSeats({
+  event,
+  seatsToAdd,
+  uploadingImage,
+  onField,
+  onUploadImage,
+  onSetCoverImage,
+  onDeleteImage,
+}) {
   return (
     <>
       <Muted size={13} className="mt-2">
         Existing bookings keep the price they paid.
       </Muted>
-      <div className="flex items-center gap-3 mt-5 border border-solid border-line rounded-12 py-3.5 px-4 min-h-11">
-        <div className="flex-1">
-          <b className="text-14">Cover image and lineup</b>
-          <Muted size={13}>
-            {event.coverImage} · {event.performerCount} performers
-          </Muted>
-        </div>
-        <span className="text-subtle">
-          <Icon name="chevronRight" size={18} />
-        </span>
-      </div>
+      <EventImagesSection
+        event={event}
+        uploadingImage={uploadingImage}
+        onUploadImage={onUploadImage}
+        onSetCoverImage={onSetCoverImage}
+        onDeleteImage={onDeleteImage}
+      />
       <div className="bg-brand-soft rounded-12 p-4 mt-4">
         <div className="flex justify-between items-center mb-2.5">
           <b className="text-14">Add seats</b>

@@ -209,6 +209,29 @@ function buildSeatAndDeleteMutations(store, findRaw, getNow) {
       }
       store.events = store.events.filter((e) => e.id !== id);
     },
+    async uploadImage(id, file) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      const imgs = raw.images || (raw.images = []);
+      const img = {
+        id: Date.now(),
+        url: URL.createObjectURL ? URL.createObjectURL(file) : '',
+        is_cover: imgs.length === 0,
+      };
+      imgs.push(img);
+      return img;
+    },
+    async setCoverImage(id, imageId) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      raw.images = (raw.images || []).map((im) => ({ ...im, is_cover: im.id === imageId }));
+      return raw.images.find((im) => im.id === imageId);
+    },
+    async deleteImage(id, imageId) {
+      await maybeDelay();
+      const raw = findRaw(id);
+      raw.images = (raw.images || []).filter((im) => im.id !== imageId);
+    },
   };
 }
 

@@ -63,14 +63,15 @@ function refreshSingleFlight() {
 }
 
 function buildInit(method, body, headers, signal, token) {
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const merged = { ...headers };
-  if (body !== undefined) merged['Content-Type'] = 'application/json';
+  if (body !== undefined && !isForm) merged['Content-Type'] = 'application/json';
   if (token) merged.Authorization = `Bearer ${token}`;
   return {
     method,
     headers: merged,
     signal,
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(body !== undefined ? { body: isForm ? body : JSON.stringify(body) } : {}),
   };
 }
 
