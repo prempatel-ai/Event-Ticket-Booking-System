@@ -10,7 +10,9 @@ describe('Skeleton', () => {
     expect(el).toHaveAttribute('aria-hidden', 'true');
     expect(el.className).toContain('animate-skeleton-pulse');
     expect(el.className).toContain('motion-reduce:animate-none');
-    expect(el.className).toContain('bg-chip');
+    expect(el.className).toContain('bg-line');
+    expect(el.className).toContain('h-4');
+    expect(el.className).toContain('rounded-6');
   });
 
   it('SkeletonGroup exposes role=status, aria-busy, and screen-reader label', () => {

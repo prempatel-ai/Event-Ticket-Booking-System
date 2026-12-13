@@ -10,7 +10,7 @@ export function Skeleton({ className }) {
   return (
     <div
       aria-hidden="true"
-      className={cx('bg-chip rounded-8 animate-skeleton-pulse motion-reduce:animate-none', layoutClass(className))}
+      className={cx('bg-line rounded-8 animate-skeleton-pulse motion-reduce:animate-none', className)}
     />
   );
 }
