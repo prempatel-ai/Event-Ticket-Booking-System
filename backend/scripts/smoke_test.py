@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -73,14 +74,37 @@ def step_list_events(base_url: str, state: dict[str, Any], timeout: float = 90.0
         time.sleep(min(0.5, max(0.0, deadline - time.monotonic())))
 
 
-def step_search_concerts(base_url: str, _state: dict[str, Any]) -> StepResult:
-    """2. Verify GET /api/events/search?category=concert filters to concerts only."""
+def step_search_concerts(base_url: str, state: dict[str, Any]) -> StepResult:
+    """2. Verify GET /api/events/search (category, city, q) and GET /api/events/{id} detail."""
     status, payload = _request_json(base_url, "GET", "/api/events/search?category=concert")
     if status != 200 or not isinstance(payload, list):
         return False, f"Expected 200 list, got {status}"
     if not all(item.get("category") == "concert" for item in payload):
         return False, "Non-concert returned in concert search"
-    return True, f"Search returned {len(payload)} concert event(s)"
+
+    events = state.get("events", [])
+    if events:
+        sample = events[0]
+        d_status, detail = _request_json(base_url, "GET", f"/api/events/{sample['id']}")
+        if (
+            d_status != 200
+            or not isinstance(detail, dict)
+            or not isinstance(detail.get("lineup"), list)
+        ):
+            return False, f"Detail endpoint failed ({d_status})"
+        if sample.get("city"):
+            c_status, c_payload = _request_json(
+                base_url, "GET", f"/api/events/search?city={urllib.parse.quote(sample['city'])}"
+            )
+            if c_status != 200 or not isinstance(c_payload, list):
+                return False, f"City search failed ({c_status})"
+        q_status, q_payload = _request_json(
+            base_url, "GET", f"/api/events/search?q={urllib.parse.quote(sample['name'][:6])}"
+        )
+        if q_status != 200 or not isinstance(q_payload, list):
+            return False, f"Query search failed ({q_status})"
+
+    return True, f"Search + detail returned {len(payload)} concert event(s)"
 
 
 def step_anonymous_book_blocked(base_url: str, state: dict[str, Any]) -> StepResult:
@@ -151,6 +175,9 @@ def step_book_ticket(base_url: str, state: dict[str, Any]) -> StepResult:
     )
     if status != 201 or not isinstance(payload, dict):
         return False, f"Book expected 201, got {status}"
+    ref = payload.get("reference", "")
+    if not isinstance(ref, str) or not ref.startswith("EVT-") or len(ref) != 10:
+        return False, f"Booking response missing valid reference ({ref!r})"
     _, refreshed = _request_json(base_url, "GET", "/api/events")
     updated = next((ev for ev in refreshed if ev["id"] == event_id), None)
     if updated is None or updated["seats_available"] != orig_seats - 1:

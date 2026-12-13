@@ -7,7 +7,7 @@ from django.db import transaction
 
 from apps.common.clock import get_clock
 from apps.events.demo_data import DEMO_EVENTS
-from apps.events.models import Event
+from apps.events.models import Event, EventPerformer
 
 
 class Command(BaseCommand):
@@ -29,7 +29,7 @@ class Command(BaseCommand):
                     second=0,
                     microsecond=0,
                 )
-                _, created = Event.objects.get_or_create(
+                event, created = Event.objects.get_or_create(
                     code=item.code,
                     defaults={
                         "name": item.name,
@@ -45,6 +45,19 @@ class Command(BaseCommand):
                     },
                 )
                 if created:
+                    if item.lineup:
+                        EventPerformer.objects.bulk_create(
+                            [
+                                EventPerformer(
+                                    event=event,
+                                    sort_order=index,
+                                    name=member.name,
+                                    role=member.role,
+                                    short_description=member.short_description,
+                                )
+                                for index, member in enumerate(item.lineup)
+                            ]
+                        )
                     created_count += 1
                 else:
                     skipped_count += 1

@@ -3,7 +3,16 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
-from apps.events.constants import Category
+from apps.events.constants import Category, PerformerRole
+
+
+@dataclass(frozen=True)
+class DemoLineupMember:
+    """Definition of one lineup performer on a seeded demo event."""
+
+    name: str
+    role: str = PerformerRole.PERFORMER
+    short_description: str = ""
 
 
 @dataclass(frozen=True)
@@ -23,6 +32,7 @@ class DemoEvent:
     minute: int
     price: Decimal
     seats: int
+    lineup: tuple[DemoLineupMember, ...] = ()
 
 
 DEMO_EVENTS: tuple[DemoEvent, ...] = (
@@ -43,6 +53,12 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=30,
         price=Decimal("899.00"),
         seats=220,
+        lineup=(
+            DemoLineupMember(
+                "The Harbour Project", PerformerRole.HEADLINER, "Indie-pop synth quartet."
+            ),
+            DemoLineupMember("Kavya Nair", PerformerRole.OPENING_ACT, "Ambient electronic set."),
+        ),
     ),
     DemoEvent(
         code="DEMO-CON-002",
@@ -61,6 +77,14 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=0,
         price=Decimal("549.00"),
         seats=150,
+        lineup=(
+            DemoLineupMember(
+                "Aarav Mehta", PerformerRole.HEADLINER, "Acoustic fingerstyle and vocals."
+            ),
+            DemoLineupMember(
+                "Sana Qureshi", PerformerRole.HOST, "Evening storytelling & introductions."
+            ),
+        ),
     ),
     DemoEvent(
         code="DEMO-CON-003",
@@ -79,6 +103,11 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=0,
         price=Decimal("699.00"),
         seats=0,
+        lineup=(
+            DemoLineupMember(
+                "Devansh Quartet", PerformerRole.HEADLINER, "Tenor sax and upright bass."
+            ),
+        ),
     ),
     DemoEvent(
         code="DEMO-CNF-001",
@@ -97,6 +126,14 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=0,
         price=Decimal("1999.00"),
         seats=400,
+        lineup=(
+            DemoLineupMember(
+                "Dr. Meera Iyer", PerformerRole.SPEAKER, "Keynote: Resilient Postgres at scale."
+            ),
+            DemoLineupMember(
+                "Rohan Kulkarni", PerformerRole.SPEAKER, "Zero-downtime container rollouts."
+            ),
+        ),
     ),
     DemoEvent(
         code="DEMO-CNF-002",
@@ -205,6 +242,12 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=0,
         price=Decimal("649.00"),
         seats=180,
+        lineup=(
+            DemoLineupMember("Ananya Sen", PerformerRole.HEADLINER, "Lead actor."),
+            DemoLineupMember(
+                "Vikram Bose", PerformerRole.GUEST, "Playwright Q&A after the curtain."
+            ),
+        ),
     ),
     DemoEvent(
         code="DEMO-THR-002",
@@ -259,6 +302,11 @@ DEMO_EVENTS: tuple[DemoEvent, ...] = (
         minute=30,
         price=Decimal("899.00"),
         seats=250,
+        lineup=(
+            DemoLineupMember("Rohan Joshi", PerformerRole.HEADLINER, "Closing 45-minute special."),
+            DemoLineupMember("Neha Deshmukh", PerformerRole.HOST, "MC and crowd work."),
+            DemoLineupMember("Kabir Shah", PerformerRole.OPENING_ACT, "Fresh 20-minute set."),
+        ),
     ),
     DemoEvent(
         code="DEMO-CMD-002",
