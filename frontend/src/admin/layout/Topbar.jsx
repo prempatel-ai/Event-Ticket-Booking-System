@@ -9,7 +9,12 @@ import { Input, SidebarTrigger } from '../../ui/index.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { NotificationDropdown } from './NotificationDropdown.jsx';
 
-const ACCOUNT_ROUTES = { profile: '/admin', settings: '/admin/events', help: '/admin/activity' };
+const ACCOUNT_ROUTES = {
+  profile: '/admin/profile',
+  settings: '/admin/settings',
+  shortcuts: '/admin/shortcuts',
+  help: '/admin/help',
+};
 
 function TopbarSearch({ onSubmitQuery }) {
   const [query, setQuery] = useState('');
@@ -60,7 +65,6 @@ export function Topbar({ className, crumb, actionsRef }) {
     navigate(q ? `/admin/events?search=${encodeURIComponent(q)}` : '/admin/events');
   const handleAccount = (id) => {
     if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
-    else if (id === 'shortcuts') toggleSidebar();
     else if (id === 'logout') {
       if (auth?.logout) auth.logout();
       else clearSession();

@@ -1,13 +1,36 @@
-import { cx, layoutClass } from '../../lib/cx.js';
-import { Avatar, BrandLogo, Button } from '../../ui/index.js';
+import { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../auth/AuthContext.js';
+import { clearSession } from '../../auth/sessionStorage.js';
+import { cx, layoutClass } from '../../lib/cx.js';
+import { BrandLogo, Button } from '../../ui/index.js';
+import { AccountMenu } from './AccountMenu.jsx';
+import { NotificationDropdown } from './NotificationDropdown.jsx';
+
+const ACCOUNT_ROUTES = {
+  profile: '/admin/profile',
+  settings: '/admin/settings',
+  shortcuts: '/admin/shortcuts',
+  help: '/admin/help',
+};
 
 /**
- * Mobile 56px top bar with compact Logo, notifications button, and 36px avatar.
+ * Mobile 56px top bar with compact Logo, notifications button, and account menu.
  * @param {{ className?: string }} props
  */
 export function MobileHeader({ className, crumb }) {
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
+
+  const handleAccount = (id) => {
+    if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
+    else if (id === 'logout') {
+      if (auth?.logout) auth.logout();
+      else clearSession();
+      navigate('/', { replace: true });
+    }
+  };
+
   return (
     <header
       className={cx(
@@ -31,8 +54,8 @@ export function MobileHeader({ className, crumb }) {
         <>
           <BrandLogo size="sm" />
           <span className="flex items-center gap-1">
-            <Button variant="plain" iconOnly icon="bell" iconSize={22} aria-label="Notifications" />
-            <Avatar initials="AD" size={36} className="mr-2" />
+            <NotificationDropdown />
+            <AccountMenu onSelect={handleAccount} />
           </span>
         </>
       )}

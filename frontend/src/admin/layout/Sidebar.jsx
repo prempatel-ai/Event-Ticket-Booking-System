@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { cx, layoutClass } from '../../lib/cx.js';
 import { useSidebar } from '../../lib/sidebarContext.jsx';
 import {
@@ -71,11 +72,14 @@ export function Sidebar({ navCounts, className }) {
       <SidebarNavGroup open={open} navCounts={navCounts} />
       {open && (
         <SidebarFooter>
-          <Muted className="leading-[2.2]">
-            Workspace settings
-            <br />
-            Help and shortcuts
-          </Muted>
+          <div className="flex flex-col gap-1.5 text-13">
+            <Link to="/admin/settings" className="text-muted hover:text-ink no-underline">
+              Workspace settings
+            </Link>
+            <Link to="/admin/help" className="text-muted hover:text-ink no-underline">
+              Help and shortcuts
+            </Link>
+          </div>
         </SidebarFooter>
       )}
       <SidebarRail />

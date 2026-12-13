@@ -3,6 +3,10 @@ import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ADMIN_NAV } from './admin/adminNav.js';
 import { AdminLayout } from './admin/layout/AdminLayout.jsx';
 import { ActivityPage } from './admin/pages/ActivityPage.jsx';
+import { AdminHelpPage } from './admin/pages/AdminHelpPage.jsx';
+import { AdminProfilePage } from './admin/pages/AdminProfilePage.jsx';
+import { AdminSettingsPage } from './admin/pages/AdminSettingsPage.jsx';
+import { AdminShortcutsPage } from './admin/pages/AdminShortcutsPage.jsx';
 import { BookingsPage as AdminBookingsPage } from './admin/pages/BookingsPage.jsx';
 import { CheckInPage } from './admin/pages/CheckInPage.jsx';
 import { EventsPage } from './admin/pages/EventsPage.jsx';
@@ -31,6 +35,10 @@ const PAGES = {
 
 const EXTRA_CRUMBS = {
   '/admin/events/new': 'New event',
+  '/admin/profile': 'Profile',
+  '/admin/settings': 'Settings',
+  '/admin/shortcuts': 'Keyboard shortcuts',
+  '/admin/help': 'Help center',
 };
 
 function AdminShellRoute({ navCounts }) {
@@ -74,6 +82,10 @@ export function AppRoutes() {
                 return <Route key={item.id} path={item.path} element={<Page />} />;
               })}
               <Route path="/admin/events/new" element={<NewEventPage />} />
+              <Route path="/admin/profile" element={<AdminProfilePage />} />
+              <Route path="/admin/settings" element={<AdminSettingsPage />} />
+              <Route path="/admin/shortcuts" element={<AdminShortcutsPage />} />
+              <Route path="/admin/help" element={<AdminHelpPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

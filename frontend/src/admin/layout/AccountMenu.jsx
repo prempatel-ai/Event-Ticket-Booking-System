@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { avatarItemClasses } from '../../lib/cx.js';
 import { AccountIcon, AvatarDropdown } from '../../ui/index.js';
 
-const THEMES = ['Light', 'Dark', 'System'];
 const ITEMS = [
   { id: 'profile', label: 'Profile', icon: 'profile' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
-  { id: 'theme', label: 'Theme', icon: 'theme', keepOpen: true },
   { id: 'sep-1', isSeparator: true },
   { id: 'shortcuts', label: 'Keyboard shortcuts', icon: 'shortcuts', shortcut: 'Ctrl+B' },
   { id: 'help', label: 'Help center', icon: 'help' },
@@ -14,9 +12,8 @@ const ITEMS = [
   { id: 'logout', label: 'Log out', icon: 'logout', danger: true },
 ];
 
-function AccountRow({ it, active, themeLabel, onHover, onPick }) {
+function AccountRow({ it, active, onHover, onPick }) {
   if (it.isSeparator) return <div className="my-1.5 h-px bg-line-soft mx-2" />;
-  const right = it.id === 'theme' ? themeLabel : it.shortcut;
   return (
     <div
       role="menuitem"
@@ -30,20 +27,15 @@ function AccountRow({ it, active, themeLabel, onHover, onPick }) {
         <AccountIcon name={it.icon} />
         <span>{it.label}</span>
       </span>
-      {right && <span className="text-11 text-subtle">{right}</span>}
+      {it.shortcut && <span className="text-11 text-subtle">{it.shortcut}</span>}
     </div>
   );
 }
 
-/** Account avatar menu with Profile, Settings, Theme, Keyboard shortcuts, Help center, and Log out. */
+/** Account avatar menu with Profile, Settings, Keyboard shortcuts, Help center, and Log out. */
 export function AccountMenu({ onSelect }) {
   const [hov, setHov] = useState('profile');
-  const [themeIdx, setThemeIdx] = useState(0);
-  const handlePick = (it, e) => {
-    if (it.keepOpen) {
-      e.stopPropagation();
-      setThemeIdx((i) => (i + 1) % THEMES.length);
-    }
+  const handlePick = (it) => {
     onSelect?.(it.id);
   };
   return (
@@ -53,7 +45,6 @@ export function AccountMenu({ onSelect }) {
           key={it.id}
           it={it}
           active={hov === it.id}
-          themeLabel={THEMES[themeIdx]}
           onHover={setHov}
           onPick={handlePick}
         />
