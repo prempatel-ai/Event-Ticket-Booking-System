@@ -1,9 +1,10 @@
 """Application services for user registration, authentication, and admin seeding."""
 
 from django.contrib.auth import authenticate
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from rest_framework.exceptions import ValidationError
 
+from apps.accounts.google import GoogleTokenVerifier
 from apps.accounts.models import User
 from apps.common.exceptions import InvalidCredentials
 
@@ -31,6 +32,34 @@ def authenticate_credentials(email: str, password: str) -> User:
     if user is None:
         raise InvalidCredentials()
     return user
+
+
+def authenticate_google(verifier: GoogleTokenVerifier, id_token: str) -> tuple[User, bool]:
+    """Verify a Google ID token and return or create the matching User."""
+    identity = verifier.verify(id_token)
+    email = identity.email.strip().lower()
+    existing = User.objects.filter(email=email).first()
+    if existing is not None:
+        if not existing.is_active:
+            raise InvalidCredentials()
+        return existing, False
+
+    display_name = (identity.name.strip() or email.split("@", 1)[0])[:150]
+    try:
+        with transaction.atomic():
+            created_user = User.objects.create_user(
+                email=email,
+                password=None,
+                name=display_name,
+            )
+            return created_user, True
+    except IntegrityError as exc:
+        existing = User.objects.filter(email=email).first()
+        if existing is None:
+            raise
+        if not existing.is_active:
+            raise InvalidCredentials() from exc
+        return existing, False
 
 
 def ensure_admin(email: str, password: str, name: str = "Admin") -> tuple[User, bool]:

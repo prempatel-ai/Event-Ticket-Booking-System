@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from apps.accounts.models import User
 from apps.accounts.services import DUPLICATE_EMAIL_MESSAGE
+from apps.common.validators import SafeCharField
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -57,3 +58,19 @@ class LoginSerializer(serializers.Serializer):
     def validate_email(self, value: str) -> str:
         """Strip whitespace and lowercase the submitted email."""
         return value.strip().lower()
+
+
+class StrictTokenField(SafeCharField):
+    """SafeCharField requiring an explicit str type for ID tokens."""
+
+    def to_internal_value(self, data: Any) -> str:
+        """Reject non-string inputs before SafeCharField validation."""
+        if not isinstance(data, str):
+            raise serializers.ValidationError("Must be a string.")
+        return super().to_internal_value(data)
+
+
+class GoogleLoginSerializer(serializers.Serializer):
+    """Validate Google ID token payload for POST /api/auth/google."""
+
+    id_token = StrictTokenField(max_length=4096, trim_whitespace=True, allow_blank=False)

@@ -59,7 +59,9 @@ def test_email_match_is_case_insensitive() -> None:
 def test_new_user_is_created_with_name_and_unusable_password() -> None:
     """New Google user gets normalized email, token name, and unusable password."""
     verifier = FakeVerifier(
-        GoogleIdentity(sub="sub-2", email="NewUser@Example.com", email_verified=True, name="New User")
+        GoogleIdentity(
+            sub="sub-2", email="NewUser@Example.com", email_verified=True, name="New User"
+        )
     )
     user, created = authenticate_google(verifier, "tok")
     assert created is True
@@ -95,7 +97,9 @@ def test_existing_staff_user_keeps_is_staff_and_can_login() -> None:
 @pytest.mark.django_db
 def test_inactive_user_rejected_with_invalid_credentials() -> None:
     """Inactive user matching Google email raises InvalidCredentials."""
-    make_user(email="off@example.com", is_active=False)
+    inactive = make_user(email="off@example.com")
+    inactive.is_active = False
+    inactive.save(update_fields=["is_active"])
     verifier = FakeVerifier(
         GoogleIdentity(sub="sub-5", email="off@example.com", email_verified=True, name="Off")
     )
@@ -174,7 +178,9 @@ def test_google_api_returns_200_with_user_and_tokens(api_client, monkeypatch, se
     monkeypatch.setattr(
         "apps.accounts.views.get_google_verifier",
         lambda: FakeVerifier(
-            GoogleIdentity(sub="sub-api", email="api@example.com", email_verified=True, name="Api User")
+            GoogleIdentity(
+                sub="sub-api", email="api@example.com", email_verified=True, name="Api User"
+            )
         ),
     )
     res = api_client.post("/api/auth/google", {"id_token": "valid-google-token"}, format="json")
@@ -187,20 +193,19 @@ def test_google_api_returns_200_with_user_and_tokens(api_client, monkeypatch, se
 
 
 @pytest.mark.django_db
-@pytest.mark.urls("tests.support.urls")
 def test_google_tokens_work_on_protected_endpoint(api_client, monkeypatch, settings) -> None:
     """Access token issued by POST /api/auth/google authenticates protected views."""
     settings.GOOGLE_CLIENT_ID = "client-1"
     monkeypatch.setattr(
         "apps.accounts.views.get_google_verifier",
         lambda: FakeVerifier(
-            GoogleIdentity(sub="sub-prot", email="prot@example.com", email_verified=True, name="Prot")
+            GoogleIdentity(sub="sub-prot", email="prot@example.com", email_verified=True, name="P")
         ),
     )
     res = api_client.post("/api/auth/google", {"id_token": "tok"}, format="json")
     access = res.json()["access"]
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
-    protected = api_client.get("/api/_test/protected")
+    protected = api_client.get("/api/bookings/me")
     assert protected.status_code == 200
 
 
@@ -216,7 +221,14 @@ def test_not_configured_returns_503_envelope(api_client, settings) -> None:
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     "payload",
-    [{}, {"id_token": ""}, {"id_token": "   "}, {"id_token": 123}, {"id_token": None}, {"id_token": "x" * 4097}],
+    [
+        {},
+        {"id_token": ""},
+        {"id_token": "   "},
+        {"id_token": 123},
+        {"id_token": None},
+        {"id_token": "x" * 4097},
+    ],
 )
 def test_bad_id_token_payloads_return_400_fields_id_token(api_client, settings, payload) -> None:
     """Missing, blank, non-string, null, and oversized id_token payloads return 400."""

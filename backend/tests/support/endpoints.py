@@ -56,6 +56,13 @@ ENDPOINTS: tuple[EndpointSpec, ...] = (
         fields=("refresh",),
     ),
     EndpointSpec(
+        method="POST",
+        route="/api/auth/google",
+        expectations={"anon": 503, "user": 503, "admin": 503},
+        body_role="anon",
+        fields=("id_token",),
+    ),
+    EndpointSpec(
         method="GET",
         route="/api/events",
         expectations={"anon": 200, "user": 200, "admin": 200},

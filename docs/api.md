@@ -21,6 +21,7 @@ Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes
 | 401 | `not_authenticated` | no token |
 | 401 | `invalid_token` | bad or expired token |
 | 401 | `invalid_credentials` | login failed |
+| 401 | `invalid_google_token` | Google ID token verification failed |
 | 403 | `permission_denied` | not staff, or cancelling someone else's booking |
 | 404 | `not_found` | event/booking/route not found |
 | 405 | `method_not_allowed` | wrong HTTP method |
@@ -29,6 +30,8 @@ Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes
 | 409 | `already_cancelled` | cancelling a cancelled booking |
 | 409 | `event_has_bookings` | deleting an event that has any booking |
 | 500 | `server_error` | unexpected |
+| 503 | `google_not_configured` | `GOOGLE_CLIENT_ID` is not set |
+| 503 | `google_unavailable` | Google JWKS key fetch failed |
 
 ## 3. Auth
 ### POST /api/auth/register  (public) -> 201
@@ -42,6 +45,9 @@ Body: `{ "email": "...", "password": "..." }`. Response same shape as register. 
 
 ### POST /api/auth/refresh  (public) -> 200
 Body: `{ "refresh": "..." }`. Response: `{ "access": "..." }`. Invalid/expired: 401 `invalid_token`.
+
+### POST /api/auth/google  (public) -> 200
+Body: `{ "id_token": "..." }` (non-empty string, max 4096 chars). Verifies Google ID token (RS256, `aud`, `iss`, `exp`/`iat` with 10s leeway, `email_verified: true`), links or creates user (never staff), returns `{ "user", "access", "refresh" }`. Errors: 400 `validation_error`, 401 `invalid_google_token` or `invalid_credentials` (inactive), 503 `google_not_configured` / `google_unavailable`.
 
 ## 4. Events
 Event object:
@@ -127,7 +133,7 @@ Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2
 ## 7. Endpoint permission matrix
 | Endpoint | anon | user | admin |
 |---|---|---|---|
-| register, login, refresh | ok | ok | ok |
+| register, login, refresh, google | ok | ok | ok |
 | GET events, event detail, search, images, lineup, photos | ok (invalid token -> 401) | ok | ok |
 | POST/PUT/DELETE events, add-seats, images, lineup | 401 | 403 | ok |
 | POST book | 401 | ok | ok |
