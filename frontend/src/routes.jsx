@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { ADMIN_NAV } from './admin/adminNav.js';
 import { AdminLayout } from './admin/layout/AdminLayout.jsx';
@@ -36,6 +37,9 @@ function AdminShellRoute({ navCounts }) {
   const { pathname } = useLocation();
   const navMatch = ADMIN_NAV.find((item) => item.path === pathname);
   const crumb = navMatch?.crumb || EXTRA_CRUMBS[pathname] || 'Overview';
+  useEffect(() => {
+    document.title = `EventHub Admin · ${crumb}`;
+  }, [crumb]);
   return (
     <RequireAdmin>
       <AdminLayout crumb={crumb} navCounts={navCounts}>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
 
@@ -15,6 +16,9 @@ export function UserLayout({
   onCategoryChange,
   showFilters = false,
 }) {
+  useEffect(() => {
+    document.title = 'EventHub — Live Events & Tickets';
+  }, []);
   return (
     <div className="min-h-screen flex flex-col bg-surface text-ink">
       <Header
