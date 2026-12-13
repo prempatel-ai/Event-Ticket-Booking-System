@@ -13,22 +13,25 @@ const BANNER_TONES = {
   movie: 'bg-brand-tint',
 };
 
-function BannerCard({ ev, now }) {
+function BannerCard({ ev, now, single = false, duplicate = false }) {
   const { day, time } = formatEventDate(ev.startsAt, now);
   const coverUrl = ev.coverImageUrl || ev.images?.[0]?.url || '';
 
   return (
     <Link
       to={`/events/${ev.id}`}
+      tabIndex={duplicate ? -1 : undefined}
+      aria-hidden={duplicate || undefined}
       className={cx(
-        'group relative snap-start shrink-0 w-[88%] sm:w-[76%] md:w-[58%] h-44 sm:h-56 rounded-16 border border-solid border-line overflow-hidden no-underline block hover:border-brand transition-colors',
+        'group relative shrink-0 h-44 sm:h-56 rounded-16 border border-solid border-line overflow-hidden no-underline block hover:border-brand transition-colors',
+        single ? 'w-full' : 'w-[82vw] sm:w-[460px] md:w-[540px]',
         !coverUrl && (BANNER_TONES[ev.category] || 'bg-canvas-alt')
       )}
     >
       {coverUrl && (
         <img
           src={apiUrl(coverUrl)}
-          alt={ev.name}
+          alt={duplicate ? '' : ev.name}
           className="w-full h-full object-cover block group-hover:scale-[1.02] transition-transform duration-300"
         />
       )}
@@ -50,16 +53,22 @@ function BannerCard({ ev, now }) {
   );
 }
 
-/** Horizontal strip of image-first clickable event banners (no buttons, badges, or slider arrows). */
+/** Seamless infinite auto-scrolling strip of clickable featured event banners (pauses on hover). */
 export function FeaturedCarousel({ events }) {
   const now = useNow();
   if (!events || events.length === 0) return null;
+  if (events.length === 1) return <BannerCard ev={events[0]} now={now} single />;
 
   return (
-    <div className="no-scrollbar flex gap-4 overflow-x-auto snap-x snap-mandatory">
-      {events.map((ev) => (
-        <BannerCard key={ev.id} ev={ev} now={now} />
-      ))}
+    <div className="overflow-hidden">
+      <div className="animate-featured-scroll flex w-max gap-4">
+        {events.map((ev) => (
+          <BannerCard key={`a-${ev.id}`} ev={ev} now={now} />
+        ))}
+        {events.map((ev) => (
+          <BannerCard key={`b-${ev.id}`} ev={ev} now={now} duplicate />
+        ))}
+      </div>
     </div>
   );
 }

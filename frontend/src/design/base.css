@@ -15,3 +15,27 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+@keyframes featured-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-featured-scroll {
+  animation: featured-scroll 28s linear infinite;
+}
+
+.animate-featured-scroll:hover,
+.animate-featured-scroll:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-featured-scroll {
+    animation: none;
+  }
+}
