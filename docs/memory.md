@@ -3,11 +3,11 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: User Frontend, Admin UI & Live API Integration complete
-- Current task: User discovery, BookMyShow-style seat selection, Razorpay-style checkout, Bookings, Profile, `/login` & `/register`, Admin Overview/Events/Bookings/Check-in, and live Django/PostgreSQL integration complete
-- Last commit: `2720cac` (fix: resolve NewEventPage updateForm bug, AdminLayout test router, and guardrail violations)
-- Backend tests: 1336 passing / coverage: 99.68% (1257/1261 statements across apps/, 100% in apps/common and apps/*/services)
-- Frontend tests: User, Auth, AdminLayout, and httpClient suites (19/19 tests passing) + `npm run build` passing after latest edits
+- Current phase: Ticket 12 (User App Rebuild, CR-05) — Backend complete, Frontend rebuild starting
+- Current task: Backend parts B1-B6 complete (public GET /api/events/{id}, inline lineup, city/q search, Booking.reference, demo lineup + smoke test)
+- Last commit: `68021de` (feat(events): add demo lineup data and smoke checks for detail, reference, and search)
+- Backend tests: `scripts/check_coverage.py` passed — 100.00% coverage (100% in apps/common and apps/*/services)
+- Frontend tests: rebuilding user app in Ticket 12 (F0-F11)
 - Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> Render
 
 ## 2. Locked decisions (user-approved, do not change)
@@ -19,7 +19,7 @@ The agent updates this file after every task. Keep it short, accurate and curren
 | 4 | Admin = `is_staff`, created by `seed_admin`. Register always makes a normal user |
 | 5 | Event browsing (GET list, GET search) is public. Booking, bookings and all admin writes require JWT. Owner change CR-01 after Phase 5; deviates from the assessment heading 'Events (Protected)'; list in README assumptions |
 | 6 | `GET /api/events` and search: upcoming only by default, `include_past=true` includes started events |
-| 7 | Search params: `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (combinable) |
+| 7 | Search params: `name`, `venue`, `city`, `q`, `category`, `date_from`, `date_to`, `min_price`, `max_price` (combinable) |
 | 8 | Event code: optional on create (auto-generated as `<PREFIX>-<4 chars>` from `name` when omitted via DB-arbitrated savepoint retries), optional on PUT (omitted keeps current); supplied values trimmed, uppercased, unique on stored value; DB CHECK `code <> ''` |
 | 9 | Only `seats_available` is stored (no total capacity). DB CHECK `seats_available >= 0`. PUT never writes it. It changes only via create, add-seats (atomic increment), booking, cancellation |
 | 10 | Started means `starts_at <= now`, same cutoff for booking and cancelling. Time comes from an injectable clock |

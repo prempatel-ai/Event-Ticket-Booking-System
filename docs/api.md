@@ -62,6 +62,8 @@ Query (all optional, combinable, ANDed; blank values treated as not provided):
 |---|---|
 | `name` | case-insensitive contains (max 200 chars after trim) |
 | `venue` | case-insensitive contains (max 200 chars after trim) |
+| `city` | case-insensitive exact match (max 100 chars after trim) |
+| `q` | case-insensitive contains across `name`, `venue`, or `city` (max 200 chars after trim) |
 | `category` | exact, must be a valid category else 400 |
 | `date_from` | strict `YYYY-MM-DD`, inclusive, event day in UTC (`starts_at >= date_from 00:00Z`) |
 | `date_to` | strict `YYYY-MM-DD`, inclusive (`starts_at < date_to + 1 day 00:00Z`) |
@@ -69,14 +71,17 @@ Query (all optional, combinable, ANDed; blank values treated as not provided):
 | `include_past` | as above (`true`/`false`; blank treated as omitted) |
 400 when a value is malformed, `date_from > date_to` (`fields.date_to`: `"Must not be before date_from."`), `min_price > max_price` (`fields.max_price`: `"Must not be less than min_price."`), or a price is negative. Same ordering and event shape as the list. Route must be matched before `/api/events/<id>`.
 
+### GET /api/events/{id} -> 200
+Public event detail returning the event object fields followed by `lineup` (ordered array of performer objects). Unknown, non-integer, or out-of-range IDs return 404. Invalid/expired token still returns 401 `invalid_token`.
+
 ### POST /api/events  (admin) -> 201
-Body: required `{ "name", "venue", "category", "starts_at", "ticket_price", "seats_available" }`; optional `{ "code", "description", "street_address", "city", "state" }`. Returns the event object.
-Validation: `code` optional (when omitted, auto-generated as `<PREFIX>-<4 chars>` from `name`; when supplied, trimmed, uppercased, 1 to 32 chars, unique with 400 `fields.code` "An event with this code already exists." across case/whitespace variants); `name`/`venue` 1 to 200 chars after trim; `description` 0 to 500 chars after trim (preserves inner newlines, default `""`); `street_address` 0 to 200 chars after trim (default `""`); `city`/`state` 0 to 100 chars after trim (default `""`); text fields reject `null`, NUL bytes, and lone surrogates; `category` valid (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`); `starts_at` timezone-aware; `ticket_price` >= 0 with at most 2 decimals and at most 8 integer digits; `seats_available` strict integer, 0 to 1,000,000.
+Body: required `{ "name", "venue", "category", "starts_at", "ticket_price", "seats_available" }`; optional `{ "code", "description", "street_address", "city", "state", "lineup" }`. Returns the event detail object (with `lineup`).
+Validation: `code` optional (when omitted, auto-generated as `<PREFIX>-<4 chars>` from `name`; when supplied, trimmed, uppercased, 1 to 32 chars, unique with 400 `fields.code` "An event with this code already exists." across case/whitespace variants); `name`/`venue` 1 to 200 chars after trim; `description` 0 to 500 chars after trim (preserves inner newlines, default `""`); `street_address` 0 to 200 chars after trim (default `""`); `city`/`state` 0 to 100 chars after trim (default `""`); `lineup` optional array of up to 12 `{ "name", "role", "description" }` objects (`name` required 1..150, `role` optional default `performer`, `description` optional <= 160); text fields reject `null`, NUL bytes, and lone surrogates; `category` valid (`concert`, `conference`, `sports`, `theatre`, `comedy`, `movie`); `starts_at` timezone-aware; `ticket_price` >= 0 with at most 2 decimals and at most 8 integer digits; `seats_available` strict integer, 0 to 1,000,000.
 
 Admin write check order: authentication (401) -> permission (403) -> resource existence (404, for ID routes) -> body validation (400). A non-admin never learns whether an event ID exists, and `PUT /api/events/{id}` or `POST /api/events/{id}/add-seats` on an unknown ID returns 404 even when the body is invalid.
 
 ### PUT /api/events/{id}  (admin) -> 200
-Full replace of `name, venue, category, starts_at, ticket_price` (required) plus `description, street_address, city, state` (optional, omitted fields reset to `""`). `code` is optional (omitted keeps the current code; supplied validates uniqueness excluding the event itself). Body containing `seats_available` -> 400 `fields.seats_available` "Cannot be changed here. Use add-seats." Own code unchanged is fine. Changing price never alters existing bookings. 404 if missing.
+Full replace of `name, venue, category, starts_at, ticket_price` (required) plus `description, street_address, city, state` (optional, omitted fields reset to `""`). `code` is optional (omitted keeps the current code; supplied validates uniqueness excluding the event itself). `lineup` is optional: omitting `lineup` leaves the stored lineup unchanged; supplying an array (including `[]`) replaces it completely in array order inside the same transaction. Body containing `seats_available` -> 400 `fields.seats_available` "Cannot be changed here. Use add-seats." Own code unchanged is fine. Changing price never alters existing bookings. Returns the event detail object. 404 if missing.
 
 ### DELETE /api/events/{id}  (admin) -> 204
 409 `event_has_bookings` if any booking (any status) references it. 404 if missing.
@@ -101,7 +106,7 @@ Body: `{ "seats": 50 }` strict integer 1 to 1,000,000. Atomic increment. Returns
 ## 5. Bookings
 Booking object:
 ```json
-{ "id": 31, "event": { "id": 7, "code": "ROCK-2027", "name": "Rock Night", "venue": "City Arena", "starts_at": "2027-03-01T18:30:00Z" },
+{ "id": 31, "reference": "EVT-8F3K2A", "event": { "id": 7, "code": "ROCK-2027", "name": "Rock Night", "venue": "City Arena", "starts_at": "2027-03-01T18:30:00Z" },
   "tickets": 2, "unit_price": "49.99", "total_price": "99.98", "status": "confirmed",
   "booked_at": "2026-12-11T10:15:00Z", "cancelled_at": null, "can_cancel": true }
 ```
@@ -123,7 +128,7 @@ Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2
 | Endpoint | anon | user | admin |
 |---|---|---|---|
 | register, login, refresh | ok | ok | ok |
-| GET events, search, images, lineup, photos | ok (invalid token -> 401) | ok | ok |
+| GET events, event detail, search, images, lineup, photos | ok (invalid token -> 401) | ok | ok |
 | POST/PUT/DELETE events, add-seats, images, lineup | 401 | 403 | ok |
 | POST book | 401 | ok | ok |
 | GET bookings/me | 401 | ok | ok |
