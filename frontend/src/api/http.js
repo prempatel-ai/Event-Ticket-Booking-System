@@ -1,7 +1,9 @@
 import { clearSession, readSession, writeSession } from '../auth/sessionStorage.js';
 import { ApiError } from './ApiError.js';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? 'https://event-ticket-booking-system-l4fh.onrender.com' : '');
 
 /** Resolve a relative API path (such as an image or photo URL) against API_BASE. */
 export function apiUrl(path) {
