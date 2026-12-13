@@ -8,7 +8,9 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_PROXY_TARGET || 'http://localhost:8000',
+        target:
+          process.env.VITE_API_PROXY_TARGET ||
+          'https://event-ticket-booking-system-l4fh.onrender.com',
         changeOrigin: true,
         secure: true,
       },
