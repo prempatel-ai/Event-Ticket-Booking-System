@@ -13,6 +13,7 @@ User = get_user_model()
 
 _user_counter = count(1)
 _event_counter = count(1)
+_booking_counter = count(1)
 
 TINY_PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -104,6 +105,17 @@ def make_booking(
         resolved_booked_at + timedelta(hours=1) if status == Status.CANCELLED else None
     )
     cancelled_at = overrides.pop("cancelled_at", default_cancelled_at)
+    reference = overrides.pop("reference", None)
+    if reference is None:
+        from apps.common.codes import CODE_ALPHABET
+
+        n = next(_booking_counter)
+        chars = []
+        base = len(CODE_ALPHABET)
+        for _ in range(6):
+            chars.append(CODE_ALPHABET[n % base])
+            n //= base
+        reference = f"EVT-{''.join(reversed(chars))}"
 
     return Booking.objects.create(
         user=resolved_user,
@@ -114,6 +126,7 @@ def make_booking(
         status=status,
         booked_at=resolved_booked_at,
         cancelled_at=cancelled_at,
+        reference=reference,
         **overrides,
     )
 

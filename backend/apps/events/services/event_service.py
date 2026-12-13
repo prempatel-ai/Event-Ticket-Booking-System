@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import F, ProtectedError
 
 from apps.bookings.models import Booking
+from apps.common.codes import insert_with_unique_retry, is_unique_constraint_violation
 from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
 from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, PerformerRole, is_valid_pk
 from apps.events.models import Event, EventPerformer
@@ -37,8 +38,7 @@ EDITABLE_FIELDS: tuple[str, ...] = (
 
 def _is_code_unique_violation(exc: IntegrityError) -> bool:
     """Return True when an IntegrityError originates from the event code unique constraint."""
-    diag = getattr(exc.__cause__, "diag", None)
-    return getattr(diag, "constraint_name", None) == _CODE_UNIQUE_CONSTRAINT
+    return is_unique_constraint_violation(exc, _CODE_UNIQUE_CONSTRAINT)
 
 
 def _map_code_integrity_error(exc: IntegrityError) -> None:
@@ -72,16 +72,13 @@ class EventService:
     def _create_with_generated_code(self, data: Mapping[str, Any]) -> Event:
         """Insert a new event using DB-arbitrated suffix retries on code collisions."""
         prefix = code_prefix_from_name(data["name"])
-        for _ in range(_MAX_CODE_GENERATION_ATTEMPTS):
-            candidate = f"{prefix}-{self._suffix_factory()}"
-            try:
-                with transaction.atomic():
-                    return Event.objects.create(**{**data, "code": candidate})
-            except IntegrityError as exc:
-                if _is_code_unique_violation(exc):
-                    continue
-                raise
-        raise RuntimeError("Could not generate a unique event code")
+        return insert_with_unique_retry(
+            candidate_factory=lambda: f"{prefix}-{self._suffix_factory()}",
+            insert_fn=lambda candidate: Event.objects.create(**{**data, "code": candidate}),
+            constraint_name=_CODE_UNIQUE_CONSTRAINT,
+            max_attempts=_MAX_CODE_GENERATION_ATTEMPTS,
+            exhausted_message="Could not generate a unique event code",
+        )
 
     def _replace_lineup(self, event: Event, items: Sequence[Mapping[str, Any]]) -> None:
         """Replace all lineup performers for an event in exact array order."""

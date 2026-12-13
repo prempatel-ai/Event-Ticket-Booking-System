@@ -43,6 +43,7 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Booking
         fields = [
             "id",
+            "reference",
             "event",
             "tickets",
             "unit_price",

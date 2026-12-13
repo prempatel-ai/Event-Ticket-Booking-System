@@ -175,6 +175,7 @@ def test_delete_racing_an_uncommitted_booking_raises_event_has_bookings_not_inte
                     total_price=event.ticket_price,
                     status=Status.CONFIRMED,
                     booked_at=get_clock().now(),
+                    reference="EVT-RACE22",
                 )
                 ready.set()
                 assert release.wait(timeout=10.0)

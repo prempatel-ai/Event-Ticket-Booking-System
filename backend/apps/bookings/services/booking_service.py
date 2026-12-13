@@ -1,5 +1,6 @@
 """Transactional booking service enforcing guarded seat reservation and price snapshot."""
 
+from collections.abc import Callable
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -7,8 +8,14 @@ from typing import Any
 from django.db import transaction
 from django.db.models import F
 
+from apps.bookings.constants import (
+    REFERENCE_PREFIX,
+    REFERENCE_SUFFIX_LENGTH,
+    REFERENCE_UNIQUE_CONSTRAINT,
+)
 from apps.bookings.models import Booking
 from apps.common.clock import Clock, get_clock
+from apps.common.codes import insert_with_unique_retry, random_code
 from apps.common.exceptions import (
     DomainError,
     EventAlreadyStarted,
@@ -23,9 +30,18 @@ from apps.events.rules import has_started
 class BookingService:
     """Application service for reserving tickets safely under concurrency."""
 
-    def __init__(self, clock: Clock) -> None:
-        """Initialize the service with an injected time source."""
+    def __init__(
+        self,
+        clock: Clock,
+        reference_factory: Callable[[], str] | None = None,
+    ) -> None:
+        """Initialize the service with an injected time source and optional reference generator."""
         self._clock = clock
+        self._reference_factory = (
+            reference_factory
+            if reference_factory is not None
+            else lambda: random_code(REFERENCE_PREFIX, REFERENCE_SUFFIX_LENGTH)
+        )
 
     def book(self, user: Any, event_id: int, tickets: int) -> Booking:
         """Reserve tickets atomically using a guarded UPDATE before reading price and inserting."""
@@ -74,14 +90,20 @@ class BookingService:
         """Persist a confirmed booking snapshotting the event unit_price."""
         unit_price = event.ticket_price
         total_price = (unit_price * tickets).quantize(Decimal("0.01"))
-        return Booking.objects.create(
-            user=user,
-            event=event,
-            tickets=tickets,
-            unit_price=unit_price,
-            total_price=total_price,
-            status=Booking.Status.CONFIRMED,
-            booked_at=now,
+        return insert_with_unique_retry(
+            candidate_factory=self._reference_factory,
+            insert_fn=lambda candidate: Booking.objects.create(
+                user=user,
+                event=event,
+                tickets=tickets,
+                unit_price=unit_price,
+                total_price=total_price,
+                status=Booking.Status.CONFIRMED,
+                booked_at=now,
+                reference=candidate,
+            ),
+            constraint_name=REFERENCE_UNIQUE_CONSTRAINT,
+            exhausted_message="Could not generate a unique booking reference.",
         )
 
 

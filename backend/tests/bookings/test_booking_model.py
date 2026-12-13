@@ -63,6 +63,7 @@ def test_total_equal_to_unit_times_tickets_is_accepted() -> None:
         total_price=Decimal("0.30"),
         status=Status.CONFIRMED,
         booked_at=datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
+        reference="EVT-234567",
     )
     assert booking.total_price == Decimal("0.30")
 
@@ -173,6 +174,7 @@ def test_status_defaults_to_confirmed() -> None:
         unit_price=Decimal("25.00"),
         total_price=Decimal("25.00"),
         booked_at=datetime(2027, 1, 15, 12, 0, tzinfo=UTC),
+        reference="EVT-234568",
     )
     assert booking.status == Status.CONFIRMED
 

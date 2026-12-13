@@ -2,9 +2,22 @@
 
 from django.conf import settings
 from django.db import models
-from django.db.models import CheckConstraint, DecimalField, ExpressionWrapper, F, Index, Q
+from django.db.models import (
+    CheckConstraint,
+    DecimalField,
+    ExpressionWrapper,
+    F,
+    Index,
+    Q,
+    UniqueConstraint,
+)
 
-from apps.bookings.constants import Status
+from apps.bookings.constants import (
+    REFERENCE_MAX_LENGTH,
+    REFERENCE_REGEX,
+    REFERENCE_UNIQUE_CONSTRAINT,
+    Status,
+)
 
 
 class Booking(models.Model):
@@ -32,6 +45,7 @@ class Booking(models.Model):
     )
     booked_at = models.DateTimeField()
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    reference = models.CharField(max_length=REFERENCE_MAX_LENGTH)
 
     class Meta:
         """Database CHECK constraints and user-bookings lookup index."""
@@ -64,6 +78,14 @@ class Booking(models.Model):
             CheckConstraint(
                 condition=Q(unit_price__gte=0),
                 name="bookings_booking_unit_price_non_negative",
+            ),
+            UniqueConstraint(
+                fields=["reference"],
+                name=REFERENCE_UNIQUE_CONSTRAINT,
+            ),
+            CheckConstraint(
+                condition=Q(reference__regex=REFERENCE_REGEX),
+                name="bookings_booking_reference_format",
             ),
         ]
         indexes = [
