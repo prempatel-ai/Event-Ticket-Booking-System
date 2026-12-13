@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DESIGN_OVERVIEW } from '../../api/fixtures/designSample.js';
+import { adminApi } from '../../api/index.js';
+import { useAsync } from '../../lib/useAsync.js';
 import { useMenu } from '../../lib/useMenu.js';
 import { Badge, Button, Muted, TextLink } from '../../ui/index.js';
 
@@ -56,7 +57,8 @@ function NotificationPopover({ items, unread, onMarkRead, onClose }) {
 /** Bell trigger and dropdown popover showing recent EventHub activity notifications. */
 export function NotificationDropdown() {
   const [unread, setUnread] = useState(true);
-  const items = DESIGN_OVERVIEW.activity.slice(0, 4);
+  const { data } = useAsync(() => adminApi.activity.list(), []);
+  const items = (data || []).slice(0, 4);
   const { open, setOpen, wrapRef, btnRef } = useMenu(items.length);
   const close = () => { setUnread(false); setOpen(false); };
   return (

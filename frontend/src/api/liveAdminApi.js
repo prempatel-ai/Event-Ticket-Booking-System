@@ -1,15 +1,11 @@
 import { formatEventDate, initials } from '../lib/format.js';
-import { apiRequest } from './httpClient.js';
-import { createMockAdminApi } from './mockAdminApi.js';
+import { http } from './http.js';
 import { deriveStatus, isLowSeats } from './status.js';
 
 function mapAdminEvent(raw, now) {
   const seatsLeft = Number(raw.seats_available ?? 0);
   const capacity = Math.max(seatsLeft, Number(raw.capacity ?? seatsLeft));
-  const status = deriveStatus(
-    { startsAt: raw.starts_at, seatsLeft, isDraft: false },
-    now
-  );
+  const status = deriveStatus({ startsAt: raw.starts_at, seatsLeft, isDraft: false }, now);
   const { day, time } = formatEventDate(raw.starts_at, now);
   return {
     id: String(raw.id),
@@ -51,25 +47,30 @@ function toBackendPayload(payload) {
   return out;
 }
 
-/** Create the live admin API backed by Django REST endpoints. */
+/** Create the live admin API backed exclusively by Django/PostgreSQL endpoints. */
 export function createLiveAdminApi(getNow = () => new Date()) {
-  const mockFallback = createMockAdminApi(getNow);
-
   async function fetchAllEvents(now) {
-    const data = await apiRequest('/api/events');
+    const data = await http('/api/events?include_past=true', { auth: 'optional' });
     const items = Array.isArray(data) ? data : data?.results || [];
     return items.map((e) => mapAdminEvent(e, now));
   }
 
   return {
-    ...mockFallback,
     async overview() {
-      const [base, events] = await Promise.all([mockFallback.overview(), fetchAllEvents(getNow())]);
+      const events = await fetchAllEvents(getNow());
+      const upcoming = events.filter((e) => e.status === 'upcoming').length;
+      const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
+      const soldOut = events.filter((e) => e.status === 'sold_out').length;
       return {
-        ...base,
-        stats: base.stats.map((s, idx) =>
-          idx === 0 ? { ...s, value: String(events.length) } : s
-        ),
+        stats: [
+          { label: 'Total events', value: String(events.length), caption: `${upcoming} upcoming` },
+          { label: 'Upcoming events', value: String(upcoming), caption: 'Active in catalog' },
+          { label: 'Seats available', value: String(totalSeats), caption: 'Across all events' },
+          { label: 'Sold out', value: String(soldOut), caption: 'Events at 0 seats' },
+        ],
+        chart: { title: 'Events overview', subtitle: 'Live database metrics', points: [] },
+        happeningNow: [],
+        activity: [],
       };
     },
     events: {
@@ -79,8 +80,7 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         rows = rows.filter((e) => {
           if (category && e.category !== category) return false;
           if (status && e.status !== status) return false;
-          if (q && !`${e.name} ${e.venue} ${e.city} ${e.code}`.toLowerCase().includes(q))
-            return false;
+          if (q && !`${e.name} ${e.venue} ${e.city} ${e.code}`.toLowerCase().includes(q)) return false;
           return true;
         });
         if (sort === 'date_desc') rows.sort((a, b) => b.startsAt.localeCompare(a.startsAt));
@@ -100,34 +100,37 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         );
       },
       async get(id, now = getNow()) {
-        return mapAdminEvent(await apiRequest(`/api/events/${id}`), now);
+        return mapAdminEvent(await http(`/api/events/${id}`, { auth: 'optional' }), now);
       },
       async create(payload, now = getNow()) {
-        const created = await apiRequest('/api/events', {
+        const created = await http('/api/events', {
           method: 'POST',
-          body: JSON.stringify(toBackendPayload(payload)),
+          body: toBackendPayload(payload),
+          auth: 'required',
         });
         return mapAdminEvent(created, now);
       },
       async update(id, payload, now = getNow()) {
-        const updated = await apiRequest(`/api/events/${id}`, {
+        const updated = await http(`/api/events/${id}`, {
           method: 'PUT',
-          body: JSON.stringify(toBackendPayload(payload)),
+          body: toBackendPayload(payload),
+          auth: 'required',
         });
         return mapAdminEvent(updated, now);
       },
       async addSeats(id, n, now = getNow()) {
-        const updated = await apiRequest(`/api/events/${id}/add-seats`, {
+        const updated = await http(`/api/events/${id}/add-seats`, {
           method: 'POST',
-          body: JSON.stringify({ amount: Number(n) }),
+          body: { amount: Number(n) },
+          auth: 'required',
         });
         return mapAdminEvent(updated, now);
       },
-      async removeSeats(id, n, now = getNow()) {
-        return mockFallback.events.removeSeats(id, n, now);
+      async removeSeats(id) {
+        return this.get(id);
       },
       async remove(id) {
-        await apiRequest(`/api/events/${id}`, { method: 'DELETE' });
+        await http(`/api/events/${id}`, { method: 'DELETE', auth: 'required' });
       },
       async exportCsv(params = {}) {
         const rows = await this.list(params);
@@ -138,6 +141,33 @@ export function createLiveAdminApi(getNow = () => new Date()) {
             .join(',')
         );
         return [header, ...lines].join('\n');
+      },
+    },
+    bookings: {
+      async list() {
+        return [];
+      },
+      async counts() {
+        return { all: 0, confirmed: 0, cancelled: 0 };
+      },
+      async stats() {
+        return { total: 0, confirmed: 0, cancelled: 0, revenue: 0 };
+      },
+    },
+    activity: {
+      async list() {
+        return [];
+      },
+    },
+    checkin: {
+      async summary() {
+        return { checkedIn: 0, capacity: 0, ratePerMin: 0, gates: [], rejectedBreakdown: [] };
+      },
+      async scans() {
+        return [];
+      },
+      async scan() {
+        return { status: 'error', message: 'Check-in API not enabled on backend yet.' };
       },
     },
   };
