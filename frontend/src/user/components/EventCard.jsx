@@ -24,12 +24,12 @@ export function EventCard({ event }) {
   return (
     <Link to={`/events/${event.id}`} className="block no-underline group min-w-0">
       <EventImage event={event} square />
-      <div className="mt-3 space-y-0.5 text-14 leading-snug">
-        <h3 className="m-0 text-15 font-semibold text-ink group-hover:text-brand truncate">{event.name}</h3>
+      <div className="mt-2.5 sm:mt-3 space-y-0.5 text-12 sm:text-14 leading-snug">
+        <h3 className="m-0 text-14 sm:text-15 font-semibold text-ink group-hover:text-brand truncate">{event.name}</h3>
         <p className="m-0 text-muted truncate">{event.venue}{event.city ? `, ${event.city}` : ''}</p>
-        <p className="m-0 text-muted tabular-nums">{day}, {time}</p>
-        <div className="pt-1 flex items-center justify-between gap-2">
-          <span className="font-semibold text-ink tabular-nums">{statusOrPrice}</span>
+        <p className="m-0 text-muted tabular-nums truncate">{day}, {time}</p>
+        <div className="pt-1 flex items-center justify-between gap-1.5">
+          <span className="text-13 sm:text-14 font-semibold text-ink tabular-nums">{statusOrPrice}</span>
           <Button
             variant="plain"
             size="sm"

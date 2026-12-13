@@ -16,7 +16,7 @@ const CATEGORY_ICONS = {
 export function CategoryTabs({ value, onChange }) {
   return (
     <nav aria-label="Event categories" className="bg-surface">
-      <div className="mx-auto flex max-w-[1280px] justify-start md:justify-center gap-8 sm:gap-11 overflow-x-auto px-4 sm:px-10">
+      <div className="mx-auto flex max-w-[1280px] justify-start md:justify-center gap-5 sm:gap-9 md:gap-11 overflow-x-auto px-4 sm:px-10">
         {CATEGORIES.map((cat) => {
           const active = value === cat;
           const href = cat === 'all' ? '/' : `/?category=${cat}`;
@@ -27,11 +27,11 @@ export function CategoryTabs({ value, onChange }) {
               aria-current={active ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); onChange(cat); }}
               className={cx(
-                'flex flex-none flex-col items-center justify-center gap-1.5 min-h-[64px] py-2 px-0.5 border-0 border-b-2 border-solid text-13 font-semibold no-underline transition-colors',
+                'flex flex-none flex-col items-center justify-center gap-1 sm:gap-1.5 min-h-[56px] sm:min-h-[64px] py-1.5 sm:py-2 px-0.5 border-0 border-b-2 border-solid text-12 sm:text-13 font-semibold no-underline transition-colors',
                 active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
               )}
             >
-              <Icon name={CATEGORY_ICONS[cat] || 'grid'} size={24} />
+              <Icon name={CATEGORY_ICONS[cat] || 'grid'} size={22} />
               <span>{CATEGORY_LABELS[cat]}</span>
             </a>
           );

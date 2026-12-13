@@ -27,11 +27,11 @@ function HomeSections({ visible, active, filters, onResetFilters }) {
   const more = showSplit ? visible.slice(4) : [];
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-5">
+    <div className="space-y-8 sm:space-y-10">
+      <div className="space-y-4 sm:space-y-5">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-baseline gap-3">
-            <PageTitle className="text-24">
+            <PageTitle className="text-20 sm:text-24">
               {showSplit ? 'Happening this week' : sectionHeading(filters)}
             </PageTitle>
             {active && (
@@ -56,8 +56,8 @@ function HomeSections({ visible, active, filters, onResetFilters }) {
         <EventGrid events={thisWeek} />
       </div>
       {more.length > 0 && (
-        <div className="space-y-5">
-          <SectionTitle className="text-24">More to explore</SectionTitle>
+        <div className="space-y-4 sm:space-y-5">
+          <SectionTitle className="text-20 sm:text-24">More to explore</SectionTitle>
           <EventGrid events={more} />
         </div>
       )}

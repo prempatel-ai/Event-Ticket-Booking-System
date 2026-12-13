@@ -33,7 +33,7 @@ export function UserLayout({
         onCategoryChange={onCategoryChange}
         showFilters={showFilters}
       />
-      <main className="box-border mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
+      <main className="box-border mx-auto w-full max-w-[1280px] flex-1 px-4 py-5 sm:px-6 sm:py-8 lg:px-10">{children}</main>
       <Footer />
     </div>
   );

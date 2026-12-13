@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BrandLogo } from '../../ui/index.js';
+import { BrandLogo, Button } from '../../ui/index.js';
 import { AccountMenu } from './AccountMenu.jsx';
 import { CategoryTabs } from './CategoryTabs.jsx';
 import { CityMenu } from './CityMenu.jsx';
@@ -7,7 +7,14 @@ import { SearchField } from './SearchField.jsx';
 import { SearchPill } from './SearchPill.jsx';
 import { UserNotifications } from './UserNotifications.jsx';
 
-function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, cities, onCityChange }) {
+const MOBILE_DATES = [
+  { value: 'any', label: 'Any date' },
+  { value: 'today', label: 'Today' },
+  { value: 'weekend', label: 'This weekend' },
+  { value: 'month', label: 'This month' },
+];
+
+function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, cities, onCityChange, datePreset, onDateChange }) {
   return (
     <div className="md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
@@ -20,11 +27,26 @@ function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, citie
         </div>
       </div>
       {showFilters && (
-        <div className="px-4 pb-3">
+        <div className="px-4 pb-2.5 space-y-2">
           <div className="flex items-center rounded-full border border-solid border-line-strong bg-surface shadow-hairline pl-2 pr-1">
             <SearchField value={searchQuery} onChange={onSearchChange} />
             <CityMenu city={city} cities={cities} onChange={onCityChange} compact />
           </div>
+          {onDateChange && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {MOBILE_DATES.map((opt) => (
+                <Button
+                  key={opt.value}
+                  variant={datePreset === opt.value ? 'primary' : 'ghost'}
+                  size="sm"
+                  onClick={() => onDateChange(opt.value)}
+                  className="shrink-0 min-h-8 h-8 px-3 rounded-full text-12"
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -60,7 +82,7 @@ export function Header({
           <SearchPill city={city} cities={cities} onCityChange={onCityChange} datePreset={datePreset} onDateChange={onDateChange} searchQuery={searchQuery} onSearchChange={onSearchChange} />
         </div>
       )}
-      <MobileHeaderRow showFilters={showFilters} searchQuery={searchQuery} onSearchChange={onSearchChange} city={city} cities={cities} onCityChange={onCityChange} />
+      <MobileHeaderRow showFilters={showFilters} searchQuery={searchQuery} onSearchChange={onSearchChange} city={city} cities={cities} onCityChange={onCityChange} datePreset={datePreset} onDateChange={onDateChange} />
       {showFilters && onCategoryChange && <CategoryTabs value={category} onChange={onCategoryChange} />}
     </header>
   );
