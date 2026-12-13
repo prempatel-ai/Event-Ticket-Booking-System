@@ -15,7 +15,7 @@ Visual rules are in `docs/design.md`, behavior in `docs/ux.md`, data shapes in `
 | `/bookings` | MyBookingsPage (public app, pending design) | ProtectedRoute |
 | `*` | NotFoundPage | none |
 
-> Admin layout (`AdminLayout`, `Sidebar`, `Topbar`, `MobileHeader`, `MobileTabBar`) and shared primitives in `frontend/src/ui/` follow [docs/admin-ui-spec.md](admin-ui-spec.md).
+> Admin layout (`AdminLayout`, `Sidebar`, `Topbar`, `MobileHeader`, `MobileTabBar`) and shared primitives in `frontend/src/ui/` follow [docs/admin-ui-spec.md](admin-ui-spec.md). The public user app follows [docs/user-ui-spec.md](user-ui-spec.md).
 
 ## 2. Pages
 - **LoginPage / RegisterPage**: centered card, product name above, form, link to the other page. Uses `Input`, `Button`, `ErrorBanner`. On success calls `AuthContext.login/register` then navigates to the `from` location or `/`.

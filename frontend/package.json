@@ -11,7 +11,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "extract-design": "node scripts/extract-design.mjs",
-    "parity": "node parity/run.mjs"
+    "parity": "node parity/run.mjs",
+    "e2e": "playwright test -c e2e/playwright.config.js"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.1",

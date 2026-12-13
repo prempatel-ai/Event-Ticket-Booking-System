@@ -161,4 +161,12 @@ describe('frontend design and code guardrails', () => {
       expect(liveClassRe.test(text), `live token class found in ${rel(file)}`).toBe(false);
     }
   });
+
+  test('user app has no stock photo URLs or gradient classes', () => {
+    const userFiles = allSrcFiles().filter((p) => rel(p).startsWith('user/'));
+    for (const file of userFiles) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(/unsplash|pexels|bg-gradient-/.test(text), `Disallowed pattern in ${rel(file)}`).toBe(false);
+    }
+  });
 });

@@ -1,6 +1,6 @@
 # design.md: Visual Design System
 
-> **Note (CR-03):** For the admin area (`/admin/*`), [docs/admin-ui-spec.md](admin-ui-spec.md) is the source of truth; the teal (`#0F5C54`) and burnt-orange (`#C4561B`) tokens below do **not** apply to admin screens. Public-side design is not provided yet (open question for the owner).
+> **Note (CR-03 / CR-05):** For the admin area (`/admin/*`), [docs/admin-ui-spec.md](admin-ui-spec.md) is the source of truth; for the public user app (`/`, `/events/:id`, `/checkout/:id`, `/bookings`), [docs/user-ui-spec.md](user-ui-spec.md) is the source of truth. The teal (`#0F5C54`) and burnt-orange (`#C4561B`) tokens below do **not** apply.
 
 Goal: a calm, production-grade ticketing product. Light theme only. It must not look like a generic generated template.
 

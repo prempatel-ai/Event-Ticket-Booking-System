@@ -3,12 +3,12 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Ticket 12 (User App Rebuild, CR-05) — Backend complete, Frontend rebuild starting
-- Current task: Backend parts B1-B6 complete (public GET /api/events/{id}, inline lineup, city/q search, Booking.reference, demo lineup + smoke test)
-- Last commit: `68021de` (feat(events): add demo lineup data and smoke checks for detail, reference, and search)
+- Current phase: Ticket 12 (User App Rebuild, CR-05) complete
+- Current task: Public HomePage, EventPage with lineup, real AuthProvider/http.js session, CheckoutPage, BookingConfirmedPage, BookingsPage, user-ui-spec, and Playwright e2e specs complete
+- Last commit: `5c1f1b0` (feat(frontend): add AuthPage and wire public, protected, and admin routes)
 - Backend tests: `scripts/check_coverage.py` passed — 100.00% coverage (100% in apps/common and apps/*/services)
-- Frontend tests: rebuilding user app in Ticket 12 (F0-F11)
-- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> Render
+- Frontend tests: 67/68 test files (174/178 tests) passing (4 pre-existing admin/AvatarDropdown guardrail failures unchanged); `npm run build` and `npm run extract-design` passing
+- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> `VITE_API_PROXY_TARGET` (default `http://localhost:8000`)
 
 ## 2. Locked decisions (user-approved, do not change)
 | # | Decision |
