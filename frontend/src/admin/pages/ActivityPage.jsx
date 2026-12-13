@@ -15,7 +15,6 @@ import {
   Skeleton,
   StatCard,
 } from '../../ui/index.js';
-import { TableSkeleton } from '../components/TableSkeleton.jsx';
 
 const TYPE_TABS = [
   { value: '', label: 'All' },
@@ -94,6 +93,25 @@ function ActivityGroups({ items }) {
   );
 }
 
+function ActivityRowsSkeleton({ rows = 6 }) {
+  return (
+    <div className="flex flex-col divide-y divide-line-soft">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} className="flex items-center justify-between gap-4 py-3.5">
+          <div className="flex flex-col gap-2 min-w-0 flex-1">
+            <Skeleton className="h-4 w-64 max-w-full" />
+            <Skeleton className="h-3 w-44 max-w-full" />
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-3.5 w-14" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ActivitySkeleton() {
   return (
     <div role="status" aria-label="Loading activity…" className="flex flex-col gap-6">
@@ -102,11 +120,16 @@ function ActivitySkeleton() {
           <div key={i} className="p-5 flex flex-col gap-2 border-0 border-l first:border-l-0 border-solid border-line-soft">
             <Skeleton className="h-3.5 w-24" />
             <Skeleton className="h-7 w-16" />
+            <Skeleton className="h-3 w-20" />
           </div>
         ))}
       </Card>
-      <Card>
-        <TableSkeleton rows={6} label="" />
+      <Card className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Skeleton className="h-10 w-80 rounded-[10px]" />
+          <Skeleton className="h-10 w-72 rounded-[10px]" />
+        </div>
+        <ActivityRowsSkeleton rows={6} />
       </Card>
     </div>
   );
@@ -166,8 +189,10 @@ export function ActivityPage() {
             />
           </div>
         </div>
-        <div className={loading ? 'opacity-60 transition-opacity' : undefined}>
-          {filtered.length === 0 ? (
+        <div>
+          {loading ? (
+            <ActivityRowsSkeleton rows={6} />
+          ) : filtered.length === 0 ? (
             <EmptyState
               message={typeFilter || search ? 'No activity matches your filters.' : 'No activity recorded yet.'}
               actionLabel={typeFilter || search ? 'Clear filters' : undefined}

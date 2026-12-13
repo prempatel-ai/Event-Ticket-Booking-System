@@ -212,12 +212,14 @@ class AdminCheckInSummaryView(APIView):
     permission_classes = [IsAuthenticated, IsStaffUser]
 
     def get(self, request: Request) -> Response:
-        """Return gate check-in summary for an optional event_id."""
+        """Return real gate check-in summary for an optional event_id from PostgreSQL."""
         event_id = request.query_params.get("event_id")
-        qs = Booking.objects.select_related("event", "user").filter(status=Status.CONFIRMED)
+        base_qs = Booking.objects.select_related("event", "user")
         if event_id:
-            qs = qs.filter(event_id=event_id)
-        all_rows = list(qs.order_by("-booked_at", "-id")[:200])
+            base_qs = base_qs.filter(event_id=event_id)
+
+        confirmed_qs = base_qs.filter(status=Status.CONFIRMED)
+        all_rows = list(confirmed_qs.order_by("-booked_at", "-id")[:200])
         checked_rows = sorted(
             [b for b in all_rows if b.checked_in_at is not None],
             key=lambda b: b.checked_in_at,
@@ -225,11 +227,41 @@ class AdminCheckInSummaryView(APIView):
         )
         checked_in_tickets = sum(b.tickets for b in checked_rows)
         total_tickets = sum(b.tickets for b in all_rows)
+        percent = round((checked_in_tickets * 100) / total_tickets) if total_tickets > 0 else 0
+
+        gate_counts = {"A": 0, "B": 0, "C": 0}
+        for b in checked_rows:
+            g = (b.checked_in_gate or "Gate A").replace("Gate ", "").strip().upper()
+            if g in gate_counts:
+                gate_counts[g] += b.tickets
+            else:
+                gate_counts["A"] += b.tickets
+
+        now = get_clock().now()
+        recent_10m = sum(
+            b.tickets
+            for b in checked_rows
+            if (now - b.checked_in_at).total_seconds() <= 600
+        )
+        rate_per_min = round(recent_10m / 10, 1) if recent_10m > 0 else 0
+        cancelled_count = base_qs.filter(status=Status.CANCELLED).count()
+
         return Response(
             {
                 "checkedIn": checked_in_tickets,
                 "totalTickets": total_tickets,
                 "stillToArrive": max(0, total_tickets - checked_in_tickets),
+                "percent": percent,
+                "rateLabel": f"{rate_per_min} / min",
+                "gates": [
+                    {"gate": g, "count": gate_counts[g]} for g in ("A", "B", "C")
+                ],
+                "rejectedTotal": 0,
+                "rejectedBreakdown": [
+                    {"label": "Already used", "count": 0, "tone": "wa"},
+                    {"label": "Cancelled", "count": cancelled_count, "tone": "no"},
+                    {"label": "Wrong event", "count": 0, "tone": "no"},
+                ],
                 "recentScans": AdminBookingSerializer(checked_rows[:20], many=True).data,
                 "tickets": AdminBookingSerializer(all_rows[:100], many=True).data,
             }

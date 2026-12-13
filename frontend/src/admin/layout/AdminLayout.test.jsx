@@ -54,7 +54,7 @@ describe('Admin shell layout', () => {
     expect(screen.getByText('AD')).toBeInTheDocument();
   });
 
-  test('mobile tab bar has four tabs with mobile labels and marks current route', () => {
+  test('mobile tab bar has five tabs with mobile labels and marks current route', () => {
     render(
       <MemoryRouter initialEntries={['/admin/check-in']}>
         <MobileTabBar />
@@ -67,6 +67,7 @@ describe('Admin shell layout', () => {
       'Events',
       'Bookings',
       'Check-in',
+      'Activity',
     ]);
     expect(within(nav).getByRole('link', { name: 'Check-in' })).toHaveAttribute(
       'aria-current',

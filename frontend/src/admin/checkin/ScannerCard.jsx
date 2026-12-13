@@ -1,31 +1,105 @@
+import { useEffect, useRef, useState } from 'react';
+import jsQR from 'jsqr';
 import { CHECKIN_GATES } from '../../api/fixtures/checkInSample.js';
-import { Badge, Button, Card, Icon, Input, Muted, Segmented, Select } from '../../ui/index.js';
+import { Badge, Button, Card, Input, Muted, Segmented, Select } from '../../ui/index.js';
 
 const MODES = [
   { value: 'scan', label: 'Scan QR' },
   { value: 'code', label: 'Enter code' },
 ];
 
-function ScanViewfinder({ onSimulate }) {
+function ScanViewfinder({ onSimulate, onScanCode }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const streamRef = useRef(null);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [camError, setCamError] = useState('');
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOn(false);
+  };
+
+  const startCamera = async () => {
+    setCamError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCamError('Camera API is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setCameraOn(true);
+    } catch {
+      setCamError('Camera permission denied or no camera found.');
+    }
+  };
+
+  useEffect(() => stopCamera, []);
+
+  useEffect(() => {
+    if (!cameraOn) return undefined;
+    const id = setInterval(() => {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      if (!video || !canvas || video.readyState < 2) return;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const decoded = jsQR(img.data, img.width, img.height);
+      if (decoded?.data) {
+        stopCamera();
+        onScanCode?.(decoded.data.trim());
+      }
+    }, 250);
+    return () => clearInterval(id);
+  }, [cameraOn, onScanCode]);
+
   return (
     <>
       <div className="relative h-64 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
-        <span className="absolute top-3.5 left-3.5 bg-surface/15 text-surface text-12 font-medium px-2.5 py-1 rounded-6">
-          Camera ready
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          className={cameraOn ? 'absolute inset-0 w-full h-full object-cover' : 'hidden'}
+        />
+        <canvas ref={canvasRef} className="hidden" />
+        <span className="relative z-10 absolute top-3.5 left-3.5 bg-surface/15 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
+          {cameraOn ? 'Scanning live…' : 'Camera ready'}
         </span>
-        <div className="relative w-44 h-44 grid place-items-center">
+        <div className="relative z-10 w-44 h-44 grid place-items-center pointer-events-none">
           <span className="absolute top-0 left-0 w-7 h-7 border-0 border-t-2 border-l-2 border-solid border-surface rounded-tl-8" />
           <span className="absolute top-0 right-0 w-7 h-7 border-0 border-t-2 border-r-2 border-solid border-surface rounded-tr-8" />
           <span className="absolute bottom-0 left-0 w-7 h-7 border-0 border-b-2 border-l-2 border-solid border-surface rounded-bl-8" />
           <span className="absolute bottom-0 right-0 w-7 h-7 border-0 border-b-2 border-r-2 border-solid border-surface rounded-br-8" />
           <span className="w-36 h-0.5 bg-brand-light rounded-full" />
         </div>
-        <span className="absolute bottom-3.5 text-field text-13">
-          Hold the guest’s QR code inside the frame
+        <span className="relative z-10 absolute bottom-3.5 text-field text-13">
+          {camError || (cameraOn ? 'Point camera at the guest QR code' : 'Click Start camera or Enter code to check in')}
         </span>
       </div>
       <div className="flex items-center justify-between gap-3 mt-3 flex-wrap">
         <div className="flex gap-2">
+          <Button
+            variant={cameraOn ? 'ghost' : 'primary'}
+            size="sm"
+            onClick={cameraOn ? stopCamera : startCamera}
+          >
+            {cameraOn ? 'Stop camera' : 'Start camera'}
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => onSimulate('valid')}>
             Test valid scan
           </Button>
@@ -33,7 +107,7 @@ function ScanViewfinder({ onSimulate }) {
             Test duplicate
           </Button>
         </div>
-        <Muted size={12}>Scanner active</Muted>
+        <Muted size={12}>{cameraOn ? 'Camera active' : 'Scanner standby'}</Muted>
       </div>
     </>
   );
@@ -99,6 +173,7 @@ export function ScannerCard({
   matches,
   onCheckIn,
   onSimulate,
+  onScanCode,
 }) {
   return (
     <Card>
@@ -118,7 +193,7 @@ export function ScannerCard({
         </div>
       </div>
       {mode === 'scan' ? (
-        <ScanViewfinder onSimulate={onSimulate} />
+        <ScanViewfinder onSimulate={onSimulate} onScanCode={onScanCode} />
       ) : (
         <CodeLookup code={code} onCode={onCode} matches={matches} onCheckIn={onCheckIn} />
       )}

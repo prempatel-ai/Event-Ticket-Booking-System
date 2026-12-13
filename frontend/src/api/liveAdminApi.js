@@ -399,10 +399,22 @@ export function createLiveAdminApi(getNow = () => new Date()) {
             : '',
           status: 'admitted',
         }));
+        const gatesRaw = data?.gates || [];
+        const maxGate = Math.max(1, ...gatesRaw.map((g) => Number(g.count || 0)));
         return {
           checkedIn: Number(data?.checkedIn ?? 0),
           totalTickets: Number(data?.totalTickets ?? 0),
           stillToArrive: Number(data?.stillToArrive ?? 0),
+          percent: Number(data?.percent ?? 0),
+          rateLabel: data?.rateLabel || '0 / min',
+          byGate: gatesRaw.map((g) => ({
+            id: g.gate,
+            gate: `Gate ${g.gate}`,
+            count: Number(g.count || 0),
+            pct: Math.round((Number(g.count || 0) * 100) / maxGate),
+          })),
+          rejectedTotal: Number(data?.rejectedTotal ?? 0),
+          rejected: data?.rejectedBreakdown || [],
           recentScans,
           tickets: (data?.tickets || []).map(mapTicket),
         };

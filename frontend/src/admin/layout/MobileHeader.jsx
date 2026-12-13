@@ -1,5 +1,5 @@
 import { cx, layoutClass } from '../../lib/cx.js';
-import { Avatar, Button, Logo } from '../../ui/index.js';
+import { Avatar, BrandLogo, Button } from '../../ui/index.js';
 import { useNavigate } from 'react-router-dom';
 
 /**
@@ -29,7 +29,7 @@ export function MobileHeader({ className, crumb }) {
         </>
       ) : (
         <>
-          <Logo size={32} />
+          <BrandLogo size="sm" />
           <span className="flex items-center gap-1">
             <Button variant="plain" iconOnly icon="bell" iconSize={22} aria-label="Notifications" />
             <Avatar initials="AD" size={36} className="mr-2" />

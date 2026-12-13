@@ -1,8 +1,8 @@
 import { cx, layoutClass } from '../../lib/cx.js';
 import { useSidebar } from '../../lib/sidebarContext.jsx';
 import {
+  BrandLogo,
   Card,
-  Logo,
   Muted,
   NavItem,
   SidebarContent,
@@ -18,7 +18,7 @@ import { ADMIN_NAV } from '../adminNav.js';
 function SidebarBrand({ open }) {
   return (
     <SidebarHeader className={open ? undefined : 'items-center'}>
-      <Logo size={40} collapsed={!open} />
+      <BrandLogo size={open ? 'md' : 'sm'} showWordmark={open} />
       {open && (
         <Card padding="md">
           <div className="font-semibold text-14 text-ink">Event operations</div>

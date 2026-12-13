@@ -16,7 +16,7 @@ import { RecentScansCard } from '../checkin/RecentScansCard.jsx';
 import { ScannerCard } from '../checkin/ScannerCard.jsx';
 import { ScanResultModal } from '../checkin/ScanResultModal.jsx';
 
-/** Admin Gate check-in screen with live QR/code lookup, PostgreSQL check-in, and stats. */
+/** Admin Gate check-in screen with live camera QR scanner, DB code lookup, and real stats. */
 export function CheckInPage() {
   const { showToast } = useToast();
   const now = useNow();
@@ -27,6 +27,7 @@ export function CheckInPage() {
   const [code, setCode] = useState('');
   const [scanFilter, setScanFilter] = useState('all');
   const [result, setResult] = useState(null);
+  const [rejectedScans, setRejectedScans] = useState([]);
 
   const eventOptions = ev.data?.length
     ? ev.data.map((e) => ({ value: e.id, label: e.name }))
@@ -42,14 +43,19 @@ export function CheckInPage() {
 
   const hasLiveCheckin = Boolean(adminApi.checkin?.summary && liveSummary.data);
   const tickets = hasLiveCheckin ? liveSummary.data.tickets : CHECKIN_TICKETS;
-  const scans = hasLiveCheckin ? liveSummary.data.recentScans : CHECKIN_SCANS;
+  const scans = hasLiveCheckin
+    ? [...rejectedScans, ...liveSummary.data.recentScans]
+    : CHECKIN_SCANS;
   const stats = hasLiveCheckin
     ? {
-        ...CHECKIN_STATS,
         checkedIn: liveSummary.data.checkedIn,
-        capacity: liveSummary.data.totalTickets || CHECKIN_STATS.capacity,
+        capacity: liveSummary.data.totalTickets,
+        percent: liveSummary.data.percent,
         stillToArrive: liveSummary.data.stillToArrive,
-        rejectedTotal: 0,
+        rate: liveSummary.data.rateLabel,
+        byGate: liveSummary.data.byGate,
+        rejectedTotal: liveSummary.data.rejectedTotal + rejectedScans.length,
+        rejected: liveSummary.data.rejected,
       }
     : CHECKIN_STATS;
 
@@ -58,10 +64,10 @@ export function CheckInPage() {
     ? tickets.filter((t) => `${t.ref} ${t.guest} ${t.event}`.toLowerCase().includes(q))
     : tickets.slice(0, 5);
 
-  const handleCheckIn = async (ticket) => {
+  const runLiveScan = async (reference) => {
     if (adminApi.checkin?.scan) {
       const res = await adminApi.checkin.scan({
-        reference: ticket.ref,
+        reference,
         gate,
         eventId: activeEventId,
       });
@@ -70,12 +76,29 @@ export function CheckInPage() {
         showToast({ message: `Admitted ${res.guest} (${res.ref})` });
         liveSummary.reload();
       } else {
-        showToast({ message: res.message || `Rejected ${ticket.ref}`, type: 'error' });
+        setRejectedScans((prev) => [
+          {
+            id: `rej-${Date.now()}`,
+            guest: res.guest || 'Guest',
+            ref: reference,
+            qty: res.qty || 1,
+            gate: `Gate ${gate}`,
+            time: new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
+            status: 'rejected',
+          },
+          ...prev,
+        ]);
+        showToast({ message: res.message || `Rejected ${reference}`, type: 'error' });
       }
       return;
     }
-    setResult({ kind: 'valid', ...ticket });
-    showToast({ message: `Admitted ${ticket.guest} (${ticket.ref})` });
+    const found = tickets.find((t) => t.ref.toLowerCase() === reference.toLowerCase()) || {
+      ref: reference,
+      guest: 'Guest',
+      qty: 1,
+    };
+    setResult({ kind: 'valid', ...found });
+    showToast({ message: `Admitted ${found.guest} (${found.ref})` });
   };
 
   const handleSimulate = (kind) => {
@@ -120,8 +143,9 @@ export function CheckInPage() {
             code={code}
             onCode={setCode}
             matches={matches}
-            onCheckIn={handleCheckIn}
+            onCheckIn={(t) => runLiveScan(t.ref)}
             onSimulate={handleSimulate}
+            onScanCode={runLiveScan}
           />
           <RecentScansCard
             scans={scans}

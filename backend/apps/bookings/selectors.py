@@ -87,26 +87,34 @@ def _event_activity_items(events: list[Event]) -> list[dict[str, Any]]:
 
 
 def admin_activity_feed(now: datetime, limit: int = 50) -> dict[str, Any]:
-    """Return chronological activity items and today's summary counts from PostgreSQL."""
-    bookings = list(
+    """Return chronological activity items and real DB summary counts from PostgreSQL."""
+    recent_bookings = list(
         Booking.objects.select_related("event", "user").order_by("-booked_at", "-id")[:limit]
     )
+    recent_cancelled = list(
+        Booking.objects.select_related("event", "user")
+        .filter(status=Status.CANCELLED, cancelled_at__isnull=False)
+        .order_by("-cancelled_at", "-id")[:limit]
+    )
+    seen_ids = {b.id for b in recent_bookings}
+    bookings = recent_bookings + [b for b in recent_cancelled if b.id not in seen_ids]
+
     events = list(Event.objects.order_by("-created_at", "-id")[:limit])
     today = now.date()
 
     items = _booking_activity_items(bookings) + _event_activity_items(events)
     items.sort(key=lambda item: item["timestamp"], reverse=True)
 
-    bookings_today = sum(
-        1 for b in bookings if b.status == Status.CONFIRMED and b.booked_at.date() == today
-    )
+    bookings_today = Booking.objects.filter(
+        status=Status.CONFIRMED, booked_at__date=today
+    ).count()
     tickets_today = sum(
-        b.tickets
-        for b in bookings
-        if b.status == Status.CONFIRMED and b.booked_at.date() == today
+        Booking.objects.filter(status=Status.CONFIRMED, booked_at__date=today).values_list(
+            "tickets", flat=True
+        )
     )
-    cancellations = sum(1 for b in bookings if b.status == Status.CANCELLED)
-    events_created = sum(1 for e in events if e.created_at.date() == today)
+    cancellations = Booking.objects.filter(status=Status.CANCELLED).count()
+    events_created = Event.objects.filter(created_at__date=today).count()
 
     return {
         "summary": {
