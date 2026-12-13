@@ -277,7 +277,7 @@ class EventCoversView(APIView):
         from apps.events.models import EventImage
 
         covers: dict[str, str] = {}
-        rows = EventImage.objects.order_by("-is_cover", "display_order", "id").values_list(
+        rows = EventImage.objects.order_by("-is_cover", "sort_order", "id").values_list(
             "event_id", "id"
         )
         for event_id, image_id in rows:
