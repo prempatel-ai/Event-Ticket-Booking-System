@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNow } from '../../lib/clock.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useDebounce } from '../../lib/useDebounce.js';
-import { searchEvents } from '../api/userApi.js';
+import { listEvents, searchEvents } from '../api/userApi.js';
 import { readStoredCity, writeStoredCity } from '../layout/cityStorage.js';
 import { applyClientView, DEFAULT_FILTERS, hasServerFilters } from '../model/filters.js';
 
@@ -10,6 +10,7 @@ import { applyClientView, DEFAULT_FILTERS, hasServerFilters } from '../model/fil
 export function useHomeEvents() {
   const now = useNow();
   const [filters, setFilters] = useState(() => ({ ...DEFAULT_FILTERS, city: readStoredCity() }));
+  const [allCities, setAllCities] = useState([]);
   const debouncedQ = useDebounce(filters.q, 250);
   const queryKey = JSON.stringify({ ...filters, q: debouncedQ });
 
@@ -17,6 +18,15 @@ export function useHomeEvents() {
     () => searchEvents({ ...filters, q: debouncedQ }, { now }),
     [queryKey]
   );
+
+  useEffect(() => {
+    listEvents()
+      .then((all) => {
+        const list = [...new Set(all.map((e) => e.city).filter(Boolean))].sort();
+        if (list.length > 0) setAllCities(list);
+      })
+      .catch(() => {});
+  }, []);
 
   const updateFilters = useCallback((patch) => {
     setFilters((prev) => {
@@ -32,7 +42,10 @@ export function useHomeEvents() {
 
   const events = useMemo(() => data ?? [], [data]);
   const visible = useMemo(() => applyClientView(events, filters), [events, filters]);
-  const cities = useMemo(() => [...new Set(events.map((e) => e.city).filter(Boolean))].sort(), [events]);
+  const cities = useMemo(() => {
+    const fromVisible = events.map((e) => e.city).filter(Boolean);
+    return [...new Set([...allCities, ...fromVisible])].sort();
+  }, [allCities, events]);
   const active = hasServerFilters(filters) || filters.availableOnly || filters.sort !== 'soonest';
 
   return {
