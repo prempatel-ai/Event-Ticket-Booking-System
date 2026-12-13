@@ -62,7 +62,10 @@ describe('BookingsPage', () => {
 
     renderBookings();
     await waitFor(() => expect(screen.getByText('EVT-8F3K2A')).toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: 'Cancel booking' }));
+    await user.click(screen.getByRole('button', { name: 'Booking options' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Cancel booking' }));
+    await user.selectOptions(screen.getByLabelText('Reason for cancellation'), 'plans');
+    await user.click(screen.getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: 'Confirm cancel' }));
     await waitFor(() => expect(screen.getByText('Cancelled', { selector: 'span' })).toBeInTheDocument());
   });

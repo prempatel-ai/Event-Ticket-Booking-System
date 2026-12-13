@@ -1,22 +1,68 @@
-import { Button, ErrorBanner, Modal } from '../../ui/index.js';
+import { useEffect, useState } from 'react';
+import { formatPrice } from '../../lib/format.js';
+import { Button, Checkbox, ErrorBanner, Field, Modal, Muted, Select } from '../../ui/index.js';
 
-/** Confirmation modal for cancelling a user booking. */
+const REASONS = [
+  { value: '', label: 'Select a reason…' },
+  { value: 'plans', label: 'Plans changed' },
+  { value: 'wrong_date', label: 'Booked wrong date or venue' },
+  { value: 'alternative', label: 'Found an alternative' },
+  { value: 'other', label: 'Other' },
+];
+
+/** Deliberate 2-step confirmation modal for cancelling a user booking. */
 export function CancelBookingModal({ booking, submitting, error, onClose, onConfirm }) {
+  const [reason, setReason] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+
+  useEffect(() => {
+    setReason('');
+    setConfirmed(false);
+  }, [booking?.id]);
+
+  const ready = Boolean(reason && confirmed && !submitting);
+  const refund = booking ? (booking.totalPrice === 0 ? 'Free' : formatPrice(booking.totalPrice)) : '';
+
   return (
     <Modal open={Boolean(booking)} onClose={onClose} titleId="cancel-booking-title">
       <div className="p-6 space-y-4">
-        <h2 id="cancel-booking-title" className="text-18 font-semibold text-ink">
-          Cancel booking?
-        </h2>
-        <p className="text-14 text-muted">
-          Cancel {booking?.tickets} ticket(s) for <strong>{booking?.event.name}</strong> ({booking?.reference})? Seats will be released immediately.
-        </p>
+        <div className="space-y-1">
+          <h2 id="cancel-booking-title" className="m-0 text-18 font-bold text-ink">
+            Cancel booking?
+          </h2>
+          <Muted size={13}>
+            {booking?.tickets} ticket(s) for <strong>{booking?.event.name}</strong> ({booking?.reference}) · Refund {refund}
+          </Muted>
+        </div>
+
+        <Field label="Reason for cancellation" htmlFor="cancel-reason">
+          <Select
+            id="cancel-reason"
+            options={REASONS}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </Field>
+
+        <Checkbox
+          id="cancel-ack"
+          checked={confirmed}
+          onChange={setConfirmed}
+          label="I understand my seats will be released immediately and this cannot be undone."
+        />
+
         {error && <ErrorBanner message={error} />}
-        <div className="flex justify-end gap-2 pt-2">
-          <Button variant="ghost" onClick={onClose} disabled={submitting}>
+
+        <div className="flex justify-end gap-2.5 pt-2">
+          <Button variant="primary" onClick={onClose} disabled={submitting}>
             Keep booking
           </Button>
-          <Button variant="danger" onClick={() => onConfirm(booking.id)} disabled={submitting}>
+          <Button
+            variant="ghost"
+            onClick={() => onConfirm(booking.id)}
+            disabled={!ready}
+            className="text-danger-deep border-danger-edge hover:bg-danger-soft disabled:opacity-45"
+          >
             {submitting ? 'Cancelling…' : 'Confirm cancel'}
           </Button>
         </div>

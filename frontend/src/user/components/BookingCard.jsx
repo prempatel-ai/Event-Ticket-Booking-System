@@ -1,8 +1,10 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiUrl } from '../../api/http.js';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice, initials } from '../../lib/format.js';
-import { Badge, Button, Card, Muted, TicketQR } from '../../ui/index.js';
+import { Badge, Button, Card, Icon, Muted, TicketQR } from '../../ui/index.js';
+import { useMenu } from '../../lib/useMenu.js';
 
 function countdownLabel(startsAt, now, used, cancelled) {
   if (cancelled) return { text: 'Cancelled', tone: 'bg-danger-soft text-danger-ink' };
@@ -31,7 +33,76 @@ function EventThumb({ event }) {
   );
 }
 
-/** 4-column AirBookings card with cover thumbnail, details, QR stub, countdown pill, and stacked actions. */
+function BookingActionsMenu({ booking, canCancel, onCancel }) {
+  const navigate = useNavigate();
+  const [copied, setCopied] = useState(false);
+  const { open, setOpen, wrapRef, btnRef } = useMenu(canCancel ? 3 : 2);
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <Button
+        ref={btnRef}
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label="Booking options"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="w-8 h-8 px-0 border-0 text-muted hover:text-ink"
+      >
+        <Icon name="more" size={16} />
+      </Button>
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 mt-1.5 w-48 bg-surface border border-solid border-line rounded-12 shadow-seg p-1.5 z-40"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              navigate(`/bookings/${booking.id}`);
+            }}
+            className="w-full text-left px-3 py-2 rounded-8 text-13 font-medium text-ink bg-transparent border-0 cursor-pointer hover:bg-canvas-alt"
+          >
+            View entry pass
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              navigator.clipboard?.writeText(booking.reference);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1200);
+            }}
+            className="w-full text-left px-3 py-2 rounded-8 text-13 font-medium text-ink bg-transparent border-0 cursor-pointer hover:bg-canvas-alt"
+          >
+            {copied ? 'Copied ID!' : 'Copy booking ID'}
+          </button>
+          {canCancel && (
+            <div className="border-0 border-t border-solid border-line-soft mt-1 pt-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onCancel(booking);
+                }}
+                className="w-full text-left px-3 py-2 rounded-8 text-13 font-medium text-danger-deep bg-transparent border-0 cursor-pointer hover:bg-danger-soft"
+              >
+                Cancel booking
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 4-column AirBookings card with cover thumbnail, details, QR stub, countdown pill, and subtle options menu. */
 export function BookingCard({ booking, onRequestCancel }) {
   const now = useNow();
   const { day, time } = formatEventDate(booking.event.startsAt, now);
@@ -80,9 +151,16 @@ export function BookingCard({ booking, onRequestCancel }) {
           <Muted size={11}>{used ? 'Used pass' : 'Scan at venue'}</Muted>
         </div>
 
-        <div className="flex flex-col gap-2 w-40 shrink-0">
-          <div className={`rounded-10 px-3 py-1.5 text-center text-12 font-bold ${pill.tone}`}>
-            {pill.text}
+        <div className="flex flex-col gap-2.5 w-40 shrink-0">
+          <div className="flex items-center justify-end gap-1.5">
+            <div className={`flex-1 rounded-10 px-3 py-1.5 text-center text-12 font-bold ${pill.tone}`}>
+              {pill.text}
+            </div>
+            <BookingActionsMenu
+              booking={booking}
+              canCancel={booking.canCancel && !used}
+              onCancel={onRequestCancel}
+            />
           </div>
           <Button
             as={Link}
@@ -93,16 +171,6 @@ export function BookingCard({ booking, onRequestCancel }) {
           >
             Show ticket
           </Button>
-          {booking.canCancel && !used && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onRequestCancel(booking)}
-              className="w-full rounded-full hover:!bg-danger-soft hover:!text-danger-deep hover:!border-danger-edge"
-            >
-              Cancel booking
-            </Button>
-          )}
         </div>
       </div>
     </Card>
