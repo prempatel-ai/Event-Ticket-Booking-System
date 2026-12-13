@@ -42,8 +42,7 @@ export function Toast({
     >
       <div
         role="status"
-        style={{ transition: 'transform .35s cubic-bezier(.25,.75,.6,.98)' }}
-        className={`pointer-events-auto box-border rounded-12 p-4 shadow-modal ${
+        className={`pointer-events-auto box-border rounded-12 p-4 shadow-modal transition-transform ${
           TONE_CLS[type] || TONE_CLS.message
         } ${hovered ? 'scale-100' : ''}`}
       >

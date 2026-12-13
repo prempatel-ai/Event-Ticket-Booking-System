@@ -616,7 +616,7 @@ export function NewEventPage() {
               <Input
                 id="new-event-gates"
                 value={form.gates || ''}
-                onChange={(e) => updateForm('gates', e.target.value)}
+                onChange={(e) => update('gates', e.target.value)}
                 placeholder="Gate A, Gate B, Gate C"
               />
             </Field>

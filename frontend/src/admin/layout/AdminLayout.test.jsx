@@ -45,7 +45,11 @@ describe('Admin shell layout', () => {
   });
 
   test('mobile header has notifications button and avatar', () => {
-    render(<MobileHeader />);
+    render(
+      <MemoryRouter>
+        <MobileHeader />
+      </MemoryRouter>
+    );
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
     expect(screen.getByText('AD')).toBeInTheDocument();
   });

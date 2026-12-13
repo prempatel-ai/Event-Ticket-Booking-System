@@ -172,19 +172,13 @@ export function AuthPage({ mode = 'login' }) {
           </div>
         </div>
 
-        <div
-          style={{
-            background:
-              'radial-gradient(circle at 85% 20%, #FC7819 0%, rgba(252,120,25,0.45) 28%, #101828 70%, #050505 100%)',
-          }}
-          className="relative hidden min-h-[680px] flex-col justify-between overflow-hidden rounded-12 p-12 text-surface lg:flex"
-        >
+        <div className="relative hidden min-h-[680px] flex-col justify-between overflow-hidden rounded-12 bg-ink p-12 text-surface lg:flex">
           <h2 className="m-0 max-w-[540px] pt-10 text-56 font-semibold leading-[1.02] tracking-tight-12 text-surface">
             Think fast,
             <br />
             Book faster.
           </h2>
-          <div className="rounded-10 border border-solid border-surface/20 bg-surface/10 px-5 py-3.5 text-15 font-medium text-surface backdrop-blur-sm">
+          <div className="rounded-10 border border-solid border-surface/20 bg-surface/10 px-5 py-3.5 text-15 font-medium text-surface">
             Instant e-tickets · Zero convenience fees · Live seat selection
           </div>
         </div>
