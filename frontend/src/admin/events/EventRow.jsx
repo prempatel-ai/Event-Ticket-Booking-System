@@ -1,11 +1,12 @@
 import { cx } from '../../lib/cx.js';
 import { formatCount } from '../../lib/format.js';
+import { useFeaturedEvents } from '../../lib/useFeaturedEvents.js';
 import { Badge, Button, Menu, Muted, ProgressBar, Td, Tr } from '../../ui/index.js';
 import { CATEGORY_LABELS, CATEGORY_TILES, STATUS_BADGES } from './constants.js';
 
 const BAR_COLOR = { sold_out: 'danger', started: 'warning' };
 
-function EventTitleCell({ event }) {
+function EventTitleCell({ event, featured }) {
   const tileBg = CATEGORY_TILES[event.category] || 'bg-brand-tint';
   return (
     <div className="flex items-center gap-3">
@@ -19,7 +20,10 @@ function EventTitleCell({ event }) {
         {event.initials}
       </span>
       <div>
-        <b>{event.name}</b>
+        <div className="flex items-center gap-2">
+          <b>{event.name}</b>
+          {featured && <Badge tone="ok">Featured</Badge>}
+        </div>
         <Muted size={13}>
           {event.venue} · {event.city}
         </Muted>
@@ -49,44 +53,36 @@ function SeatsCell({ event }) {
   );
 }
 
+function RowActions({ showAddSeats, menuItems, onEdit, onAddSeats }) {
+  return (
+    <div className="flex gap-2 justify-end">
+      <Button variant="ghost" size="sm" onClick={onEdit}>Edit</Button>
+      {showAddSeats && <Button variant="ghost" size="sm" onClick={onAddSeats}>Add seats</Button>}
+      <Menu label="More actions" items={menuItems} />
+    </div>
+  );
+}
+
 /** Single desktop table row for an event matching `Main.dc.html`. */
 export function EventRow({ event, onEdit, onAddSeats, onViewBookings, onCopyCode }) {
+  const { isFeatured, toggleFeatured } = useFeaturedEvents();
+  const featured = isFeatured(event.id);
   const [statusTone, statusLabel] = STATUS_BADGES[event.status] || ['ps', event.status];
   const showAddSeats = event.status !== 'started' && event.status !== 'past';
   const menuItems = [
+    { id: 'feature', label: featured ? 'Remove from featured' : 'Add to featured', onSelect: () => toggleFeatured(event.id) },
     { id: 'bookings', label: 'View bookings', onSelect: onViewBookings },
     { id: 'copy', label: 'Copy event code', onSelect: onCopyCode },
   ];
   return (
     <Tr>
-      <Td>
-        <EventTitleCell event={event} />
-      </Td>
-      <Td>
-        <Badge tone="ps">{CATEGORY_LABELS[event.category] || event.category}</Badge>
-      </Td>
-      <Td>
-        <b className="font-semibold">{event.dayLabel}</b>
-        <Muted size={13}>{event.timeLabel}</Muted>
-      </Td>
+      <Td><EventTitleCell event={event} featured={featured} /></Td>
+      <Td><Badge tone="ps">{CATEGORY_LABELS[event.category] || event.category}</Badge></Td>
+      <Td><b className="font-semibold">{event.dayLabel}</b><Muted size={13}>{event.timeLabel}</Muted></Td>
       <Td>{event.priceLabel}</Td>
       <SeatsCell event={event} />
-      <Td>
-        <Badge tone={statusTone}>{statusLabel}</Badge>
-      </Td>
-      <Td>
-        <div className="flex gap-2 justify-end">
-          <Button variant="ghost" size="sm" onClick={onEdit}>
-            Edit
-          </Button>
-          {showAddSeats && (
-            <Button variant="ghost" size="sm" onClick={onAddSeats}>
-              Add seats
-            </Button>
-          )}
-          <Menu label="More actions" items={menuItems} />
-        </div>
-      </Td>
+      <Td><Badge tone={statusTone}>{statusLabel}</Badge></Td>
+      <Td><RowActions showAddSeats={showAddSeats} menuItems={menuItems} onEdit={onEdit} onAddSeats={onAddSeats} /></Td>
     </Tr>
   );
 }

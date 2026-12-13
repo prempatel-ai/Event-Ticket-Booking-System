@@ -39,7 +39,7 @@ describe('Logout flow', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1, name: 'Happening this week' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Featured shows' })).toBeInTheDocument()
     );
     expect(readSession()).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Log in' }).length).toBeGreaterThan(0);
@@ -87,7 +87,7 @@ describe('Logout flow', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('heading', { level: 1, name: 'Happening this week' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 1, name: 'Featured shows' })).toBeInTheDocument()
     );
     expect(readSession()).toBeNull();
   });

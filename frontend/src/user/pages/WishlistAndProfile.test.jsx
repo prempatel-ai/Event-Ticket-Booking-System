@@ -62,7 +62,7 @@ describe('Wishlist and Profile', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('Jazz Under Stars')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Jazz Under Stars').length).toBeGreaterThanOrEqual(1));
     await user.click(screen.getByRole('button', { name: 'Save Jazz Under Stars to wishlist' }));
     expect(screen.getByRole('button', { name: 'Remove Jazz Under Stars from wishlist' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -113,7 +113,7 @@ describe('Wishlist and Profile', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Profile' })).toBeInTheDocument();
     expect(screen.getAllByText('Prem Patel').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('prempatel7740@gmail.com').length).toBeGreaterThanOrEqual(1);
-    await waitFor(() => expect(screen.getByText('Jazz Under Stars')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Jazz Under Stars').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText('Upcoming bookings')).toBeInTheDocument();
     expect(screen.getByText('Account & preferences')).toBeInTheDocument();
   });

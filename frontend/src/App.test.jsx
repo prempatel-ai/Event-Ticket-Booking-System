@@ -17,7 +17,7 @@ describe('App routing', () => {
         <App />
       </MemoryRouter>
     );
-    expect(await screen.findByRole('heading', { level: 1, name: 'Happening this week' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Featured shows' })).toBeInTheDocument();
   });
 
   test('unknown route shows NotFoundPage', () => {

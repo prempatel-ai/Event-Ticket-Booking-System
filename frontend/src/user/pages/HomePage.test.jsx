@@ -63,9 +63,10 @@ describe('HomePage', () => {
   it('loads public events for anonymous visitors and links each card to /events/:id', async () => {
     installFetchStub(() => ({ body: SAMPLE_EVENTS }));
     renderHome();
-    await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Neon Harbour Live').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText('Laugh Riot Live')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Neon Harbour Live/i })).toHaveAttribute('href', '/events/1');
+    expect(screen.getByRole('heading', { level: 1, name: 'Featured shows' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Neon Harbour Live/i })[0]).toHaveAttribute('href', '/events/1');
   });
 
   it('shows error banner with retry when API fails and recovers on retry', async () => {
@@ -78,6 +79,6 @@ describe('HomePage', () => {
     await waitFor(() => expect(screen.getByText('Backend down')).toBeInTheDocument());
     fail = false;
     await user.click(screen.getByRole('button', { name: /Try again/i }));
-    await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Neon Harbour Live').length).toBeGreaterThanOrEqual(1));
   });
 });

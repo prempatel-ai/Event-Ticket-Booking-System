@@ -1,5 +1,6 @@
 import { cx } from '../../lib/cx.js';
 import { formatCount } from '../../lib/format.js';
+import { useFeaturedEvents } from '../../lib/useFeaturedEvents.js';
 import { Badge, Button, Card, Muted, ProgressBar } from '../../ui/index.js';
 import { CATEGORY_LABELS, CATEGORY_TILES, STATUS_BADGES } from './constants.js';
 
@@ -63,12 +64,17 @@ function CardMeta({ event }) {
 
 /** Single mobile event card matching `MForm.dc.html`. */
 export function EventCard({ event, onEdit, onAddSeats }) {
+  const { isFeatured, toggleFeatured } = useFeaturedEvents();
+  const featured = isFeatured(event.id);
   const showAddSeats = event.status !== 'started' && event.status !== 'past';
   return (
     <Card padding="md">
       <CardTop event={event} />
       <CardMeta event={event} />
-      <div className="flex gap-2.5 mt-3.5">
+      <div className="flex gap-2 mt-3.5">
+        <Button variant={featured ? 'primary' : 'ghost'} size="sm" onClick={() => toggleFeatured(event.id)}>
+          {featured ? 'Featured' : 'Feature'}
+        </Button>
         <Button variant="ghost" onClick={onEdit} className="flex-1">
           Edit
         </Button>

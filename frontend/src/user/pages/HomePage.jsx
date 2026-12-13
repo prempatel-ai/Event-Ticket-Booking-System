@@ -1,71 +1,79 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
+import { useFeaturedEvents } from '../../lib/useFeaturedEvents.js';
 import { Button, EmptyState, ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
 import { EventGrid } from '../components/EventGrid.jsx';
+import { FeaturedCarousel } from '../components/FeaturedCarousel.jsx';
 import { EventGridSkeleton } from '../components/skeletons/EventGridSkeleton.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
-import { CATEGORY_LABELS } from '../model/eventModel.js';
+import { CATEGORIES, CATEGORY_LABELS } from '../model/eventModel.js';
 import { useHomeEvents } from './useHomeEvents.js';
 
-const DATE_HEADINGS = {
-  today: 'Today',
-  weekend: 'This weekend',
-  month: 'This month',
-};
+const DATE_HEADINGS = { today: 'Today', weekend: 'This weekend', month: 'This month' };
 
 function sectionHeading(filters) {
   if (filters.city) return `Events in ${filters.city}`;
-  if (filters.category !== 'all') return CATEGORY_LABELS[filters.category] || 'Happening this week';
+  if (filters.category !== 'all') return CATEGORY_LABELS[filters.category] || 'Featured shows';
   if (filters.q) return `Results for “${filters.q}”`;
-  if (filters.datePreset) return DATE_HEADINGS[filters.datePreset] || 'Happening this week';
-  return 'Happening this week';
+  if (filters.datePreset) return DATE_HEADINGS[filters.datePreset] || 'Featured shows';
+  return 'Featured shows';
 }
 
-function HomeSections({ visible, active, filters, onResetFilters }) {
-  const [showAllWeek, setShowAllWeek] = useState(false);
-  const showSplit = !active && !showAllWeek && visible.length > 4;
-  const thisWeek = showSplit ? visible.slice(0, 4) : visible;
-  const more = showSplit ? visible.slice(4) : [];
-
+function FilteredSection({ visible, filters, onResetFilters }) {
   return (
-    <div className="space-y-8 sm:space-y-10">
-      <div className="space-y-4 sm:space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-            <PageTitle className="text-20 sm:text-24">
-              {showSplit ? 'Happening this week' : sectionHeading(filters)}
-            </PageTitle>
-            {active && (
-              <span className="text-12 sm:text-13 font-medium text-muted tabular-nums whitespace-nowrap">
-                {visible.length} {visible.length === 1 ? 'event' : 'events'}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {active && (
-              <Button variant="ghost" size="sm" onClick={onResetFilters} className="whitespace-nowrap">
-                Clear filters
-              </Button>
-            )}
-            {showSplit && (
-              <Button variant="ghost" size="sm" onClick={() => setShowAllWeek(true)} className="whitespace-nowrap">
-                Show all
-              </Button>
-            )}
-          </div>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
+          <PageTitle className="text-20 sm:text-24">{sectionHeading(filters)}</PageTitle>
+          <span className="text-12 sm:text-13 font-medium text-muted tabular-nums whitespace-nowrap">
+            {visible.length} {visible.length === 1 ? 'event' : 'events'}
+          </span>
         </div>
-        <EventGrid events={thisWeek} />
+        <Button variant="ghost" size="sm" onClick={onResetFilters} className="whitespace-nowrap shrink-0">
+          Clear filters
+        </Button>
       </div>
-      {more.length > 0 && (
-        <div className="space-y-4 sm:space-y-5">
-          <SectionTitle className="text-20 sm:text-24">More to explore</SectionTitle>
-          <EventGrid events={more} />
-        </div>
-      )}
+      <EventGrid events={visible} />
     </div>
   );
 }
 
-/** Public AirHome event discovery page with floating search pill, icon tabs, and 4-column grid. */
+function CategorySections({ visible, onSelectCategory }) {
+  const { isFeatured } = useFeaturedEvents();
+  const featured = useMemo(() => {
+    const picked = visible.filter((e) => isFeatured(e.id));
+    return picked.length > 0 ? picked : visible.slice(0, 4);
+  }, [visible, isFeatured]);
+
+  const groups = useMemo(
+    () =>
+      CATEGORIES.filter((c) => c !== 'all')
+        .map((cat) => ({ cat, label: CATEGORY_LABELS[cat], items: visible.filter((e) => e.category === cat) }))
+        .filter((g) => g.items.length > 0),
+    [visible]
+  );
+
+  return (
+    <div className="space-y-8 sm:space-y-10">
+      <section className="space-y-4">
+        <PageTitle className="text-20 sm:text-24">Featured shows</PageTitle>
+        <FeaturedCarousel events={featured} />
+      </section>
+      {groups.map((g) => (
+        <section key={g.cat} className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <SectionTitle className="text-20 sm:text-24">{g.label}</SectionTitle>
+            <Button variant="ghost" size="sm" onClick={() => onSelectCategory(g.cat)} className="whitespace-nowrap shrink-0">
+              See all
+            </Button>
+          </div>
+          <EventGrid events={g.items.slice(0, 4)} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Public AirHome event discovery page with Featured Shows banner and category-wise sections. */
 export function HomePage() {
   const { filters, visible, cities, active, loading, error, reload, updateFilters, resetFilters } = useHomeEvents();
 
@@ -91,7 +99,7 @@ export function HomePage() {
         </div>
       )}
       {!loading && !error && visible.length > 0 && (
-        <HomeSections visible={visible} active={active} filters={filters} onResetFilters={resetFilters} />
+        active ? <FilteredSection visible={visible} filters={filters} onResetFilters={resetFilters} /> : <CategorySections visible={visible} onSelectCategory={(category) => updateFilters({ category })} />
       )}
     </UserLayout>
   );
