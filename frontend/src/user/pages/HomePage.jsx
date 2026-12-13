@@ -28,7 +28,7 @@ export function HomePage() {
         {error && <ErrorBanner message={error} onRetry={reload} />}
         {loading && <InlineLoading label="Loading events…" />}
         {!loading && !error && visible.length === 0 && (
-          <EmptyState title="No events match your filters" description="Try clearing a filter or choosing another city." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
+          <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
         )}
         {!loading && !error && visible.length > 0 && <EventGrid events={visible} />}
       </div>
