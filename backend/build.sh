@@ -5,7 +5,3 @@ pip install -r requirements.txt
 python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 python manage.py seed_admin
-
-if [ "${SEED_DEMO_DATA:-false}" = "true" ]; then
-    python manage.py seed_demo_events
-fi

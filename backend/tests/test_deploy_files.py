@@ -27,8 +27,6 @@ def test_build_sh_runs_commands_in_the_required_order() -> None:
         "python manage.py collectstatic --no-input",
         "python manage.py migrate --no-input",
         "python manage.py seed_admin",
-        'if [ "${SEED_DEMO_DATA:-false}" = "true" ]; then',
-        "python manage.py seed_demo_events",
     ]
     positions = [text.index(step) for step in expected_steps]
     assert positions == sorted(positions)

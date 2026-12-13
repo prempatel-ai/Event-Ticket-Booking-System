@@ -10,9 +10,8 @@ from apps.events.models import Event
 
 
 def _seed_live_state(admin_email: str, admin_password: str) -> None:
-    """Seed demo admin and demo events for live_server smoke testing."""
+    """Seed admin for live_server smoke testing."""
     ensure_admin(email=admin_email, password=admin_password, name="Smoke Admin")
-    call_command("seed_demo_events")
 
 
 @pytest.mark.django_db(transaction=True)
