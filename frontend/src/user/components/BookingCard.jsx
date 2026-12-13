@@ -44,15 +44,17 @@ export function BookingCard({ booking, onRequestCancel }) {
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-        <Link
-          to={`/bookings/${booking.id}`}
-          className="inline-flex min-h-10 items-center justify-center rounded-8 bg-brand px-4 text-14 font-semibold text-surface no-underline hover:bg-brand-ink"
-        >
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <Button as={Link} to={`/bookings/${booking.id}`} variant="primary" size="sm" className="no-underline">
           Show ticket
-        </Link>
+        </Button>
         {booking.canCancel && !used && (
-          <Button variant="ghost" size="sm" onClick={() => onRequestCancel(booking)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onRequestCancel(booking)}
+            className="hover:!bg-danger-soft hover:!text-danger-deep hover:!border-danger-edge"
+          >
             Cancel booking
           </Button>
         )}
