@@ -18,11 +18,13 @@ from apps.events.selectors import (
     get_event_image,
     get_event_performer,
     get_event_performer_photo,
+    get_event_with_lineup,
     search_events,
     upcoming_events,
 )
 from apps.events.serializers import (
     AddSeatsSerializer,
+    EventDetailSerializer,
     EventImageSerializer,
     EventImageUploadSerializer,
     EventListParamsSerializer,
@@ -64,7 +66,7 @@ class EventListView(APIView):
         serializer = EventWriteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         event = get_event_service().create(serializer.validated_data)
-        return Response(EventSerializer(event).data, status=status.HTTP_201_CREATED)
+        return Response(EventDetailSerializer(event).data, status=status.HTTP_201_CREATED)
 
 
 class EventSearchView(APIView):
@@ -81,9 +83,18 @@ class EventSearchView(APIView):
 
 
 class EventDetailView(APIView):
-    """Admin-only endpoint for updating (PUT) and deleting (DELETE) an event."""
+    """Public GET detail and admin-only PUT/DELETE for a single event."""
 
-    permission_classes = [IsAuthenticated, IsStaffUser]
+    def get_permissions(self) -> list[BasePermission]:
+        """Allow public reads; require authenticated staff for updates and deletes."""
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsAuthenticated(), IsStaffUser()]
+
+    def get(self, request: Request, pk: int) -> Response:
+        """Return event details with ordered lineup."""
+        event = get_event_with_lineup(pk)
+        return Response(EventDetailSerializer(event).data)
 
     def put(self, request: Request, pk: int) -> Response:
         """Replace editable fields on an event after verifying existence."""
@@ -91,7 +102,7 @@ class EventDetailView(APIView):
         serializer = EventUpdateSerializer(instance=event, data=request.data)
         serializer.is_valid(raise_exception=True)
         updated = get_event_service().update(pk, serializer.validated_data)
-        return Response(EventSerializer(updated).data)
+        return Response(EventDetailSerializer(get_event_with_lineup(updated.pk)).data)
 
     def delete(self, request: Request, pk: int) -> Response:
         """Delete an event for staff administrators."""

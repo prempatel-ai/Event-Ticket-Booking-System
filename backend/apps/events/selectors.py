@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from django.db.models import Q, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 
 from apps.common.clock import Clock
 from apps.common.exceptions import EventImageNotFound, EventNotFound, EventPerformerNotFound
@@ -45,6 +45,24 @@ FILTER_RULES: tuple[FilterRule, ...] = (
 
 
 def get_event(pk: int) -> Event:
+    """Return the Event with the given primary key or raise EventNotFound."""
+    if not is_valid_pk(pk):
+        raise EventNotFound()
+    try:
+        return Event.objects.get(pk=pk)
+    except Event.DoesNotExist as exc:
+        raise EventNotFound() from exc
+
+
+def get_event_with_lineup(pk: int) -> Event:
+    """Return the Event with lineup performers prefetched (deferring binary photo bytes)."""
+    if not is_valid_pk(pk):
+        raise EventNotFound()
+    lineup_qs = EventPerformer.objects.defer("photo_data").order_by("sort_order", "id")
+    try:
+        return Event.objects.prefetch_related(Prefetch("lineup", queryset=lineup_qs)).get(pk=pk)
+    except Event.DoesNotExist as exc:
+        raise EventNotFound() from exc
     """Return the Event with the given primary key or raise EventNotFound."""
     if not is_valid_pk(pk):
         raise EventNotFound()

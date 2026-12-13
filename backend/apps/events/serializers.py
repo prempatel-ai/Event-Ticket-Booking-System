@@ -266,6 +266,18 @@ class EventPerformerSerializer(serializers.ModelSerializer):
         return f"/api/events/{obj.event_id}/lineup/{obj.id}/photo"
 
 
+class EventDetailSerializer(EventSerializer):
+    """Read-only detail serializer extending EventSerializer with ordered lineup."""
+
+    lineup = EventPerformerSerializer(many=True, read_only=True)
+
+    class Meta(EventSerializer.Meta):
+        """Event fields in exact order followed by lineup."""
+
+        fields = [*EventSerializer.Meta.fields, "lineup"]
+        read_only_fields = fields
+
+
 class EventPerformerWriteSerializer(serializers.Serializer):
     """Validate performer creation and update payloads (JSON or multipart)."""
 
