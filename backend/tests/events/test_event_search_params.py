@@ -132,3 +132,33 @@ def test_unknown_params_ignored() -> None:
         "category": Category.SPORTS,
         "include_past": False,
     }
+
+
+def test_city_trimmed_and_max_100_chars() -> None:
+    """city is trimmed, allows up to 100 chars, rejects > 100, and treats blank as absent."""
+    ok = EventSearchParamsSerializer(data={"city": "  Mumbai  "})
+    assert ok.is_valid(), ok.errors
+    assert ok.validated_data["city"] == "Mumbai"
+
+    blank = EventSearchParamsSerializer(data={"city": "   "})
+    assert blank.is_valid(), blank.errors
+    assert "city" not in blank.validated_data
+
+    too_long = EventSearchParamsSerializer(data={"city": "x" * 101})
+    assert not too_long.is_valid()
+    assert "city" in too_long.errors
+
+
+def test_q_trimmed_and_max_200_chars() -> None:
+    """q is trimmed, allows up to 200 chars, rejects > 200, and treats blank as absent."""
+    ok = EventSearchParamsSerializer(data={"q": "  Indie  "})
+    assert ok.is_valid(), ok.errors
+    assert ok.validated_data["q"] == "Indie"
+
+    blank = EventSearchParamsSerializer(data={"q": "   "})
+    assert blank.is_valid(), blank.errors
+    assert "q" not in blank.validated_data
+
+    too_long = EventSearchParamsSerializer(data={"q": "x" * 201})
+    assert not too_long.is_valid()
+    assert "q" in too_long.errors

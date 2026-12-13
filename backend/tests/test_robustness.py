@@ -316,6 +316,8 @@ def test_query_params_fuzz_never_500(api_client_no_raise, fixed_clock) -> None:
     search_params = [
         "name",
         "venue",
+        "city",
+        "q",
         "category",
         "date_from",
         "date_to",

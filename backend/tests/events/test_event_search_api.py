@@ -618,3 +618,85 @@ def test_search_runs_single_events_query(auth_client, search_dataset) -> None:
     assert response.status_code == 200
     events_queries = [q for q in queries if "events_event" in q["sql"]]
     assert len(events_queries) == 1
+
+
+@pytest.mark.django_db
+def test_city_filter_is_case_insensitive_exact_match(api_client, fixed_clock) -> None:
+    """city filters by case-insensitive exact match (not substring)."""
+    pune = make_event(code="CITY-1", name="Show A", city="Pune")
+    make_event(code="CITY-2", name="Show B", city="Pune West")
+    make_event(code="CITY-3", name="Show C", city="Mumbai")
+
+    response = api_client.get(SEARCH_URL, {"city": "  pune  "})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [pune.id]
+
+
+@pytest.mark.django_db
+def test_q_filter_matches_name_venue_or_city_case_insensitive(api_client, fixed_clock) -> None:
+    """q matches case-insensitive substrings across name, venue, and city."""
+    by_name = make_event(code="Q-1", name="Arena Rock", venue="Hall 1", city="Delhi")
+    by_venue = make_event(code="Q-2", name="Jazz Night", venue="Grand Arena", city="Mumbai")
+    by_city = make_event(code="Q-3", name="Tech Talk", venue="Expo", city="Arena City")
+    make_event(code="Q-4", name="Other", venue="Other", city="Other")
+
+    response = api_client.get(SEARCH_URL, {"q": "ARENA"})
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [by_name.id, by_venue.id, by_city.id]
+
+
+@pytest.mark.django_db
+def test_city_and_q_combine_with_other_filters_single_query(api_client, fixed_clock) -> None:
+    """city and q combine with category/price filters in a single SQL query."""
+    match = make_event(
+        code="COMB-1",
+        name="Acoustic Night",
+        venue="Blue Note",
+        city="Bengaluru",
+        category=Category.CONCERT,
+        ticket_price=Decimal("40.00"),
+    )
+    make_event(
+        code="COMB-2",
+        name="Acoustic Night",
+        venue="Blue Note",
+        city="Pune",
+        category=Category.CONCERT,
+        ticket_price=Decimal("40.00"),
+    )
+    make_event(
+        code="COMB-3",
+        name="Comedy Night",
+        venue="Blue Note",
+        city="Bengaluru",
+        category=Category.COMEDY,
+        ticket_price=Decimal("40.00"),
+    )
+
+    with CaptureQueriesContext(connection) as queries:
+        response = api_client.get(
+            SEARCH_URL,
+            {
+                "city": "bengaluru",
+                "q": "acoustic",
+                "category": Category.CONCERT,
+                "min_price": "20",
+                "max_price": "50",
+            },
+        )
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [match.id]
+    events_queries = [q for q in queries if "events_event" in q["sql"]]
+    assert len(events_queries) == 1
+
+
+@pytest.mark.django_db
+def test_city_and_q_max_length_returns_400(api_client) -> None:
+    """Overly long city (>100) or q (>200) returns 400 validation_error."""
+    city_res = api_client.get(SEARCH_URL, {"city": "c" * 101})
+    assert city_res.status_code == 400
+    assert "city" in city_res.json()["error"]["fields"]
+
+    q_res = api_client.get(SEARCH_URL, {"q": "q" * 201})
+    assert q_res.status_code == 400
+    assert "q" in q_res.json()["error"]["fields"]
