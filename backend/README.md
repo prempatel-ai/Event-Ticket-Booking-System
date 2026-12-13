@@ -37,14 +37,11 @@ Choosing **Django 5.2 LTS + DRF + PostgreSQL** over lighter micro-frameworks (Fa
 
 ## Test-Driven Development (TDD) Approach
 
-Every backend feature—from custom email authentication and event constraints to atomic booking, cancellation, and Razorpay verification—was developed following a strict **Red-Green-Refactor** cycle against real PostgreSQL (no SQLite test shortcuts):
+All backend code is built test-first against a real PostgreSQL 16 database using a strict Red-Green-Refactor workflow:
 
-```mermaid
-flowchart LR
-    Red["1. RED: Write failing tests for contract, DB constraints, and edge cases"] --> Green["2. GREEN: Implement minimal domain/API code to pass"]
-    Green --> Refactor["3. REFACTOR: Extract shared helpers, keep views thin, verify ruff & pytest"]
-    Refactor --> Red
-```
+1. **Red:** Write failing tests for the API contract, database constraints, and error cases.
+2. **Green:** Write the minimal code required to pass the tests.
+3. **Refactor:** Extract shared helpers, keep views thin, and verify with `pytest` and `ruff`.
 
 ### Verification Layers
 
