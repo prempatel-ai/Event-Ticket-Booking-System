@@ -30,17 +30,24 @@ function HomeSections({ visible, active, filters, onResetFilters }) {
     <div className="space-y-10">
       <div className="space-y-5">
         <div className="flex items-center justify-between gap-4">
-          <PageTitle className="text-24">
-            {showSplit ? 'Happening this week' : sectionHeading(filters)}
-          </PageTitle>
-          <div className="flex items-center gap-4">
+          <div className="flex items-baseline gap-3">
+            <PageTitle className="text-24">
+              {showSplit ? 'Happening this week' : sectionHeading(filters)}
+            </PageTitle>
             {active && (
-              <Button variant="plain" size="sm" onClick={onResetFilters} className="text-14 font-semibold text-brand">
+              <span className="text-13 font-medium text-muted tabular-nums">
+                {visible.length} {visible.length === 1 ? 'event' : 'events'}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            {active && (
+              <Button variant="ghost" size="sm" onClick={onResetFilters}>
                 Clear filters
               </Button>
             )}
             {showSplit && (
-              <Button variant="plain" size="sm" onClick={() => setShowAllWeek(true)} className="text-14 font-semibold text-ink">
+              <Button variant="ghost" size="sm" onClick={() => setShowAllWeek(true)}>
                 Show all
               </Button>
             )}
