@@ -131,3 +131,21 @@ def test_parallel_bookings_on_started_event_are_all_rejected(fixed_clock) -> Non
     event.refresh_from_db()
     assert event.seats_available == 10
     assert Booking.objects.filter(event=event).count() == 0
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.concurrency
+def test_parallel_bookings_get_unique_references(fixed_clock) -> None:
+    """20 concurrent bookings all receive distinct valid EVT- references."""
+    event = make_event(seats_available=20)
+    users = make_users(20)
+
+    def task(u):
+        return lambda: BookingService(get_clock()).book(u, event.id, 1)
+
+    outcomes = run_in_parallel([task(u) for u in users])
+    assert_no_unexpected(outcomes)
+    assert all(o.ok for o in outcomes)
+    refs = [o.value.reference for o in outcomes]
+    assert len(set(refs)) == 20
+    assert all(ref.startswith("EVT-") and len(ref) == 10 for ref in refs)

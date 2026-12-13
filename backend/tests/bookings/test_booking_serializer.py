@@ -17,6 +17,7 @@ def test_exact_field_list_and_order(fixed_clock) -> None:
     data = BookingSerializer(booking).data
     assert list(data.keys()) == [
         "id",
+        "reference",
         "event",
         "tickets",
         "unit_price",

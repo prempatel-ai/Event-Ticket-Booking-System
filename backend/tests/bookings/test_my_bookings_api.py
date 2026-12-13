@@ -110,6 +110,7 @@ def test_response_is_plain_array_matching_api_md_booking_object(
     assert isinstance(body, list)
     assert list(body[0].keys()) == [
         "id",
+        "reference",
         "event",
         "tickets",
         "unit_price",

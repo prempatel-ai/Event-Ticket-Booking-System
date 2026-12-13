@@ -71,6 +71,7 @@ def test_response_shape_matches_api_md_booking_object(auth_client, fixed_clock) 
     data = response.json()
     assert list(data.keys()) == [
         "id",
+        "reference",
         "event",
         "tickets",
         "unit_price",

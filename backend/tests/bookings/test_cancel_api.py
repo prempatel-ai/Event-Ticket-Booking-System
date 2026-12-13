@@ -42,6 +42,7 @@ def test_owner_gets_200_with_cancelled_booking_object(auth_client, user, fixed_c
     data = response.json()
     assert list(data.keys()) == [
         "id",
+        "reference",
         "event",
         "tickets",
         "unit_price",
