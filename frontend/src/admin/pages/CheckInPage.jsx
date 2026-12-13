@@ -144,8 +144,8 @@ export function CheckInPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Gate check-in" />
-      <div className="flex justify-between items-center gap-4 flex-wrap">
-        <div className="flex items-center gap-2.5 text-14 font-medium text-muted">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+        <div className="flex items-center gap-2.5 text-14 font-medium text-muted flex-wrap">
           <span>{hasLiveCheckin ? 'Live gate · synced with database' : 'Live gate · synced 2s ago'}</span>
           {activeEventObj && (
             <Badge tone={activeEventObj.checkInOpen ? 'ok' : 'neutral'}>
@@ -153,21 +153,23 @@ export function CheckInPage() {
             </Badge>
           )}
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="text-13 text-muted">Event</span>
-          <Select
-            aria-label="Event"
-            options={eventOptions}
-            value={activeEventId}
-            onChange={(e) => setEventId(e.target.value)}
-            className="w-72"
-          />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
+          <div className="flex items-center gap-2.5 w-full sm:w-auto">
+            <span className="text-13 text-muted shrink-0">Event</span>
+            <Select
+              aria-label="Event"
+              options={eventOptions}
+              value={activeEventId}
+              onChange={(e) => setEventId(e.target.value)}
+              className="flex-1 sm:flex-none sm:w-64"
+            />
+          </div>
           {activeEventObj && adminApi.events?.setCheckIn && (
             <Button
               variant={activeEventObj.checkInOpen ? 'outline' : 'primary'}
-              size="sm"
               loading={togglingCheckIn}
               onClick={() => handleToggleCheckIn(!activeEventObj.checkInOpen)}
+              className="w-full sm:w-auto whitespace-nowrap shrink-0"
             >
               {activeEventObj.checkInOpen ? 'Close check-in' : 'Start gate check-in'}
             </Button>
@@ -187,6 +189,7 @@ export function CheckInPage() {
             onCheckIn={(t) => runLiveScan(t.ref)}
             onSimulate={handleSimulate}
             onScanCode={runLiveScan}
+            showDemoControls={!hasLiveCheckin}
           />
           <RecentScansCard
             scans={scans}

@@ -8,7 +8,7 @@ const MODES = [
   { value: 'code', label: 'Enter code' },
 ];
 
-function ScanViewfinder({ onSimulate, onScanCode }) {
+function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -69,7 +69,7 @@ function ScanViewfinder({ onSimulate, onScanCode }) {
 
   return (
     <>
-      <div className="relative h-64 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
+      <div className="relative h-72 sm:h-80 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
         <video
           ref={videoRef}
           muted
@@ -77,37 +77,43 @@ function ScanViewfinder({ onSimulate, onScanCode }) {
           className={cameraOn ? 'absolute inset-0 w-full h-full object-cover' : 'hidden'}
         />
         <canvas ref={canvasRef} className="hidden" />
-        <span className="relative z-10 absolute top-3.5 left-3.5 bg-surface/15 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
+        <span className="absolute z-10 top-3 left-3 bg-surface/15 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
           {cameraOn ? 'Scanning live…' : 'Camera ready'}
         </span>
-        <div className="relative z-10 w-44 h-44 grid place-items-center pointer-events-none">
+        <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 grid place-items-center pointer-events-none">
           <span className="absolute top-0 left-0 w-7 h-7 border-0 border-t-2 border-l-2 border-solid border-surface rounded-tl-8" />
           <span className="absolute top-0 right-0 w-7 h-7 border-0 border-t-2 border-r-2 border-solid border-surface rounded-tr-8" />
           <span className="absolute bottom-0 left-0 w-7 h-7 border-0 border-b-2 border-l-2 border-solid border-surface rounded-bl-8" />
           <span className="absolute bottom-0 right-0 w-7 h-7 border-0 border-b-2 border-r-2 border-solid border-surface rounded-br-8" />
-          <span className="w-36 h-0.5 bg-brand-light rounded-full" />
+          <span className="w-32 sm:w-36 h-0.5 bg-brand-light rounded-full" />
         </div>
-        <span className="relative z-10 absolute bottom-3.5 text-field text-13">
-          {camError || (cameraOn ? 'Point camera at the guest QR code' : 'Click Start camera or Enter code to check in')}
+        <span className="absolute z-10 bottom-3 inset-x-4 text-center text-field text-12 sm:text-13 leading-snug">
+          {camError || (cameraOn ? 'Point camera at the guest QR code' : 'Tap Start camera or Enter code to check in')}
         </span>
       </div>
-      <div className="flex items-center justify-between gap-3 mt-3 flex-wrap">
-        <div className="flex gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mt-3">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Button
             variant={cameraOn ? 'ghost' : 'primary'}
-            size="sm"
             onClick={cameraOn ? stopCamera : startCamera}
+            className="w-full sm:w-auto"
           >
             {cameraOn ? 'Stop camera' : 'Start camera'}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => onSimulate('valid')}>
-            Test valid scan
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => onSimulate('used')}>
-            Test duplicate
-          </Button>
+          {showDemoControls && (
+            <>
+              <Button variant="ghost" size="sm" onClick={() => onSimulate('valid')}>
+                Test valid scan
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => onSimulate('used')}>
+                Test duplicate
+              </Button>
+            </>
+          )}
         </div>
-        <Muted size={12}>{cameraOn ? 'Camera active' : 'Scanner standby'}</Muted>
+        <Muted size={12} className="text-center sm:text-right">
+          {cameraOn ? 'Camera active' : 'Scanner standby'}
+        </Muted>
       </div>
     </>
   );
@@ -131,10 +137,10 @@ function CodeLookup({ code, onCode, matches, onCheckIn }) {
         {matches.map((t) => (
           <div
             key={t.ref}
-            className="flex items-center gap-3 border border-solid border-line rounded-12 px-4 py-3.5"
+            className="flex flex-col sm:flex-row sm:items-center gap-3 border border-solid border-line rounded-12 px-4 py-3.5"
           >
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <b className="text-14 text-ink">{t.ref}</b>
                 <Badge tone={t.status === 'confirmed' ? 'ok' : 'ps'}>
                   {t.status === 'confirmed'
@@ -144,7 +150,7 @@ function CodeLookup({ code, onCode, matches, onCheckIn }) {
                       : 'Cancelled'}
                 </Badge>
               </div>
-              <Muted size={13} className="mt-0.5">
+              <Muted size={13} className="mt-0.5 truncate">
                 {t.guest} · {t.qty} {t.qty === 1 ? 'ticket' : 'tickets'} · {t.event}
               </Muted>
             </div>
@@ -152,6 +158,7 @@ function CodeLookup({ code, onCode, matches, onCheckIn }) {
               variant={t.status === 'confirmed' ? 'primary' : 'ghost'}
               disabled={t.status !== 'confirmed'}
               onClick={() => onCheckIn(t)}
+              className="w-full sm:w-auto shrink-0"
             >
               Check in
             </Button>
@@ -174,13 +181,14 @@ export function ScannerCard({
   onCheckIn,
   onSimulate,
   onScanCode,
+  showDemoControls = false,
 }) {
   return (
     <Card>
-      <div className="flex justify-between items-center flex-wrap gap-3">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
         <Segmented label="Check-in mode" options={MODES} value={mode} onChange={onMode} />
-        <div className="flex items-center gap-2.5">
-          <Muted as="span" size={14}>
+        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          <Muted as="span" size={14} className="shrink-0">
             Gate
           </Muted>
           <Select
@@ -188,12 +196,16 @@ export function ScannerCard({
             options={CHECKIN_GATES}
             value={gate}
             onChange={(e) => onGate(e.target.value)}
-            className="w-32"
+            className="flex-1 sm:flex-none sm:w-32"
           />
         </div>
       </div>
       {mode === 'scan' ? (
-        <ScanViewfinder onSimulate={onSimulate} onScanCode={onScanCode} />
+        <ScanViewfinder
+          onSimulate={onSimulate}
+          onScanCode={onScanCode}
+          showDemoControls={showDemoControls}
+        />
       ) : (
         <CodeLookup code={code} onCode={onCode} matches={matches} onCheckIn={onCheckIn} />
       )}
