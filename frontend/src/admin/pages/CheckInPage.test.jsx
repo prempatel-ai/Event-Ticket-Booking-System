@@ -16,10 +16,11 @@ function renderCheckIn() {
 }
 
 describe('CheckInPage', () => {
-  test('renders scanner, recent scans, gate stats, and supports code lookup + scan modal', async () => {
+  test('renders loading skeleton then scanner, recent scans, gate stats, and supports code lookup + scan modal', async () => {
     const user = userEvent.setup();
     renderCheckIn();
-    expect(screen.getByText('Camera ready')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading gate check-in…' })).toBeInTheDocument();
+    expect(await screen.findByText('Camera ready')).toBeInTheDocument();
     expect(screen.getByText('842')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Recent scans' })).toBeInTheDocument();
 

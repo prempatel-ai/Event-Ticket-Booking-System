@@ -4,7 +4,8 @@ import { useNow } from '../../lib/clock.js';
 import { useAsync } from '../../lib/useAsync.js';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Button, ErrorBanner, Icon, InlineLoading, Muted } from '../../ui/index.js';
+import { Button, ErrorBanner, Icon, Muted } from '../../ui/index.js';
+import { OverviewSkeleton } from '../overview/OverviewSkeleton.jsx';
 import { EventsPanel } from '../events/EventsPanel.jsx';
 import { ActivityFeed } from '../overview/ActivityFeed.jsx';
 import { BookingsChart } from '../overview/BookingsChart.jsx';
@@ -69,7 +70,7 @@ export function OverviewPage() {
   const ov = useAsync(() => adminApi.overview(), []);
   const ev = useAsync(() => adminApi.events.list({ now }), [nowKey]);
 
-  if (ov.loading || ev.loading) return <InlineLoading label="Loading overview…" />;
+  if (ov.loading || ev.loading) return <OverviewSkeleton />;
   if (ov.error || ev.error) {
     return (
       <ErrorBanner
