@@ -49,4 +49,5 @@ export { TabItem } from './TabItem.jsx';
 export { Table, Td, Th, Thead, Tr } from './Table.jsx';
 export { Textarea } from './Textarea.jsx';
 export { TextLink } from './TextLink.jsx';
+export { TicketQR } from './TicketQR.jsx';
 export { Toast, ToastProvider, useToast } from './Toast.jsx';

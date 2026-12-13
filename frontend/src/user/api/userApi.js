@@ -69,10 +69,33 @@ export async function bookEvent(eventId, tickets) {
   return mapBooking(data);
 }
 
-/** Fetch the authenticated user's bookings, newest first. */
+async function fetchMyCheckins(signal) {
+  try {
+    const map = await http('/api/bookings/me/checkins', { auth: 'required', signal });
+    return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Fetch the authenticated user's bookings, newest first, with check-in & cover metadata. */
 export async function listMyBookings({ signal } = {}) {
-  const data = await http('/api/bookings/me', { auth: 'required', signal });
-  return Array.isArray(data) ? data.map(mapBooking) : [];
+  const [data, checkins, covers] = await Promise.all([
+    http('/api/bookings/me', { auth: 'required', signal }),
+    fetchMyCheckins(signal),
+    fetchEventCovers(signal),
+  ]);
+  if (!Array.isArray(data)) return [];
+  return data.map((raw) => {
+    const ci = checkins[String(raw.id)] || {};
+    const cover = covers[String(raw.event?.id)] || '';
+    return mapBooking({
+      ...raw,
+      checked_in_at: raw.checked_in_at || ci.checkedInAt || null,
+      checked_in_gate: raw.checked_in_gate || ci.checkedInGate || '',
+      event: { ...raw.event, cover_image_url: raw.event?.cover_image_url || cover },
+    });
+  });
 }
 
 /** Cancel one of the authenticated user's confirmed bookings before event start. */

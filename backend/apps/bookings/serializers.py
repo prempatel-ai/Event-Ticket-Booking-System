@@ -60,13 +60,21 @@ class BookingSerializer(serializers.ModelSerializer):
 
 
 class AdminBookingSerializer(BookingSerializer):
-    """Staff-only booking serializer including guest name and email."""
+    """Staff-only booking serializer including guest name, email, and gate check-in."""
 
     user_name = serializers.CharField(source="user.name", read_only=True)
     user_email = serializers.CharField(source="user.email", read_only=True)
+    checked_in_at = AwareDateTimeField(read_only=True, allow_null=True)
+    checked_in_gate = serializers.CharField(read_only=True)
 
     class Meta(BookingSerializer.Meta):
-        fields = [*BookingSerializer.Meta.fields, "user_name", "user_email"]
+        fields = [
+            *BookingSerializer.Meta.fields,
+            "user_name",
+            "user_email",
+            "checked_in_at",
+            "checked_in_gate",
+        ]
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):

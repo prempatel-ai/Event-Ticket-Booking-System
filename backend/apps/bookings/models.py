@@ -45,6 +45,8 @@ class Booking(models.Model):
     )
     booked_at = models.DateTimeField()
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    checked_in_at = models.DateTimeField(null=True, blank=True)
+    checked_in_gate = models.CharField(max_length=32, blank=True, default="")
     reference = models.CharField(max_length=REFERENCE_MAX_LENGTH)
 
     class Meta:

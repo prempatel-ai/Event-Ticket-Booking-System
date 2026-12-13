@@ -8,6 +8,8 @@ export function mapBooking(raw) {
       code: raw.event.code,
       name: raw.event.name,
       venue: raw.event.venue,
+      category: raw.event.category || '',
+      coverImageUrl: raw.event.cover_image_url || '',
       startsAt: raw.event.starts_at,
     },
     tickets: Number(raw.tickets),
@@ -16,6 +18,8 @@ export function mapBooking(raw) {
     status: raw.status,
     bookedAt: raw.booked_at,
     cancelledAt: raw.cancelled_at,
+    checkedInAt: raw.checked_in_at || raw.checkedInAt || null,
+    checkedInGate: raw.checked_in_gate || raw.checkedInGate || '',
     canCancel: Boolean(raw.can_cancel),
   };
 }

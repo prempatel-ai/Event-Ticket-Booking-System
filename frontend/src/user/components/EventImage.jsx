@@ -68,9 +68,11 @@ export function EventImage({ event, compact = false, square = false, className }
       )}
       <div className="relative z-10 flex items-start justify-between gap-2">
         <DateBadge startsAt={event.startsAt} />
-        <span className="rounded-full bg-surface/85 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ink">
-          {CATEGORY_LABELS[event.category] || event.category}
-        </span>
+        {event.category && (
+          <span className="rounded-full bg-surface/85 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ink">
+            {CATEGORY_LABELS[event.category] || event.category}
+          </span>
+        )}
       </div>
       {!coverUrl && (
         <div className="relative z-10 flex items-end justify-between">

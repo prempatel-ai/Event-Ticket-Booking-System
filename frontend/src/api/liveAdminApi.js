@@ -374,14 +374,69 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       },
     },
     checkin: {
-      async summary() {
-        return { checkedIn: 0, capacity: 0, ratePerMin: 0, gates: [], rejectedBreakdown: [] };
+      async summary({ eventId = '' } = {}) {
+        const qs = eventId ? `?event_id=${encodeURIComponent(eventId)}` : '';
+        const data = await http(`/api/admin/check-in/summary${qs}`, { auth: 'required' });
+        const mapTicket = (b) => ({
+          id: b.id,
+          ref: b.reference,
+          guest: b.user_name || b.user_email || 'Guest',
+          qty: Number(b.tickets || 1),
+          tier: 'Standard',
+          event: b.event?.name || 'Event',
+          status: b.checked_in_at ? 'used' : b.status === 'cancelled' ? 'cancelled' : 'confirmed',
+          checkedInAt: b.checked_in_at || null,
+          checkedInGate: b.checked_in_gate || '',
+        });
+        const recentScans = (data?.recentScans || []).map((b) => ({
+          id: b.id,
+          guest: b.user_name || b.user_email || 'Guest',
+          ref: b.reference,
+          qty: Number(b.tickets || 1),
+          gate: b.checked_in_gate || 'Gate A',
+          time: b.checked_in_at
+            ? new Date(b.checked_in_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+            : '',
+          status: 'admitted',
+        }));
+        return {
+          checkedIn: Number(data?.checkedIn ?? 0),
+          totalTickets: Number(data?.totalTickets ?? 0),
+          stillToArrive: Number(data?.stillToArrive ?? 0),
+          recentScans,
+          tickets: (data?.tickets || []).map(mapTicket),
+        };
       },
-      async scans() {
-        return [];
-      },
-      async scan() {
-        return { status: 'error', message: 'Check-in API not enabled on backend yet.' };
+      async scan({ reference, gate = 'Gate A', eventId = '' }) {
+        const body = { reference, gate: `Gate ${gate}`.replace(/^Gate Gate /, 'Gate ') };
+        if (eventId) body.event_id = eventId;
+        try {
+          const res = await http('/api/admin/check-in', {
+            method: 'POST',
+            body,
+            auth: 'required',
+          });
+          const b = res.booking || {};
+          return {
+            kind: 'valid',
+            ref: b.reference || reference,
+            guest: b.user_name || b.user_email || 'Guest',
+            qty: Number(b.tickets || 1),
+            tier: 'Standard',
+            event: b.event?.name || 'Event',
+            checkedInAt: res.checkedInAt,
+            checkedInGate: res.checkedInGate,
+          };
+        } catch (err) {
+          return {
+            kind: 'used',
+            ref: reference,
+            guest: 'Guest',
+            qty: 1,
+            tier: 'Standard',
+            message: err?.message || 'Ticket already used or invalid.',
+          };
+        }
       },
     },
   };

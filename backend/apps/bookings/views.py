@@ -1,12 +1,14 @@
 """HTTP views for booking endpoints."""
 
+from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.bookings.models import UserNotification
+from apps.bookings.constants import Status
+from apps.bookings.models import Booking, UserNotification
 from apps.bookings.selectors import (
     admin_activity_feed,
     all_bookings_for_admin,
@@ -108,3 +110,127 @@ class MarkNotificationsReadView(APIView):
             qs = qs.filter(pk=notif_id)
         qs.update(is_read=True)
         return Response({"ok": True})
+
+
+class MyBookingCheckinsView(APIView):
+    """Authenticated endpoint returning check-in timestamps for caller's bookings."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        """Return { '<booking_id>': { checkedInAt, checkedInGate } } for checked-in bookings."""
+        rows = Booking.objects.filter(
+            user=request.user, checked_in_at__isnull=False
+        ).values_list("id", "checked_in_at", "checked_in_gate")
+        return Response(
+            {
+                str(bid): {
+                    "checkedInAt": ts.isoformat(),
+                    "checkedInGate": gate or "Gate A",
+                }
+                for bid, ts, gate in rows
+            }
+        )
+
+
+class AdminCheckInView(APIView):
+    """Staff-only endpoint validating and checking in a ticket by reference code."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def post(self, request: Request) -> Response:
+        """Check in a confirmed ticket once; reject invalid, cancelled, or already-used tickets."""
+        body = request.data if isinstance(request.data, dict) else {}
+        ref = str(body.get("reference") or "").strip().upper()
+        gate = str(body.get("gate") or "Gate A").strip()[:32] or "Gate A"
+        event_id = body.get("event_id")
+        if not ref:
+            return Response(
+                {"status": "invalid", "message": "Enter a ticket reference code."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            booking = (
+                Booking.objects.select_for_update()
+                .select_related("event", "user")
+                .filter(reference__iexact=ref)
+                .first()
+            )
+            if booking is None:
+                return Response(
+                    {"status": "invalid", "message": f"Ticket {ref} not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if event_id and str(booking.event_id) != str(event_id):
+                return Response(
+                    {
+                        "status": "wrong_event",
+                        "message": f"Ticket belongs to {booking.event.name}.",
+                        "booking": AdminBookingSerializer(booking).data,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+            if booking.status == Status.CANCELLED:
+                return Response(
+                    {
+                        "status": "cancelled",
+                        "message": "This booking was cancelled.",
+                        "booking": AdminBookingSerializer(booking).data,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+            if booking.checked_in_at is not None:
+                return Response(
+                    {
+                        "status": "used",
+                        "message": "Ticket already checked in.",
+                        "checkedInAt": booking.checked_in_at.isoformat(),
+                        "checkedInGate": booking.checked_in_gate,
+                        "booking": AdminBookingSerializer(booking).data,
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
+            booking.checked_in_at = get_clock().now()
+            booking.checked_in_gate = gate
+            booking.save(update_fields=["checked_in_at", "checked_in_gate"])
+
+        return Response(
+            {
+                "status": "valid",
+                "checkedInAt": booking.checked_in_at.isoformat(),
+                "checkedInGate": booking.checked_in_gate,
+                "booking": AdminBookingSerializer(booking).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminCheckInSummaryView(APIView):
+    """Staff-only endpoint returning live check-in stats, recent scans, and searchable tickets."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def get(self, request: Request) -> Response:
+        """Return gate check-in summary for an optional event_id."""
+        event_id = request.query_params.get("event_id")
+        qs = Booking.objects.select_related("event", "user").filter(status=Status.CONFIRMED)
+        if event_id:
+            qs = qs.filter(event_id=event_id)
+        all_rows = list(qs.order_by("-booked_at", "-id")[:200])
+        checked_rows = sorted(
+            [b for b in all_rows if b.checked_in_at is not None],
+            key=lambda b: b.checked_in_at,
+            reverse=True,
+        )
+        checked_in_tickets = sum(b.tickets for b in checked_rows)
+        total_tickets = sum(b.tickets for b in all_rows)
+        return Response(
+            {
+                "checkedIn": checked_in_tickets,
+                "totalTickets": total_tickets,
+                "stillToArrive": max(0, total_tickets - checked_in_tickets),
+                "recentScans": AdminBookingSerializer(checked_rows[:20], many=True).data,
+                "tickets": AdminBookingSerializer(all_rows[:100], many=True).data,
+            }
+        )
