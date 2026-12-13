@@ -65,6 +65,7 @@ describe('EventPage', () => {
     expect(screen.getByText('Artists')).toBeInTheDocument();
     expect(screen.getByText('The Harbour Project')).toBeInTheDocument();
     expect(screen.getByText('Headliner')).toBeInTheDocument();
+    expect(screen.getByText('Venue layout')).toBeInTheDocument();
     expect(screen.queryByText('Where you’ll be')).not.toBeInTheDocument();
     expect(screen.getAllByText(/Riverside Arena/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Filling fast')).toBeInTheDocument();

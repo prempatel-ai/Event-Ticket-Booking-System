@@ -8,6 +8,7 @@ import { EventGallery } from '../components/EventImage.jsx';
 import { LineupList } from '../components/LineupList.jsx';
 import { EventPageSkeleton } from '../components/skeletons/EventPageSkeleton.jsx';
 import { TicketBox } from '../components/TicketBox.jsx';
+import { VenueLayoutPreview } from '../components/VenueLayoutPreview.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 import { getCategoryBlueprint } from '../model/categoryBlueprints.js';
 import { formatAddress } from '../model/eventModel.js';
@@ -50,6 +51,9 @@ function EventMainColumn({ event, day, time, blueprint }) {
           <LineupList lineup={event.lineup} heading={blueprint.lineupHeading} />
         </div>
       )}
+      <div className="border-t border-line pt-6">
+        <VenueLayoutPreview category={event.category} />
+      </div>
     </div>
   );
 }
