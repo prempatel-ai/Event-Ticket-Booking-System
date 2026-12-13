@@ -25,7 +25,7 @@ function writeSeenId(id) {
 }
 
 const ICON_BY_TYPE = {
-  booking: { name: 'ticket', cls: 'bg-brand-soft text-brand' },
+  booking: { name: 'receipt', cls: 'bg-brand-soft text-brand' },
   cancellation: { name: 'xCircle', cls: 'bg-danger-soft text-danger-deep' },
   event: { name: 'calendar', cls: 'bg-canvas-alt text-ink-2' },
 };
