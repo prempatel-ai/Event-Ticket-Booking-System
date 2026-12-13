@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMenu } from '../../lib/useMenu.js';
 import { Button, Field, Icon, Input } from '../../ui/index.js';
 
-/** Popover menu button replacing native <select> for Date and Sort filters. */
+/** Popover menu button replacing native select controls for Date and Sort filters. */
 export function OptionMenu({ label, value, options, onChange }) {
   const { open, setOpen, wrapRef, btnRef, itemRefs, onMenuKeyDown } = useMenu(options.length);
   const active = options.find((o) => o.value === value) || options[0];
