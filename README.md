@@ -33,23 +33,70 @@ Built with strict **Test-Driven Development (TDD)**, PostgreSQL-enforced invaria
 
 ---
 
-## Screenshots
+## Product Showcase
+
+### Attendee Experience
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/home.png" alt="EventHub Home Discovery" /><br />
-      <sub><strong>Public Event Discovery</strong> — Featured marquee, category rows, city &amp; date filters</sub>
+      <img src="UI/users/Screenshot%202026-12-13%20222900.png" alt="Public Home Discovery" /><br />
+      <sub><strong>Home Discovery</strong> — Featured marquee, category tabs &amp; city/date search</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/screenshots/event-detail.png" alt="Event Detail and Venue Layout" /><br />
-      <sub><strong>Event Detail Page</strong> — Gallery, lineup performers, venue layout &amp; checkout</sub>
+      <img src="UI/users/Screenshot%202026-12-13%20222948.png" alt="Event Detail and Cast" /><br />
+      <sub><strong>Event Detail</strong> — Framed poster, official trailer button &amp; cast bios</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223016.png" alt="Cast and Venue Layout" /><br />
+      <sub><strong>Cast &amp; Venue Layout</strong> — Performer avatars &amp; category seating map</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223121.png" alt="Seat Count Selector" /><br />
+      <sub><strong>Seat Count Modal</strong> — Quick ticket quantity &amp; tier pricing</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223144.png" alt="Interactive Seat Grid" /><br />
+      <sub><strong>Interactive Seat Selection</strong> — Live seat grid &amp; order summary</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223312.png" alt="Razorpay Payment Success" /><br />
+      <sub><strong>Razorpay Checkout</strong> — Verified payment modal with HMAC-SHA256</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223334.png" alt="Booking Confirmed QR Pass" /><br />
+      <sub><strong>Booking Confirmed</strong> — Scannable <code>EVT-XXXXXX</code> QR entry pass</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="UI/users/Screenshot%202026-12-13%20223351.png" alt="My Bookings Dashboard" /><br />
+      <sub><strong>My Bookings</strong> — Active/past/cancelled tabs, stats &amp; quick QR passes</sub>
     </td>
   </tr>
   <tr>
     <td colspan="2" align="center">
-      <img src="docs/screenshots/login.png" width="68%" alt="EventHub Authentication" /><br />
+      <img src="docs/screenshots/login.png" width="60%" alt="Authentication" /><br />
       <sub><strong>Authentication</strong> — Email/password JWT login &amp; Google OAuth 2.0 Sign-In</sub>
+    </td>
+  </tr>
+</table>
+
+### Admin Operations Console
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="UI/admin/Screenshot%202026-12-13%20214317.png" alt="Admin Overview Dashboard" /><br />
+      <sub><strong>Admin Overview</strong> — Live KPIs, 21-day booking trend &amp; gate readiness</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="UI/admin/Screenshot%202026-12-13%20214446.png" alt="Admin Gate Check-In Scanner" /><br />
+      <sub><strong>Gate Check-In</strong> — Continuous <code>jsQR</code> camera scanner &amp; live gate stats</sub>
     </td>
   </tr>
 </table>
