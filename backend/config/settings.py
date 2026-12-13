@@ -26,6 +26,11 @@ def _env_list(name: str) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+def _env_origins(name: str) -> list[str]:
+    """Parse origin env vars and strip trailing slashes to avoid corsheaders.E014."""
+    return [origin.rstrip("/") for origin in _env_list(name) if origin.rstrip("/")]
+
+
 def _env_int(name: str, default: int) -> int:
     """Parse an integer environment variable with a fallback default."""
     raw = os.environ.get(name)
@@ -65,10 +70,10 @@ ALLOWED_HOSTS = _append_unique(
     os.environ.get("RENDER_EXTERNAL_HOSTNAME", ""),
 )
 CSRF_TRUSTED_ORIGINS = _append_unique(
-    _env_list("CSRF_TRUSTED_ORIGINS"),
-    os.environ.get("RENDER_EXTERNAL_URL", ""),
+    _env_origins("CSRF_TRUSTED_ORIGINS"),
+    os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/"),
 )
-CORS_ALLOWED_ORIGINS = _env_list("CORS_ALLOWED_ORIGINS")
+CORS_ALLOWED_ORIGINS = _env_origins("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_ALL_ORIGINS = False
 
 if DEBUG:

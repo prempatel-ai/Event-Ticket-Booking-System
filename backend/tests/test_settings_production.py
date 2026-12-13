@@ -130,7 +130,7 @@ def test_cors_origins_parsed_trimmed_and_empty_by_default_in_production() -> Non
     assert empty_data["CORS_ALLOWED_ORIGINS"] == []
 
     parsed = load_settings(
-        _prod_env(CORS_ALLOWED_ORIGINS=" https://a.test , , https://b.test "),
+        _prod_env(CORS_ALLOWED_ORIGINS=" https://a.test/ , , https://b.test "),
         ["CORS_ALLOWED_ORIGINS"],
     )
     assert parsed["CORS_ALLOWED_ORIGINS"] == ["https://a.test", "https://b.test"]
