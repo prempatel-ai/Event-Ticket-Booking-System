@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../../auth/AuthProvider.jsx';
@@ -64,6 +65,10 @@ describe('Page skeletons', () => {
       ],
     });
     await waitFor(() => expect(screen.getByText('Show One')).toBeInTheDocument());
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', { name: 'Concerts' }));
+    expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
   });
 
   it('EventPage, BookingsPage, and CheckoutPage show skeletons without loading text', () => {

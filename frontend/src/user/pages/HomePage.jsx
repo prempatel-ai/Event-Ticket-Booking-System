@@ -76,17 +76,15 @@ export function HomePage() {
       onCategoryChange={(category) => updateFilters({ category })}
     >
       {error && <ErrorBanner message={error} onRetry={reload} />}
-      {loading && visible.length === 0 && <EventGridSkeleton count={8} />}
+      {loading && <EventGridSkeleton count={8} />}
       {!loading && !error && visible.length === 0 && (
         <div className="space-y-4">
           <PageTitle className="text-24">{sectionHeading(filters)}</PageTitle>
           <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
         </div>
       )}
-      {!error && visible.length > 0 && (
-        <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : ''}>
-          <HomeSections visible={visible} active={active} filters={filters} onResetFilters={resetFilters} />
-        </div>
+      {!loading && !error && visible.length > 0 && (
+        <HomeSections visible={visible} active={active} filters={filters} onResetFilters={resetFilters} />
       )}
     </UserLayout>
   );
