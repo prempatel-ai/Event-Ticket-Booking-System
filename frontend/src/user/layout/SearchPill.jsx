@@ -34,7 +34,7 @@ function WhenSegment({ datePreset, onDateChange }) {
 /** AirHome floating 3-segment search pill (Where / When / What + circular Search button). */
 export function SearchPill({ city, cities, onCityChange, datePreset = 'any', onDateChange, searchQuery, onSearchChange }) {
   return (
-    <div className="mx-auto flex h-[68px] max-w-[760px] items-center rounded-full border border-solid border-line-strong bg-surface shadow-nav pl-2 pr-2">
+    <div className="box-border mx-auto flex h-[68px] max-w-[760px] items-center rounded-[48px] border border-solid border-field bg-surface shadow-seg px-2">
       <CityMenu pill city={city} cities={cities} onChange={onCityChange} />
       {cities.length > 0 && <div className="h-8 w-px bg-line shrink-0" aria-hidden="true" />}
       {onDateChange && (
@@ -45,14 +45,14 @@ export function SearchPill({ city, cities, onCityChange, datePreset = 'any', onD
       )}
       <div className="relative flex-1 min-w-0 px-5">
         <label htmlFor="pill-what-input" className="block text-12 font-semibold text-ink">What</label>
-        <Input id="pill-what-input" size="sm" aria-label="Search events" placeholder="Events, artists, venues" value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} className="h-5 min-h-0 border-0 bg-transparent p-0 pr-7 text-13 font-normal text-ink placeholder:text-muted focus-visible:outline-none" />
+        <Input bare id="pill-what-input" aria-label="Search events" placeholder="Events, artists, venues" value={searchQuery} onChange={(e) => onSearchChange(e.target.value)} className="h-5 pr-7" />
         {searchQuery && (
           <span className="absolute right-2 top-2.5">
             <Button variant="plain" size="sm" iconOnly icon="close" iconSize={14} aria-label="Clear search" onClick={() => onSearchChange('')} className="h-6 w-6 min-h-0" />
           </span>
         )}
       </div>
-      <Button variant="primary" iconOnly icon="search" iconSize={18} aria-label="Search" onClick={() => onSearchChange(searchQuery)} className="h-12 w-12 rounded-full shrink-0" />
+      <Button variant="primary" iconOnly circle icon="search" iconSize={18} aria-label="Search" onClick={() => onSearchChange(searchQuery)} className="h-12 w-12 shrink-0" />
     </div>
   );
 }

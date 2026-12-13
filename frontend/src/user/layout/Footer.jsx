@@ -5,8 +5,8 @@ import { useNow } from '../../lib/clock.js';
 export function Footer() {
   const year = useNow().getUTCFullYear();
   return (
-    <footer className="border-t border-line bg-surface">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4 text-13 text-muted sm:px-6">
+    <footer className="border-0 border-t border-solid border-line bg-surface">
+      <div className="box-border mx-auto flex h-16 max-w-[1280px] items-center justify-between px-4 text-13 text-muted sm:px-6 lg:px-10">
         <span>EventHub · {year}</span>
         <div className="flex items-center gap-5">
           <Link to="/" className="text-muted hover:text-ink no-underline">

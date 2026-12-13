@@ -20,7 +20,7 @@ export function EventImage({ event, compact = false, square = false, className }
   return (
     <div
       className={cx(
-        'flex flex-col justify-between rounded-16 p-5',
+        'box-border flex flex-col justify-between rounded-16 p-5',
         sizeCls,
         tone,
         layoutClass(className)

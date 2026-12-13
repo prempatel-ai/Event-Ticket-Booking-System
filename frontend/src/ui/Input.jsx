@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { controlClasses, cx } from '../lib/cx.js';
+import { controlClasses, cx, layoutClass } from '../lib/cx.js';
 import { CONTROL_CLASS, useFieldProps } from './Field.jsx';
 import { Icon } from './Icon.jsx';
 
@@ -8,10 +8,20 @@ import { Icon } from './Icon.jsx';
  * @param {{ leadingIcon?: string, className?: string }} props
  */
 export const Input = forwardRef(function Input(
-  { leadingIcon, size = 'default', className, ...rest },
+  { leadingIcon, size = 'default', bare = false, className, ...rest },
   ref
 ) {
   const field = useFieldProps();
+  if (bare) {
+    return (
+      <input
+        ref={ref}
+        id={rest.id ?? field?.id}
+        className={cx('w-full bg-transparent border-0 p-0 font-sans text-13 text-ink placeholder:text-muted focus:outline-none', layoutClass(className))}
+        {...rest}
+      />
+    );
+  }
   const control = (
     <input
       ref={ref}

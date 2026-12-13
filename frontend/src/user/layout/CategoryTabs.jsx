@@ -27,7 +27,7 @@ export function CategoryTabs({ value, onChange }) {
               aria-current={active ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); onChange(cat); }}
               className={cx(
-                'flex flex-none flex-col items-center justify-center gap-1.5 min-h-[64px] py-2 px-0.5 border-b-2 text-13 font-semibold no-underline transition-colors',
+                'flex flex-none flex-col items-center justify-center gap-1.5 min-h-[64px] py-2 px-0.5 border-0 border-b-2 border-solid text-13 font-semibold no-underline transition-colors',
                 active ? 'border-ink text-ink' : 'border-transparent text-muted hover:text-ink'
               )}
             >

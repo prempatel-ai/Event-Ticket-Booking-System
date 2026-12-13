@@ -38,8 +38,8 @@ export function Header({
   showFilters = true,
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-surface">
-      <div className="mx-auto hidden max-w-[1280px] items-center justify-between gap-6 px-10 h-20 md:flex">
+    <header className="sticky top-0 z-20 border-0 border-b border-solid border-line bg-surface">
+      <div className="box-border mx-auto hidden max-w-[1280px] items-center justify-between gap-6 px-10 h-20 md:flex">
         <Link to="/" className="text-24 font-extrabold text-brand no-underline tracking-tight" aria-label="EventHub Home">EventHub</Link>
         <AccountMenu />
       </div>
