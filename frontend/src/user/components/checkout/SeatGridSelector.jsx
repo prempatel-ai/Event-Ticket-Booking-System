@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { cx } from '../../../lib/cx.js';
 import { formatPrice } from '../../../lib/format.js';
-import { Button, Card } from '../../../ui/index.js';
+import { Card } from '../../../ui/index.js';
+import { SeatCountVehicle } from './SeatCountVehicle.jsx';
 
 const MOVIE_ROWS = [
   { tier: 'Recliner', rows: [{ label: 'E', count: 10, sold: [1, 2] }] },
@@ -15,8 +16,9 @@ const THEATRE_ROWS = [
 
 function buildInitialSeats(isMovie, targetCount) {
   const row = isMovie ? 'E' : 'B';
-  const start = isMovie ? 5 : 4;
-  return Array.from({ length: Math.min(6, Math.max(1, targetCount)) }, (_, i) => `${row}${start + i}`);
+  const sold = isMovie ? [1, 2] : [9];
+  const available = Array.from({ length: 10 }, (_, i) => i + 1).filter((n) => !sold.includes(n));
+  return available.slice(0, Math.min(10, Math.max(1, targetCount))).map((n) => `${row}${n}`);
 }
 
 function SeatRow({ row, selected, onToggle }) {
@@ -66,10 +68,10 @@ function SeatLegend() {
 export function SeatGridSelector({ event, tickets, onTicketsChange, onSummaryChange }) {
   const isMovie = event.category === 'movie';
   const sections = isMovie ? MOVIE_ROWS : THEATRE_ROWS;
-  const maxSelectable = Math.min(6, Math.max(1, event.seatsAvailable));
+  const maxSelectable = Math.min(10, Math.max(1, event.seatsAvailable));
   const [selected, setSelected] = useState(() => buildInitialSeats(isMovie, tickets));
   const priceLabel = event.price === 0 ? 'Free' : formatPrice(event.price);
-  const countOptions = useMemo(() => [1, 2, 3, 4, 5, 6].filter((n) => n <= maxSelectable), [maxSelectable]);
+  const countOptions = useMemo(() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n <= maxSelectable), [maxSelectable]);
 
   const applySeats = (next) => { setSelected(next); onTicketsChange(next.length); onSummaryChange?.(`Seats ${next.join(', ')}`); };
   const toggleSeat = (code) => {
@@ -81,15 +83,31 @@ export function SeatGridSelector({ event, tickets, onTicketsChange, onSummaryCha
 
   return (
     <Card className="p-6 rounded-12 space-y-5 overflow-x-auto">
-      {!isMovie ? (
-        <div className="mx-auto w-3/4 rounded-8 bg-ink py-2.5 text-center text-14 font-semibold text-surface">Stage</div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="m-0 mr-2 text-18 font-semibold text-ink">How many seats?</h2>
-          {countOptions.map((n) => (
-            <Button key={n} variant={tickets === n ? 'primary' : 'ghost'} size="sm" onClick={() => applySeats(buildInitialSeats(isMovie, Math.min(n, maxSelectable)))} className="min-w-10">{n}</Button>
-          ))}
+      <div className="flex flex-col items-center gap-3 pb-4 border-0 border-b border-solid border-line-soft">
+        <h2 className="m-0 text-18 font-semibold text-ink">How many seats?</h2>
+        <SeatCountVehicle count={selected.length} />
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {countOptions.map((n) => {
+            const active = selected.length === n;
+            return (
+              <button
+                key={n}
+                type="button"
+                aria-label={`${n} ${n === 1 ? 'seat' : 'seats'}`}
+                onClick={() => applySeats(buildInitialSeats(isMovie, Math.min(n, maxSelectable)))}
+                className={cx(
+                  'w-9 h-9 rounded-full text-14 font-semibold border-0 cursor-pointer transition-colors',
+                  active ? 'bg-brand text-surface' : 'bg-transparent text-ink hover:bg-chip'
+                )}
+              >
+                {n}
+              </button>
+            );
+          })}
         </div>
+      </div>
+      {!isMovie && (
+        <div className="mx-auto w-3/4 rounded-8 bg-ink py-2.5 text-center text-14 font-semibold text-surface">Stage</div>
       )}
       {sections.map((sec) => (
         <div key={sec.tier} className="space-y-2.5">
