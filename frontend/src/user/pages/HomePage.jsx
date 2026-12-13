@@ -54,10 +54,8 @@ function CategorySections({ visible, onSelectCategory }) {
 
   return (
     <div className="space-y-8 sm:space-y-10">
-      <section className="space-y-4">
-        <PageTitle className="text-20 sm:text-24">Featured shows</PageTitle>
-        <FeaturedCarousel events={featured} />
-      </section>
+      <h1 className="sr-only">Discover events</h1>
+      <FeaturedCarousel events={featured} />
       {groups.map((g) => (
         <section key={g.cat} className="space-y-4">
           <div className="flex items-center justify-between gap-3">
@@ -94,7 +92,7 @@ export function HomePage() {
       {loading && <EventGridSkeleton count={8} />}
       {!loading && !error && visible.length === 0 && (
         <div className="space-y-4">
-          <PageTitle className="text-24">{sectionHeading(filters)}</PageTitle>
+          {active ? <PageTitle className="text-24">{sectionHeading(filters)}</PageTitle> : <h1 className="sr-only">Discover events</h1>}
           <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
         </div>
       )}

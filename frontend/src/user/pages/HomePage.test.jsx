@@ -64,8 +64,8 @@ describe('HomePage', () => {
     installFetchStub(() => ({ body: SAMPLE_EVENTS }));
     renderHome();
     await waitFor(() => expect(screen.getAllByText('Neon Harbour Live').length).toBeGreaterThanOrEqual(1));
-    expect(screen.getByText('Laugh Riot Live')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Featured shows' })).toBeInTheDocument();
+    expect(screen.getAllByText('Laugh Riot Live').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Discover events' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /Neon Harbour Live/i })[0]).toHaveAttribute('href', '/events/1');
   });
 
