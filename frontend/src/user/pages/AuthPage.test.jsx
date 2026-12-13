@@ -91,7 +91,7 @@ describe('AuthPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('link', { name: 'Back to events' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument();
 
     const pw = screen.getByLabelText('Password');

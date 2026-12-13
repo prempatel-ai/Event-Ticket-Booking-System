@@ -60,7 +60,6 @@ function AuthFormPanel({ isRegister, form, setForm, fieldErrors, error, submitti
   return (
     <div className="flex flex-1 items-center justify-center p-6 sm:p-10 bg-surface">
       <div className="w-full max-w-sm space-y-4">
-        <Link to="/" className="inline-block text-22 font-bold text-brand no-underline">EventHub</Link>
         <PageTitle className="text-32 tracking-tight-03">{isRegister ? 'Create your account' : 'Sign in'}</PageTitle>
         <p className="m-0 text-14 text-muted">{isRegister ? 'It takes less than a minute.' : 'Welcome back. Pick up where you left off.'}</p>
         {error && <ErrorBanner message={error} />}
@@ -70,9 +69,8 @@ function AuthFormPanel({ isRegister, form, setForm, fieldErrors, error, submitti
           <Button type="submit" variant="primary" className="w-full min-h-12 text-16" loading={submitting}>{isRegister ? 'Create account' : 'Sign in'}</Button>
         </form>
         <p className="m-0 text-13 text-muted">By continuing you agree to our event booking and cancellation terms.</p>
-        <div className="flex items-center justify-between pt-1 text-14 text-muted">
+        <div className="pt-1 text-14 text-muted">
           <span>{isRegister ? 'Have an account? ' : 'New to EventHub? '}<TextLink to={isRegister ? '/login' : '/register'}>{isRegister ? 'Sign in' : 'Create an account'}</TextLink></span>
-          <TextLink to="/">Back to events</TextLink>
         </div>
       </div>
     </div>
