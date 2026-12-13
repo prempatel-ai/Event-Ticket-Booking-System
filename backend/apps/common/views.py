@@ -1,9 +1,23 @@
 """Shared views for API-level routing behavior."""
 
 from rest_framework.exceptions import NotFound
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+
+class HealthCheckView(APIView):
+    """Lightweight public health endpoint for Render probes and UptimeRobot keep-alive."""
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []
+
+    def get(self, request: Request) -> Response:
+        """Return 200 OK for GET and HEAD keep-alive pings."""
+        return Response({"status": "ok"})
+
+    head = get
 
 
 class ApiNotFoundView(APIView):
