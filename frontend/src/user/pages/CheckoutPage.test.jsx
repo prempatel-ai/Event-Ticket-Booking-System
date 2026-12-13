@@ -66,7 +66,7 @@ describe('CheckoutPage and BookingConfirmedPage', () => {
     vi.restoreAllMocks();
   });
 
-  it('submits booking and displays EVT reference on confirmation page', async () => {
+  it('submits booking through Select -> Review -> Confirm and displays EVT reference on AirTicket page', async () => {
     const user = userEvent.setup();
     installFetchStub((url, init) => {
       if (url === '/api/events/7' && init.method === 'GET') return { body: EVENT_PAYLOAD };
@@ -76,8 +76,13 @@ describe('CheckoutPage and BookingConfirmedPage', () => {
 
     renderCheckout();
     await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    expect(screen.getByText('Choose your zone')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Review booking' }));
+    expect(screen.getByText('Review your booking')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
-    await waitFor(() => expect(screen.getByText('EVT-8F3K2A')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('EVT-8F3K2A').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText('Booking confirmed')).toBeInTheDocument();
   });
 
@@ -90,7 +95,27 @@ describe('CheckoutPage and BookingConfirmedPage', () => {
 
     renderCheckout();
     await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Review booking' }));
     await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
     await waitFor(() => expect(screen.getByText('Not enough seats available.')).toBeInTheDocument());
+  });
+
+  it('renders category-specific selectors for movie and comedy', async () => {
+    installFetchStub((url) => {
+      if (url === '/api/events/7') return { body: { ...EVENT_PAYLOAD, category: 'movie', name: 'Indie Film' } };
+      return { body: [] };
+    });
+    const { unmount } = renderCheckout();
+    await waitFor(() => expect(screen.getByText('How many seats?')).toBeInTheDocument());
+    expect(screen.getByText('All eyes this way')).toBeInTheDocument();
+    unmount();
+
+    installFetchStub((url) => {
+      if (url === '/api/events/7') return { body: { ...EVENT_PAYLOAD, category: 'comedy', name: 'Stand-Up' } };
+      return { body: [] };
+    });
+    renderCheckout();
+    await waitFor(() => expect(screen.getByText('Comic')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Table 1' })).toBeInTheDocument();
   });
 });
