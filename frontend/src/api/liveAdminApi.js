@@ -50,6 +50,51 @@ function mapAdminBooking(raw, now) {
   };
 }
 
+function formatRelTime(iso, now) {
+  const diffSec = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function formatDayGroup(iso, now) {
+  const d = new Date(iso);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startOfItem = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayDiff = Math.round((startOfToday.getTime() - startOfItem.getTime()) / 86400000);
+  if (dayDiff === 0) return 'Today';
+  if (dayDiff === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function mapActivityItem(raw, now) {
+  const ts = raw.timestamp || now.toISOString();
+  const rel = formatRelTime(ts, now);
+  return {
+    id: String(raw.id),
+    type: raw.type || 'booking',
+    group: formatDayGroup(ts, now),
+    actor: raw.actor || 'Guest',
+    actorEmail: raw.actorEmail || '',
+    action: raw.action || '',
+    target: raw.target || '',
+    detail: raw.detail || '',
+    detailMobile: raw.detail || '',
+    badge: raw.badge || 'Activity',
+    tone: raw.tone || 'ok',
+    relTime: rel,
+    relTimeMobile: rel,
+    clockTime: new Date(ts).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }),
+    timestamp: ts,
+    eventId: raw.eventId || '',
+    reference: raw.reference || '',
+  };
+}
+
 function buildBookingSeries(bookings, now) {
   const days = [];
   for (let i = 20; i >= 0; i -= 1) {
@@ -94,18 +139,44 @@ export function createLiveAdminApi(getNow = () => new Date()) {
 
   async function fetchBookings(now) {
     try {
-      const data = await http('/api/bookings/me', { auth: 'required' });
+      const data = await http('/api/admin/bookings', { auth: 'required' });
       const items = Array.isArray(data) ? data : data?.results || [];
       return items.map((b) => mapAdminBooking(b, now));
     } catch {
-      return [];
+      try {
+        const data = await http('/api/bookings/me', { auth: 'required' });
+        const items = Array.isArray(data) ? data : data?.results || [];
+        return items.map((b) => mapAdminBooking(b, now));
+      } catch {
+        return [];
+      }
+    }
+  }
+
+  async function fetchActivity(now, limit = 50) {
+    const fallback = {
+      summary: { bookingsToday: 0, ticketsToday: 0, cancellations: 0, eventsCreated: 0 },
+      items: [],
+    };
+    try {
+      const data = await http(`/api/admin/activity?limit=${limit}`, { auth: 'required' });
+      return {
+        summary: data?.summary || fallback.summary,
+        items: (data?.items || []).map((item) => mapActivityItem(item, now)),
+      };
+    } catch {
+      return fallback;
     }
   }
 
   return {
     async overview() {
       const now = getNow();
-      const [events, bookings] = await Promise.all([fetchAllEvents(now), fetchBookings(now)]);
+      const [events, bookings, activityFeed] = await Promise.all([
+        fetchAllEvents(now),
+        fetchBookings(now),
+        fetchActivity(now, 10),
+      ]);
       const upcoming = events.filter((e) => e.status === 'upcoming');
       const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
       const soldOut = events.filter((e) => e.status === 'sold_out').length;
@@ -145,10 +216,10 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           rejected: 0,
           gates: [],
         },
-        activity: [],
+        activity: activityFeed.items.slice(0, 6),
         activitySummary: {
-          bookingsToday: confirmedTickets,
-          cancellations: bookings.filter((b) => b.status === 'cancelled').length,
+          bookingsToday: activityFeed.summary.bookingsToday ?? confirmedTickets,
+          cancellations: activityFeed.summary.cancellations ?? bookings.filter((b) => b.status === 'cancelled').length,
           seatsAdded: 0,
           rejectedScans: 0,
         },
@@ -267,8 +338,12 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       },
     },
     activity: {
-      async list() {
-        return [];
+      async list({ limit = 20 } = {}) {
+        const res = await fetchActivity(getNow(), limit);
+        return res.items;
+      },
+      async feed({ limit = 60 } = {}) {
+        return fetchActivity(getNow(), limit);
       },
     },
     checkin: {

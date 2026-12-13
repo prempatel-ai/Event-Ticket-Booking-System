@@ -25,11 +25,11 @@ const PAGES = {
   events: EventsPage,
   bookings: AdminBookingsPage,
   'check-in': CheckInPage,
+  activity: ActivityPage,
 };
 
 const EXTRA_CRUMBS = {
   '/admin/events/new': 'New event',
-  '/admin/activity': 'Activity',
 };
 
 function AdminShellRoute({ navCounts }) {
@@ -70,7 +70,6 @@ export function AppRoutes() {
                 return <Route key={item.id} path={item.path} element={<Page />} />;
               })}
               <Route path="/admin/events/new" element={<NewEventPage />} />
-              <Route path="/admin/activity" element={<ActivityPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

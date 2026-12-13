@@ -321,5 +321,25 @@ export function createMockAdminApi(getNow = () => new Date()) {
     },
     events: { ...eventsBase, exportCsv: buildExportCsv(eventsBase.list) },
     bookings: buildBookingsApi(),
+    activity: {
+      async list({ limit = 20 } = {}) {
+        await maybeDelay();
+        return structuredClone(store.overview.activity || []).slice(0, limit);
+      },
+      async feed({ limit = 60 } = {}) {
+        await maybeDelay();
+        const items = structuredClone(store.overview.activity || []).slice(0, limit);
+        const s = store.overview.activitySummary || {};
+        return {
+          summary: {
+            bookingsToday: s.bookingsToday ?? 0,
+            ticketsToday: s.bookingsToday ?? 0,
+            cancellations: s.cancellations ?? 0,
+            eventsCreated: items.filter((i) => i.type === 'event').length,
+          },
+          items,
+        };
+      },
+    },
   };
 }

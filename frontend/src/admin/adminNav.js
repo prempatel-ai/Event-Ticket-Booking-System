@@ -32,4 +32,12 @@ export const ADMIN_NAV = [
     mobileLabel: 'Check-in',
     crumb: 'Gate check-in',
   },
+  {
+    id: 'activity',
+    path: '/admin/activity',
+    icon: 'bolt',
+    label: 'Activity',
+    mobileLabel: 'Activity',
+    crumb: 'Activity',
+  },
 ];

@@ -11,7 +11,7 @@ export function MobileTabBar({ className }) {
     <nav
       aria-label="Primary"
       className={cx(
-        'fixed left-0 right-0 bottom-0 h-tabbar bg-surface border-0 border-t border-solid border-line grid-cols-4',
+        'fixed left-0 right-0 bottom-0 h-tabbar bg-surface border-0 border-t border-solid border-line grid-cols-5',
         layoutClass(className) || 'grid'
       )}
     >

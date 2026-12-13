@@ -57,3 +57,13 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_can_cancel(self, obj: Booking) -> bool:
         """Compute cancellability against the injected clock at serialization time."""
         return can_cancel(obj.status, obj.event.starts_at, get_clock().now())
+
+
+class AdminBookingSerializer(BookingSerializer):
+    """Staff-only booking serializer including guest name and email."""
+
+    user_name = serializers.CharField(source="user.name", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True)
+
+    class Meta(BookingSerializer.Meta):
+        fields = [*BookingSerializer.Meta.fields, "user_name", "user_email"]
