@@ -1,22 +1,23 @@
 # EventHub Backend API
 
-RESTful backend for the **Event Ticket Booking System**, built with **Django 5.2 LTS**, **Django REST Framework**, **SimpleJWT**, and **PostgreSQL 16**. Designed around strict database invariants, atomic concurrency-safe seat reservations, injectable time for deterministic testing, and a unified JSON error envelope.
+RESTful backend for the **Event Ticket Booking System**, built with **Django 5.2 LTS**, **Django REST Framework**, **SimpleJWT**, and **PostgreSQL 16** using strict **Test-Driven Development (TDD)**. Designed around database-enforced invariants, atomic concurrency-safe seat reservations, injectable time for deterministic testing, and a unified JSON error envelope.
 
 ---
 
 ## Table of Contents
 
 1. [Why Django and This Stack](#why-django-and-this-stack)
-2. [Tech Stack](#tech-stack)
-3. [Architecture](#architecture)
-4. [Concurrency and Payment Flows](#concurrency-and-payment-flows)
-5. [Database Schema and Constraints](#database-schema-and-constraints)
-6. [Project Structure](#project-structure)
-7. [API Reference Summary](#api-reference-summary)
-8. [Error Envelope](#error-envelope)
-9. [Environment Variables](#environment-variables)
-10. [Local Setup and Testing](#local-setup-and-testing)
-11. [Deployment](#deployment)
+2. [Test-Driven Development (TDD) Approach](#test-driven-development-tdd-approach)
+3. [Tech Stack](#tech-stack)
+4. [Architecture](#architecture)
+5. [Concurrency and Payment Flows](#concurrency-and-payment-flows)
+6. [Database Schema and Constraints](#database-schema-and-constraints)
+7. [Project Structure](#project-structure)
+8. [API Reference Summary](#api-reference-summary)
+9. [Error Envelope](#error-envelope)
+10. [Environment Variables](#environment-variables)
+11. [Local Setup and Testing](#local-setup-and-testing)
+12. [Deployment](#deployment)
 
 ---
 
@@ -31,6 +32,29 @@ Choosing **Django 5.2 LTS + DRF + PostgreSQL** over lighter micro-frameworks (Fa
 | **Clean domain separation** | Views stay thin; DRF serializers validate input shapes; framework-free `services/` own transactions and raise `DomainError` subclasses; `selectors/` handle read queries; `rules.py` holds pure Python business predicates. |
 | **Minimal external dependencies** | Google ID token verification uses `PyJWT[crypto]` (`PyJWKClient`), and Razorpay order creation + HMAC-SHA256 verification uses Python's standard library (`urllib.request`, `hmac`, `hashlib`)—keeping the dependency footprint small and auditable. |
 | **Deterministic testing** | Time is never read directly from `timezone.now()` inside domain logic; an injectable `Clock` (`get_clock()`) enables exact boundary tests (`starts_at == now`) and repeatable parallel tests against real PostgreSQL. |
+
+---
+
+## Test-Driven Development (TDD) Approach
+
+Every backend feature—from custom email authentication and event constraints to atomic booking, cancellation, and Razorpay verification—was developed following a strict **Red-Green-Refactor** cycle against real PostgreSQL (no SQLite test shortcuts):
+
+```mermaid
+flowchart LR
+    Red["1. RED: Write failing tests for contract, DB constraints, and edge cases"] --> Green["2. GREEN: Implement minimal domain/API code to pass"]
+    Green --> Refactor["3. REFACTOR: Extract shared helpers, keep views thin, verify ruff & pytest"]
+    Refactor --> Red
+```
+
+### Verification Layers
+
+| Test Suite | Location | What It Proves |
+| --- | --- | --- |
+| **Model & DB Invariants** | `tests/accounts/`, `tests/events/`, `tests/bookings/` | PostgreSQL `CHECK` and `UNIQUE` constraints reject invalid rows even when ORM `save()` is bypassed (`bulk_create` / `update`). |
+| **API & Serializer Contracts** | `tests/*/*_api.py` | Exact JSON shapes, strict type validation (`StrictIntegerField`, `AwareDateTimeField`, `StrictDateField`), and constant query counts (`CaptureQueriesContext`). |
+| **Access Control Matrix** | `tests/test_endpoint_access_matrix.py` | Verifies anonymous, authenticated user, and staff permissions across every route in one matrix. |
+| **Input Robustness** | `tests/test_input_robustness.py` | Ensures malformed JSON, huge IDs, NUL bytes, extreme datetimes, and invalid headers never produce `500` responses. |
+| **Concurrency Proofs** | `tests/concurrency/` | Multi-threaded PostgreSQL tests (verified with `scripts/repeat_concurrency.py`) proving zero overselling, single-restoration on double cancel, and safe concurrent `PUT` updates. |
 
 ---
 
