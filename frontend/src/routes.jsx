@@ -1,48 +1,69 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { ADMIN_NAV } from './admin/adminNav.js';
 import { AdminLayout } from './admin/layout/AdminLayout.jsx';
 import { ActivityPage } from './admin/pages/ActivityPage.jsx';
-import { BookingsPage } from './admin/pages/BookingsPage.jsx';
+import { BookingsPage as AdminBookingsPage } from './admin/pages/BookingsPage.jsx';
 import { CheckInPage } from './admin/pages/CheckInPage.jsx';
 import { EventsPage } from './admin/pages/EventsPage.jsx';
 import { NewEventPage } from './admin/pages/NewEventPage.jsx';
 import { NotFoundPage } from './admin/pages/NotFoundPage.jsx';
 import { OverviewPage } from './admin/pages/OverviewPage.jsx';
+import { AuthProvider } from './auth/AuthProvider.jsx';
+import { RequireAdmin } from './auth/RequireAdmin.jsx';
+import { RequireAuth } from './auth/RequireAuth.jsx';
 import { ClockProvider, resolveNowFromSearch } from './lib/clock.js';
+import { ToastProvider } from './ui/index.js';
+import { AuthPage } from './user/pages/AuthPage.jsx';
+import { BookingConfirmedPage } from './user/pages/BookingConfirmedPage.jsx';
+import { BookingsPage } from './user/pages/BookingsPage.jsx';
+import { CheckoutPage } from './user/pages/CheckoutPage.jsx';
+import { EventPage } from './user/pages/EventPage.jsx';
+import { HomePage } from './user/pages/HomePage.jsx';
 
 const PAGES = {
   overview: OverviewPage,
   events: EventsPage,
-  bookings: BookingsPage,
+  bookings: AdminBookingsPage,
   'check-in': CheckInPage,
 };
 
-const wrap = (crumb, navCounts, el) => (
-  <AdminLayout crumb={crumb} navCounts={navCounts}>
-    {el}
-  </AdminLayout>
+const wrapAdmin = (crumb, navCounts, el) => (
+  <RequireAdmin>
+    <AdminLayout crumb={crumb} navCounts={navCounts}>
+      {el}
+    </AdminLayout>
+  </RequireAdmin>
 );
 
-/** Application route table wiring admin pages inside AdminLayout. */
+/** Application route table wiring public user pages, protected booking routes, and admin console. */
 export function AppRoutes() {
   const { search } = useLocation();
   const isParity =
     import.meta.env.MODE !== 'production' && new URLSearchParams(search).get('parity') === '1';
   const navCounts = isParity ? { events: 12 } : undefined;
+
   return (
     <ClockProvider now={resolveNowFromSearch(search)}>
-      <Routes>
-        <Route path="/" element={<Navigate to="/admin" replace />} />
-        {ADMIN_NAV.map((item) => {
-          const Page = PAGES[item.id];
-          return (
-            <Route key={item.id} path={item.path} element={wrap(item.crumb, navCounts, <Page />)} />
-          );
-        })}
-        <Route path="/admin/events/new" element={wrap('New event', navCounts, <NewEventPage />)} />
-        <Route path="/admin/activity" element={wrap('Activity', navCounts, <ActivityPage />)} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/events/:id" element={<EventPage />} />
+            <Route path="/login" element={<AuthPage mode="login" />} />
+            <Route path="/register" element={<AuthPage mode="register" />} />
+            <Route path="/checkout/:id" element={<RequireAuth><CheckoutPage /></RequireAuth>} />
+            <Route path="/bookings" element={<RequireAuth><BookingsPage /></RequireAuth>} />
+            <Route path="/bookings/:id" element={<RequireAuth><BookingConfirmedPage /></RequireAuth>} />
+            {ADMIN_NAV.map((item) => {
+              const Page = PAGES[item.id];
+              return <Route key={item.id} path={item.path} element={wrapAdmin(item.crumb, navCounts, <Page />)} />;
+            })}
+            <Route path="/admin/events/new" element={wrapAdmin('New event', navCounts, <NewEventPage />)} />
+            <Route path="/admin/activity" element={wrapAdmin('Activity', navCounts, <ActivityPage />)} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
     </ClockProvider>
   );
 }
