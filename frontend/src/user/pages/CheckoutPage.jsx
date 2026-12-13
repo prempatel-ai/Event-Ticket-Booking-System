@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth.js';
 import { useNow } from '../../lib/clock.js';
-import { formatEventDate } from '../../lib/format.js';
+import { formatEventDate, formatPrice, initials } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Card, ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
+import { Avatar, Badge, Card, ErrorBanner, Icon, PageTitle, SectionTitle } from '../../ui/index.js';
 import { bookEvent, getEventDetail } from '../api/userApi.js';
 import { CheckoutHeader } from '../components/checkout/CheckoutHeader.jsx';
 import { ComedySelector } from '../components/checkout/ComedySelector.jsx';
@@ -18,39 +18,72 @@ import { CheckoutSkeleton } from '../components/skeletons/CheckoutSkeleton.jsx';
 const SELECTORS = { comedy: ComedySelector, concert: ConcertSelector, conference: ConferenceSelector, sports: SportsSelector, theatre: SeatGridSelector, movie: SeatGridSelector };
 const parseTickets = (raw) => (Number.isInteger(Number(raw)) && Number(raw) >= 1 ? Number(raw) : 1);
 
-function ReviewStep({ user, event, tickets, summaryLabel }) {
+function ReviewStep({ user, event, tickets, summaryLabel, day, time }) {
+  const total = event.price === 0 ? 'Free' : formatPrice(event.price * tickets);
+  const rows = [
+    { label: 'Selection', value: summaryLabel || `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}` },
+    { label: 'Date & time', value: `${day}, ${time}` },
+    { label: 'Venue', value: `${event.venue}${event.city ? `, ${event.city}` : ''}` },
+    { label: 'Total', value: total },
+  ];
   return (
     <Card className="p-6 rounded-12 space-y-5">
-      <SectionTitle className="text-20">Review your booking</SectionTitle>
-      <div className="rounded-12 border border-line bg-canvas-alt p-4 space-y-1 text-14">
-        <div className="text-12 font-semibold uppercase tracking-wider text-muted">Tickets sent to</div>
-        <div className="font-semibold text-ink">{user?.name}</div>
-        <div className="text-muted">{user?.email}</div>
+      <div className="flex items-center justify-between gap-3">
+        <SectionTitle className="text-20">Review your booking</SectionTitle>
+        <Badge tone="ok">Instant QR pass</Badge>
       </div>
-      <div className="flex items-center justify-between border-t border-line pt-4 text-14">
-        <span className="text-muted">Selection</span>
-        <span className="font-semibold text-ink">{summaryLabel || `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}`}</span>
+      <div className="flex items-center gap-3.5 rounded-12 border border-solid border-line bg-canvas-alt p-4">
+        <Avatar initials={initials(user?.name || user?.email || 'U')} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="text-11 font-semibold uppercase tracking-wider text-muted">Tickets sent to</div>
+          <div className="text-14 font-semibold text-ink truncate">{user?.name || 'Guest'}</div>
+          <div className="text-13 text-muted truncate">{user?.email}</div>
+        </div>
       </div>
-      <div className="flex items-center justify-between border-t border-line pt-4 text-14">
-        <span className="text-muted">Venue</span>
-        <span className="font-semibold text-ink">{event.venue}{event.city ? `, ${event.city}` : ''}</span>
+      <div className="divide-y divide-line-soft border-t border-line-soft">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-center justify-between gap-4 py-3.5 text-14">
+            <span className="text-muted">{r.label}</span>
+            <span className="font-semibold text-ink text-right tabular-nums">{r.value}</span>
+          </div>
+        ))}
       </div>
     </Card>
   );
 }
 
+const FAQS = [
+  {
+    q: 'Can I cancel my booking?',
+    a: 'Yes. You can cancel anytime from My bookings before the event starts and seats are returned immediately.',
+    open: true,
+  },
+  {
+    q: 'How do I get my ticket?',
+    a: 'Your QR entry pass appears immediately after payment and under My bookings. Show the QR or code at the gate.',
+    open: false,
+  },
+];
+
 function CommonQuestions() {
   return (
-    <div className="border-t border-line pt-6 space-y-3">
-      <SectionTitle className="text-22">Common questions</SectionTitle>
-      <details open className="border-b border-line pb-3 text-14">
-        <summary className="cursor-pointer font-semibold text-ink py-2">Can I cancel my booking?</summary>
-        <p className="m-0 text-muted">Yes. You can cancel anytime from My bookings before the event starts and seats are returned immediately.</p>
-      </details>
-      <details className="border-b border-line pb-3 text-14">
-        <summary className="cursor-pointer font-semibold text-ink py-2">How do I get my ticket?</summary>
-        <p className="m-0 text-muted">It appears under My bookings immediately after confirmation. Show your booking reference at the entrance.</p>
-      </details>
+    <div className="space-y-3 pt-2">
+      <SectionTitle className="text-20">Common questions</SectionTitle>
+      <Card padding="none" className="divide-y divide-line-soft rounded-12">
+        {FAQS.map((item) => (
+          <details key={item.q} open={item.open} className="group px-5 py-3.5 text-14">
+            <summary className="flex items-center justify-between gap-3 cursor-pointer list-none font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <span>{item.q}</span>
+              <Icon
+                name="chevronRight"
+                size={16}
+                className="text-muted transition-transform group-open:rotate-90 shrink-0"
+              />
+            </summary>
+            <p className="mt-2 mb-0 text-13 text-muted leading-relaxed">{item.a}</p>
+          </details>
+        ))}
+      </Card>
     </div>
   );
 }
@@ -69,7 +102,7 @@ function CheckoutBody({ event, user, step, setStep, tickets, setTickets, summary
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 items-start">
         <div className="space-y-6 lg:col-span-2">
-          {step === 1 ? <Selector event={event} tickets={tickets} onTicketsChange={setTickets} onSummaryChange={setSummaryLabel} /> : <ReviewStep user={user} event={event} tickets={tickets} summaryLabel={summaryLabel} />}
+          {step === 1 ? <Selector event={event} tickets={tickets} onTicketsChange={setTickets} onSummaryChange={setSummaryLabel} /> : <ReviewStep user={user} event={event} tickets={tickets} summaryLabel={summaryLabel} day={day} time={time} />}
           <CommonQuestions />
         </div>
         <OrderSummaryCard event={event} tickets={tickets} summaryLabel={summaryLabel} step={step} submitting={submitting} submitError={submitError} onReview={() => setStep(2)} onConfirm={onConfirm} onBack={() => setStep(1)} />
