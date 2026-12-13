@@ -60,8 +60,12 @@ describe('EventPage', () => {
     installFetchStub(() => ({ body: DETAIL_PAYLOAD }));
     renderEventPage();
     await waitFor(() => expect(screen.getByText('Neon Harbour Live')).toBeInTheDocument());
+    expect(screen.getByText('About this event')).toBeInTheDocument();
     expect(screen.getByText('Three live bands on the waterfront.')).toBeInTheDocument();
+    expect(screen.getByText('Cast & lineup')).toBeInTheDocument();
     expect(screen.getByText('The Harbour Project')).toBeInTheDocument();
+    expect(screen.getByText('Headliner')).toBeInTheDocument();
+    expect(screen.getByText('Where you’ll be')).toBeInTheDocument();
     expect(screen.getByText('Riverside Arena')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Book tickets' }));

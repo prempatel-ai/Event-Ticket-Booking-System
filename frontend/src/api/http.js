@@ -2,6 +2,12 @@ import { clearSession, readSession, writeSession } from '../auth/sessionStorage.
 import { ApiError } from './ApiError.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+
+/** Resolve a relative API path (such as an image or photo URL) against API_BASE. */
+export function apiUrl(path) {
+  if (!path) return '';
+  return path.startsWith('http') ? path : `${API_BASE}${path}`;
+}
 let authHandlers = {};
 let refreshInFlight = null;
 

@@ -6,10 +6,18 @@ import { UserLayout } from '../layout/UserLayout.jsx';
 import { CATEGORY_LABELS } from '../model/eventModel.js';
 import { useHomeEvents } from './useHomeEvents.js';
 
+const DATE_HEADINGS = {
+  today: 'Today',
+  weekend: 'This weekend',
+  month: 'This month',
+};
+
 function sectionHeading(filters) {
   if (filters.city) return `Events in ${filters.city}`;
-  if (filters.category !== 'all') return CATEGORY_LABELS[filters.category] || 'Events';
-  return 'Events';
+  if (filters.category !== 'all') return CATEGORY_LABELS[filters.category] || 'Happening this week';
+  if (filters.q) return `Results for “${filters.q}”`;
+  if (filters.datePreset) return DATE_HEADINGS[filters.datePreset] || 'Happening this week';
+  return 'Happening this week';
 }
 
 function HomeSections({ visible, active, filters, onResetFilters }) {
@@ -22,11 +30,9 @@ function HomeSections({ visible, active, filters, onResetFilters }) {
     <div className="space-y-10">
       <div className="space-y-5">
         <div className="flex items-center justify-between gap-4">
-          {showSplit ? (
-            <SectionTitle className="text-24">Happening this week</SectionTitle>
-          ) : (
-            <PageTitle className="text-24">{sectionHeading(filters)}</PageTitle>
-          )}
+          <PageTitle className="text-24">
+            {showSplit ? 'Happening this week' : sectionHeading(filters)}
+          </PageTitle>
           <div className="flex items-center gap-4">
             {active && (
               <Button variant="plain" size="sm" onClick={onResetFilters} className="text-14 font-semibold text-brand">
@@ -40,7 +46,6 @@ function HomeSections({ visible, active, filters, onResetFilters }) {
             )}
           </div>
         </div>
-        {showSplit && <h1 className="sr-only">Events</h1>}
         <EventGrid events={thisWeek} />
       </div>
       {more.length > 0 && (

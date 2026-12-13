@@ -18,10 +18,23 @@ export async function searchEvents(filters, { now = new Date(), signal } = {}) {
   return Array.isArray(data) ? data.map(mapEvent) : [];
 }
 
-/** Fetch public event detail including ordered lineup performers. */
+/** Fetch public event gallery image metadata (best-effort, returns [] on failure). */
+export async function listEventImages(eventId, { signal } = {}) {
+  try {
+    const data = await http(`/api/events/${eventId}/images`, { auth: 'none', signal });
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Fetch public event detail including ordered lineup performers and gallery images. */
 export async function getEventDetail(eventId, { signal } = {}) {
-  const data = await http(`/api/events/${eventId}`, { auth: 'none', signal });
-  return mapEvent(data);
+  const [data, images] = await Promise.all([
+    http(`/api/events/${eventId}`, { auth: 'none', signal }),
+    listEventImages(eventId, { signal }),
+  ]);
+  return { ...mapEvent(data), images };
 }
 
 /** Reserve tickets on an event (requires authenticated user session). */

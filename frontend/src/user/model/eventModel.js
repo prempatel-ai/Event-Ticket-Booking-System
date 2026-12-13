@@ -13,7 +13,7 @@ export const CATEGORY_LABELS = {
 export const ROLE_LABELS = {
   headliner: 'Headliner',
   opening_act: 'Opening act',
-  guest: 'Guest',
+  guest: 'Special guest',
   host: 'Host',
   speaker: 'Speaker',
   performer: 'Performer',
@@ -27,6 +27,8 @@ export function mapPerformer(raw) {
     role: raw.role || 'performer',
     roleLabel: ROLE_LABELS[raw.role] || 'Performer',
     description: raw.short_description || '',
+    hasPhoto: Boolean(raw.has_photo),
+    photoUrl: raw.photo_url || null,
     sortOrder: raw.sort_order ?? 0,
   };
 }
