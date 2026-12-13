@@ -185,6 +185,11 @@ def test_alg_none_rejected() -> None:
 
 def test_hs256_signed_with_public_key_rejected() -> None:
     """Algorithm-confusion HS256 token signed with RSA public key PEM is rejected."""
+    import base64
+    import hashlib
+    import hmac
+    import json
+
     _, pub = _generate_rsa_pair()
     pub_pem = pub.public_bytes(
         encoding=serialization.Encoding.PEM,
@@ -193,21 +198,25 @@ def test_hs256_signed_with_public_key_rejected() -> None:
     clock = FixedClock(NOW)
     verifier = JwtGoogleVerifier(CLIENT_ID, clock, jwks_client=_make_jwks_client(pub))
     now_ts = int(NOW.timestamp())
-    confused = jwt.encode(
-        {
-            "iss": "https://accounts.google.com",
-            "aud": CLIENT_ID,
-            "sub": "s",
-            "email": "a@x.com",
-            "email_verified": True,
-            "iat": now_ts,
-            "exp": now_ts + 300,
-        },
-        key=pub_pem,
-        algorithm="HS256",
+    def b64(raw: bytes) -> str:
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+    header = b64(json.dumps({"alg": "HS256", "typ": "JWT", "kid": "test-kid"}).encode())
+    payload = b64(
+        json.dumps(
+            {
+                "iss": "https://accounts.google.com",
+                "aud": CLIENT_ID,
+                "sub": "s",
+                "email": "a@x.com",
+                "email_verified": True,
+                "iat": now_ts,
+                "exp": now_ts + 300,
+            }
+        ).encode()
     )
+    sig = b64(hmac.new(pub_pem, f"{header}.{payload}".encode(), hashlib.sha256).digest())
     with pytest.raises(InvalidGoogleToken):
-        verifier.verify(confused)
+        verifier.verify(f"{header}.{payload}.{sig}")
 
 
 def test_malformed_token_rejected() -> None:

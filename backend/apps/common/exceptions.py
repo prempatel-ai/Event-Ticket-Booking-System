@@ -97,3 +97,24 @@ class DomainValidationError(DomainError):
         """Initialize with optional field-level error lists and custom message."""
         self.fields = fields if fields is not None else {}
         super().__init__(message)
+
+
+class InvalidGoogleToken(DomainError):
+    """Raised when Google ID token signature, format, or claims fail verification."""
+
+    code = "invalid_google_token"
+    default_message = "Google sign-in failed. Try again."
+
+
+class GoogleNotConfigured(DomainError):
+    """Raised when Google sign-in is requested without GOOGLE_CLIENT_ID configured."""
+
+    code = "google_not_configured"
+    default_message = "Google sign-in is not available."
+
+
+class GoogleUnavailable(DomainError):
+    """Raised when Google's public JWKS keys cannot be fetched."""
+
+    code = "google_unavailable"
+    default_message = "Google sign-in is temporarily unavailable."

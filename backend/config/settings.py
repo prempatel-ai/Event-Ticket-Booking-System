@@ -196,6 +196,8 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": False,
 }
 
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+
 
 # --- Internationalization and static files ---
 LANGUAGE_CODE = "en-us"

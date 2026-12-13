@@ -43,3 +43,5 @@ services:
         sync: false
       - key: ADMIN_NAME
         sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false

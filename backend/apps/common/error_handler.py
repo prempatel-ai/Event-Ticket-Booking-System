@@ -30,7 +30,10 @@ from apps.common.exceptions import (
     EventImageNotFound,
     EventNotFound,
     EventPerformerNotFound,
+    GoogleNotConfigured,
+    GoogleUnavailable,
     InvalidCredentials,
+    InvalidGoogleToken,
     NotBookingOwner,
     NotEnoughSeats,
 )
@@ -38,6 +41,7 @@ from apps.common.exceptions import (
 STATUS_BY_EXCEPTION: dict[type[DomainError], int] = {
     DomainValidationError: status.HTTP_400_BAD_REQUEST,
     InvalidCredentials: status.HTTP_401_UNAUTHORIZED,
+    InvalidGoogleToken: status.HTTP_401_UNAUTHORIZED,
     NotBookingOwner: status.HTTP_403_FORBIDDEN,
     EventNotFound: status.HTTP_404_NOT_FOUND,
     EventImageNotFound: status.HTTP_404_NOT_FOUND,
@@ -47,6 +51,8 @@ STATUS_BY_EXCEPTION: dict[type[DomainError], int] = {
     EventAlreadyStarted: status.HTTP_409_CONFLICT,
     BookingAlreadyCancelled: status.HTTP_409_CONFLICT,
     EventHasBookings: status.HTTP_409_CONFLICT,
+    GoogleNotConfigured: status.HTTP_503_SERVICE_UNAVAILABLE,
+    GoogleUnavailable: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 STATIC_ERROR_SPECS: list[tuple[tuple[type[Exception], ...], int, str, str]] = [
