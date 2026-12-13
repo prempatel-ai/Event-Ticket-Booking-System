@@ -8,6 +8,7 @@ export { Calendar } from './Calendar.jsx';
 export { CalendarDropdown } from './CalendarDropdown.jsx';
 export { Card } from './Card.jsx';
 export { ChartTabs } from './ChartTabs.jsx';
+export { Checkbox } from './Checkbox.jsx';
 export { DonutGauge } from './DonutGauge.jsx';
 export { Drawer } from './Drawer.jsx';
 export { EmptyState } from './EmptyState.jsx';

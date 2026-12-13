@@ -1,0 +1,37 @@
+import { EmptyState, ErrorBanner, InlineLoading, PageTitle } from '../../ui/index.js';
+import { EventFilters } from '../components/EventFilters.jsx';
+import { EventGrid } from '../components/EventGrid.jsx';
+import { UserLayout } from '../layout/UserLayout.jsx';
+import { useHomeEvents } from './useHomeEvents.js';
+
+/** Public event discovery page with category tabs, search, city, date, and price filters. */
+export function HomePage() {
+  const { filters, visible, cities, active, loading, error, reload, updateFilters, resetFilters } = useHomeEvents();
+
+  return (
+    <UserLayout
+      showFilters
+      searchQuery={filters.q}
+      onSearchChange={(q) => updateFilters({ q })}
+      city={filters.city}
+      cities={cities}
+      onCityChange={(city) => updateFilters({ city })}
+      category={filters.category}
+      onCategoryChange={(category) => updateFilters({ category })}
+    >
+      <div className="space-y-5">
+        <div className="flex items-baseline justify-between gap-4">
+          <PageTitle>Upcoming events</PageTitle>
+          {!loading && !error && <span className="text-13 text-muted tabular-nums">{visible.length} events</span>}
+        </div>
+        <EventFilters filters={filters} onChange={updateFilters} onReset={resetFilters} hasActiveFilters={active} />
+        {error && <ErrorBanner message={error} onRetry={reload} />}
+        {loading && <InlineLoading label="Loading events…" />}
+        {!loading && !error && visible.length === 0 && (
+          <EmptyState title="No events match your filters" description="Try clearing a filter or choosing another city." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
+        )}
+        {!loading && !error && visible.length > 0 && <EventGrid events={visible} />}
+      </div>
+    </UserLayout>
+  );
+}
