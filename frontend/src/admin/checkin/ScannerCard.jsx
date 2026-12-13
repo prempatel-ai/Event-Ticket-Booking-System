@@ -69,7 +69,7 @@ function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
 
   return (
     <>
-      <div className="relative aspect-[4/3] sm:aspect-auto sm:h-80 mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
+      <div className="relative h-56 sm:h-80 mt-3.5 sm:mt-4 rounded-12 bg-ink grid place-items-center overflow-hidden">
         <video
           ref={videoRef}
           muted
@@ -77,19 +77,19 @@ function ScanViewfinder({ onSimulate, onScanCode, showDemoControls = false }) {
           className={cameraOn ? 'absolute inset-0 w-full h-full object-cover' : 'hidden'}
         />
         <canvas ref={canvasRef} className="hidden" />
-        <span className="absolute z-10 top-3 left-3 bg-surface/20 backdrop-blur-xs text-surface text-12 font-medium px-2.5 py-1 rounded-6">
+        <span className="absolute z-10 top-2.5 left-2.5 sm:top-3 sm:left-3 bg-surface/20 backdrop-blur-xs text-surface text-11 sm:text-12 font-medium px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-6">
           {cameraOn ? 'Scanning live…' : 'Camera ready'}
         </span>
-        <div className="relative z-10 w-40 h-40 sm:w-44 sm:h-44 grid place-items-center pointer-events-none">
-          <span className="absolute top-0 left-0 w-7 h-7 border-0 border-t-2 border-l-2 border-solid border-surface rounded-tl-8" />
-          <span className="absolute top-0 right-0 w-7 h-7 border-0 border-t-2 border-r-2 border-solid border-surface rounded-tr-8" />
-          <span className="absolute bottom-0 left-0 w-7 h-7 border-0 border-b-2 border-l-2 border-solid border-surface rounded-bl-8" />
-          <span className="absolute bottom-0 right-0 w-7 h-7 border-0 border-b-2 border-r-2 border-solid border-surface rounded-br-8" />
+        <div className="relative z-10 w-32 h-32 sm:w-44 sm:h-44 grid place-items-center pointer-events-none">
+          <span className="absolute top-0 left-0 w-6 h-6 sm:w-7 sm:h-7 border-0 border-t-2 border-l-2 border-solid border-surface rounded-tl-8" />
+          <span className="absolute top-0 right-0 w-6 h-6 sm:w-7 sm:h-7 border-0 border-t-2 border-r-2 border-solid border-surface rounded-tr-8" />
+          <span className="absolute bottom-0 left-0 w-6 h-6 sm:w-7 sm:h-7 border-0 border-b-2 border-l-2 border-solid border-surface rounded-bl-8" />
+          <span className="absolute bottom-0 right-0 w-6 h-6 sm:w-7 sm:h-7 border-0 border-b-2 border-r-2 border-solid border-surface rounded-br-8" />
           <span
-            className={`w-32 sm:w-36 h-0.5 bg-brand-light rounded-full ${cameraOn ? 'animate-pulse' : ''}`}
+            className={`w-24 sm:w-36 h-0.5 bg-brand-light rounded-full ${cameraOn ? 'animate-pulse' : ''}`}
           />
         </div>
-        <span className="absolute z-10 bottom-3 inset-x-4 text-center text-field text-12 sm:text-13 leading-snug">
+        <span className="absolute z-10 bottom-2.5 sm:bottom-3 inset-x-4 text-center text-field text-11 sm:text-13 leading-snug">
           {camError || (cameraOn ? 'Point camera at the guest QR code' : 'Tap Start camera or Enter code to check in')}
         </span>
       </div>
@@ -187,10 +187,10 @@ export function ScannerCard({
 }) {
   return (
     <Card>
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
         <Segmented label="Check-in mode" options={MODES} value={mode} onChange={onMode} />
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
-          <Muted as="span" size={14} className="shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <Muted as="span" size={14} className="hidden sm:inline">
             Gate
           </Muted>
           <Select
@@ -198,7 +198,7 @@ export function ScannerCard({
             options={CHECKIN_GATES}
             value={gate}
             onChange={(e) => onGate(e.target.value)}
-            className="flex-1 sm:flex-none sm:w-32"
+            className="w-28 sm:w-32"
           />
         </div>
       </div>

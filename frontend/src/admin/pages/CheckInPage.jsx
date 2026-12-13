@@ -142,10 +142,17 @@ export function CheckInPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Gate check-in" />
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-        <div className="flex items-center gap-2.5 text-14 font-medium text-muted flex-wrap">
+    <div className="flex flex-col gap-3.5 sm:gap-6">
+      <div className="flex items-center justify-between gap-2">
+        <PageHeader title="Gate check-in" />
+        {activeEventObj && (
+          <Badge tone={activeEventObj.checkInOpen ? 'ok' : 'neutral'} className="sm:hidden shrink-0">
+            {activeEventObj.checkInOpen ? 'Check-in open' : 'Not started'}
+          </Badge>
+        )}
+      </div>
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-3">
+        <div className="hidden sm:flex items-center gap-2.5 text-14 font-medium text-muted flex-wrap">
           <span>{hasLiveCheckin ? 'Live gate · synced with database' : 'Live gate · synced 2s ago'}</span>
           {activeEventObj && (
             <Badge tone={activeEventObj.checkInOpen ? 'ok' : 'neutral'}>
@@ -153,44 +160,39 @@ export function CheckInPage() {
             </Badge>
           )}
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            <span className="text-13 text-muted shrink-0">Event</span>
-            <Select
-              aria-label="Event"
-              options={eventOptions}
-              value={activeEventId}
-              onChange={(e) => setEventId(e.target.value)}
-              className="flex-1 sm:flex-none sm:w-64"
-            />
-          </div>
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <span className="hidden sm:inline text-13 text-muted shrink-0">Event</span>
+          <Select
+            aria-label="Event"
+            options={eventOptions}
+            value={activeEventId}
+            onChange={(e) => setEventId(e.target.value)}
+            className="flex-1 min-w-0 sm:flex-none sm:w-64"
+          />
           {activeEventObj && adminApi.events?.setCheckIn && (
             <Button
               variant={activeEventObj.checkInOpen ? 'outline' : 'primary'}
               loading={togglingCheckIn}
               onClick={() => handleToggleCheckIn(!activeEventObj.checkInOpen)}
-              className="w-full sm:w-auto whitespace-nowrap shrink-0"
+              className="whitespace-nowrap shrink-0"
             >
-              {activeEventObj.checkInOpen ? 'Close check-in' : 'Start gate check-in'}
+              <span className="sm:hidden">
+                {activeEventObj.checkInOpen ? 'Close' : 'Start check-in'}
+              </span>
+              <span className="hidden sm:inline">
+                {activeEventObj.checkInOpen ? 'Close check-in' : 'Start gate check-in'}
+              </span>
             </Button>
           )}
         </div>
       </div>
-      <div className="sm:hidden grid grid-cols-3 gap-2 bg-surface border border-solid border-line rounded-12 p-3">
-        <div>
-          <div className="text-11 text-muted">Checked in</div>
-          <div className="text-16 font-semibold text-ink">
-            {stats.checkedIn} / {stats.capacity}
-          </div>
-        </div>
-        <div>
-          <div className="text-11 text-muted">To arrive</div>
-          <div className="text-16 font-semibold text-ink">{stats.stillToArrive}</div>
-        </div>
-        <div>
-          <div className="text-11 text-muted">Progress</div>
-          <div className="text-16 font-semibold text-ink">{stats.percent}%</div>
-        </div>
+      <div className="sm:hidden flex items-center justify-between text-13 bg-surface border border-solid border-line rounded-10 px-3.5 py-2">
+        <span className="text-muted">
+          <b className="text-ink font-semibold">{stats.checkedIn}</b> / {stats.capacity} checked in
+        </span>
+        <span className="font-semibold text-ink">
+          {stats.percent}% · {stats.stillToArrive} left
+        </span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-start">
         <div className="lg:col-span-2 flex flex-col gap-6">

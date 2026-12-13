@@ -21,7 +21,7 @@ describe('CheckInPage', () => {
     renderCheckIn();
     expect(screen.getByRole('status', { name: 'Loading gate check-in…' })).toBeInTheDocument();
     expect(await screen.findByText('Camera ready')).toBeInTheDocument();
-    expect(screen.getByText('842')).toBeInTheDocument();
+    expect(screen.getAllByText('842').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('heading', { name: 'Recent scans' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Enter code' }));
