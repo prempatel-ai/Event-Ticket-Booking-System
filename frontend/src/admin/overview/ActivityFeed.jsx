@@ -12,12 +12,12 @@ const TABS = [
   { value: 'rejected_scan', label: 'Check-ins' },
 ];
 
-function ActivitySummaryStrip({ summary }) {
+function ActivitySummaryStrip({ summary = {} }) {
   const cells = [
-    ['Bookings today', summary.bookingsToday],
-    ['Cancellations', summary.cancellations],
-    ['Seats added', summary.seatsAdded],
-    ['Rejected scans', summary.rejectedScans],
+    ['Bookings today', summary?.bookingsToday ?? 0],
+    ['Cancellations', summary?.cancellations ?? 0],
+    ['Seats added', summary?.seatsAdded ?? 0],
+    ['Rejected scans', summary?.rejectedScans ?? 0],
   ];
   return (
     <div className="grid grid-cols-4 mt-5 bg-canvas-alt border border-solid border-line-soft rounded-12">

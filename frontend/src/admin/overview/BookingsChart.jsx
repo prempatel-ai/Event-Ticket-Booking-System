@@ -50,10 +50,10 @@ function CompactBookingsChart({ weeklyBookings }) {
  * Interactive daily bookings bar chart on desktop and compact sparkline on mobile.
  * @param {{ weeklyBookings: { totalLabel: string, deltaLabel: string, caption: string, values: number[], mobileY: number[], series: { label: string, fullDate: string, online: number }[] }, compact?: boolean }} props
  */
-export function BookingsChart({ weeklyBookings, compact = false }) {
+export function BookingsChart({ weeklyBookings = {}, compact = false }) {
   const [range, setRange] = useState('21d');
   if (compact) return <CompactBookingsChart weeklyBookings={weeklyBookings} />;
-  const series = weeklyBookings.series || [];
+  const series = weeklyBookings?.series || [];
   const slice = range === '7d' ? series.slice(-7) : series;
   const total = slice.reduce((sum, d) => sum + d.online, 0);
   const data = slice.map((d) => ({ label: d.label, fullDate: d.fullDate, value: d.online }));

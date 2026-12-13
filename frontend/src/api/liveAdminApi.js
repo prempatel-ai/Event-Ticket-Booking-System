@@ -57,20 +57,50 @@ export function createLiveAdminApi(getNow = () => new Date()) {
 
   return {
     async overview() {
-      const events = await fetchAllEvents(getNow());
-      const upcoming = events.filter((e) => e.status === 'upcoming').length;
+      const now = getNow();
+      const events = await fetchAllEvents(now);
+      const upcoming = events.filter((e) => e.status === 'upcoming');
       const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
       const soldOut = events.filter((e) => e.status === 'sold_out').length;
+      const nextEvent = upcoming[0] || events[0] || null;
       return {
+        mobileDateLabel: now.toLocaleDateString('en-IN', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        }),
         stats: [
-          { label: 'Total events', value: String(events.length), caption: `${upcoming} upcoming` },
-          { label: 'Upcoming events', value: String(upcoming), caption: 'Active in catalog' },
+          { label: 'Total events', value: String(events.length), caption: `${upcoming.length} upcoming` },
+          { label: 'Upcoming events', value: String(upcoming.length), caption: 'Active in catalog' },
           { label: 'Seats available', value: String(totalSeats), caption: 'Across all events' },
           { label: 'Sold out', value: String(soldOut), caption: 'Events at 0 seats' },
         ],
-        chart: { title: 'Events overview', subtitle: 'Live database metrics', points: [] },
-        happeningNow: [],
+        weeklyBookings: {
+          totalLabel: '0',
+          deltaLabel: '',
+          caption: 'Live database metrics',
+          values: [],
+          mobileY: [],
+          series: [],
+        },
+        happeningNow: {
+          eventName: nextEvent?.name || 'No active events',
+          venueLabel: nextEvent ? `${nextEvent.venue}${nextEvent.city ? ` · ${nextEvent.city}` : ''}` : '—',
+          checkedIn: 0,
+          capacity: nextEvent?.seatsLeft || 0,
+          percent: 0,
+          stillToArrive: nextEvent?.seatsLeft || 0,
+          scanRate: '0 / min',
+          rejected: 0,
+          gates: [],
+        },
         activity: [],
+        activitySummary: {
+          bookingsToday: 0,
+          cancellations: 0,
+          seatsAdded: 0,
+          rejectedScans: 0,
+        },
       };
     },
     events: {
