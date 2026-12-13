@@ -51,6 +51,12 @@ export function mapEvent(raw) {
     seatsAvailable: Number(raw.seats_available ?? 0),
     hasStarted: Boolean(raw.has_started),
     isSoldOut: Boolean(raw.is_sold_out),
+    images: Array.isArray(raw.images) ? raw.images : [],
+    coverImageUrl:
+      raw.cover_image_url ||
+      raw.images?.find((img) => img.is_cover)?.url ||
+      raw.images?.[0]?.url ||
+      '',
     lineup: Array.isArray(raw.lineup) ? raw.lineup.map(mapPerformer) : [],
   };
 }

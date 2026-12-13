@@ -265,3 +265,23 @@ class EventPerformerPhotoView(APIView):
         """Return raw photo bytes for the performer or 404 when absent."""
         performer = get_event_performer_photo(pk, performer_id)
         return _binary_image_response(performer.photo_data, performer.photo_content_type)
+
+
+class EventCoversView(APIView):
+    """Public endpoint returning a map of event_id -> cover image URL."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request: Request) -> Response:
+        """Return { '<event_id>': '/api/events/<event_id>/images/<id>' } for events with images."""
+        from apps.events.models import EventImage
+
+        covers: dict[str, str] = {}
+        rows = EventImage.objects.order_by("-is_cover", "display_order", "id").values_list(
+            "event_id", "id"
+        )
+        for event_id, image_id in rows:
+            key = str(event_id)
+            if key not in covers:
+                covers[key] = f"/api/events/{event_id}/images/{image_id}"
+        return Response(covers)

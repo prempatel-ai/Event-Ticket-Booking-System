@@ -96,8 +96,8 @@ function EventImagesSection({ event, uploadingImage, onUploadImage, onSetCoverIm
 
   return (
     <div className="mt-5 border border-solid border-line rounded-12 p-4 flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           <b className="text-14 text-ink">Event images</b>
           <Muted size={12}>JPG, PNG or WebP · max 5 MB ({images.length}/6)</Muted>
         </div>
@@ -115,6 +115,7 @@ function EventImagesSection({ event, uploadingImage, onUploadImage, onSetCoverIm
           loading={uploadingImage}
           disabled={images.length >= 6}
           onClick={() => inputRef.current?.click()}
+          className="whitespace-nowrap shrink-0"
         >
           Upload image
         </Button>
@@ -124,15 +125,27 @@ function EventImagesSection({ event, uploadingImage, onUploadImage, onSetCoverIm
           {images.map((img) => (
             <div key={img.id} className="relative rounded-8 overflow-hidden border border-solid border-line bg-canvas-alt">
               <img src={apiUrl(img.url)} alt={event.name} className="w-full h-24 object-cover block" />
-              <div className="flex items-center justify-between gap-1 p-1.5 bg-surface border-0 border-t border-solid border-line-soft">
+              <div className="flex items-center justify-between gap-2 px-2 py-1.5 bg-surface border-0 border-t border-solid border-line-soft">
                 {img.is_cover ? (
-                  <Badge tone="ok">Cover</Badge>
+                  <Badge tone="ok" className="shrink-0">Cover</Badge>
                 ) : (
-                  <Button type="button" variant="plain" size="sm" onClick={() => onSetCoverImage?.(img.id)}>
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="sm"
+                    onClick={() => onSetCoverImage?.(img.id)}
+                    className="whitespace-nowrap shrink-0 text-12 px-1"
+                  >
                     Set cover
                   </Button>
                 )}
-                <Button type="button" variant="plain" size="sm" onClick={() => onDeleteImage?.(img.id)}>
+                <Button
+                  type="button"
+                  variant="plain"
+                  size="sm"
+                  onClick={() => onDeleteImage?.(img.id)}
+                  className="whitespace-nowrap shrink-0 text-12 text-muted hover:text-danger-deep px-1"
+                >
                   Remove
                 </Button>
               </div>

@@ -20,13 +20,15 @@ const GALLERY_TONES = [
   'bg-chip text-ink-2',
 ];
 
+const PILL_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
 function formatDatePill(startsAt) {
   if (!startsAt) return null;
   const d = new Date(startsAt);
   if (Number.isNaN(d.getTime())) return null;
   return {
-    month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
-    day: String(d.getDate()),
+    month: PILL_MONTHS[d.getUTCMonth()],
+    day: String(d.getUTCDate()),
   };
 }
 

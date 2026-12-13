@@ -7,7 +7,7 @@ const API_BASE =
 
 /** Resolve a relative API path (such as an image or photo URL) against API_BASE. */
 export function apiUrl(path) {
-  if (!path) return '';
+  if (typeof path !== 'string' || !path) return '';
   return path.startsWith('http') ? path : `${API_BASE}${path}`;
 }
 let authHandlers = {};

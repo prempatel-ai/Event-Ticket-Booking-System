@@ -3,19 +3,41 @@ import { mapBooking } from '../model/bookingModel.js';
 import { mapEvent } from '../model/eventModel.js';
 import { buildSearchParams, hasServerFilters } from '../model/filters.js';
 
+async function fetchEventCovers(signal) {
+  try {
+    const map = await http('/api/events/covers', { auth: 'none', signal });
+    return map && typeof map === 'object' && !Array.isArray(map) ? map : {};
+  } catch {
+    return {};
+  }
+}
+
+function attachCovers(items, covers) {
+  if (!Array.isArray(items)) return [];
+  return items.map((raw) =>
+    mapEvent({ ...raw, cover_image_url: raw.cover_image_url || covers[String(raw.id)] || '' })
+  );
+}
+
 /** Fetch upcoming (or all) public events without sending an Authorization header. */
 export async function listEvents({ includePast = false, signal } = {}) {
   const qs = includePast ? '?include_past=true' : '';
-  const data = await http(`/api/events${qs}`, { auth: 'none', signal });
-  return Array.isArray(data) ? data.map(mapEvent) : [];
+  const [data, covers] = await Promise.all([
+    http(`/api/events${qs}`, { auth: 'none', signal }),
+    fetchEventCovers(signal),
+  ]);
+  return attachCovers(data, covers);
 }
 
 /** Query public events using server-side search params when active, else listEvents. */
 export async function searchEvents(filters, { now = new Date(), signal } = {}) {
   if (!hasServerFilters(filters)) return listEvents({ signal });
   const qs = buildSearchParams(filters, now).toString();
-  const data = await http(`/api/events/search?${qs}`, { auth: 'none', signal });
-  return Array.isArray(data) ? data.map(mapEvent) : [];
+  const [data, covers] = await Promise.all([
+    http(`/api/events/search?${qs}`, { auth: 'none', signal }),
+    fetchEventCovers(signal),
+  ]);
+  return attachCovers(data, covers);
 }
 
 /** Fetch public event gallery image metadata (best-effort, returns [] on failure). */
