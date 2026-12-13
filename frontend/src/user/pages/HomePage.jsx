@@ -1,4 +1,5 @@
-import { EmptyState, ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
+import { useState } from 'react';
+import { Button, EmptyState, ErrorBanner, PageTitle, SectionTitle } from '../../ui/index.js';
 import { EventFilters } from '../components/EventFilters.jsx';
 import { EventGrid } from '../components/EventGrid.jsx';
 import { EventGridSkeleton } from '../components/skeletons/EventGridSkeleton.jsx';
@@ -6,7 +7,9 @@ import { UserLayout } from '../layout/UserLayout.jsx';
 import { useHomeEvents } from './useHomeEvents.js';
 
 function HomeSections({ visible, active, city, filters, onUpdateFilters, onResetFilters }) {
-  const showSplit = !active && !city && visible.length > 4;
+  const [showFiltersBar, setShowFiltersBar] = useState(false);
+  const [showAllWeek, setShowAllWeek] = useState(false);
+  const showSplit = !active && !city && !showAllWeek && visible.length > 4;
   const thisWeek = showSplit ? visible.slice(0, 4) : visible;
   const more = showSplit ? visible.slice(4) : [];
 
@@ -19,8 +22,20 @@ function HomeSections({ visible, active, city, filters, onUpdateFilters, onReset
           ) : (
             <PageTitle className="text-24">{city ? `Events in ${city}` : 'Events'}</PageTitle>
           )}
-          <EventFilters filters={filters} onChange={onUpdateFilters} onReset={onResetFilters} hasActiveFilters={active} />
+          <div className="flex items-center gap-4">
+            <Button variant="plain" size="sm" onClick={() => setShowFiltersBar((v) => !v)} className="text-14 font-semibold text-ink-2">
+              {showFiltersBar || active ? 'Hide filters' : 'Filters'}
+            </Button>
+            {showSplit && (
+              <Button variant="plain" size="sm" onClick={() => setShowAllWeek(true)} className="text-14 font-semibold text-ink underline">
+                Show all
+              </Button>
+            )}
+          </div>
         </div>
+        {(showFiltersBar || active) && (
+          <EventFilters filters={filters} onChange={onUpdateFilters} onReset={onResetFilters} hasActiveFilters={active} />
+        )}
         {showSplit && <h1 className="sr-only">Events</h1>}
         <EventGrid events={thisWeek} />
       </div>
