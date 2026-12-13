@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AuthContext } from '../../auth/AuthContext.js';
+import { clearSession } from '../../auth/sessionStorage.js';
 import { cx, layoutClass } from '../../lib/cx.js';
 import { useSidebar } from '../../lib/sidebarContext.jsx';
 import { useMediaQuery } from '../../lib/useMediaQuery.js';
@@ -51,6 +53,7 @@ function TopbarTitle({ crumb, isDesktop }) {
  */
 export function Topbar({ className, crumb, actionsRef }) {
   const navigate = useNavigate();
+  const auth = useContext(AuthContext);
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { toggleSidebar } = useSidebar();
   const handleSearch = (q) =>
@@ -58,6 +61,11 @@ export function Topbar({ className, crumb, actionsRef }) {
   const handleAccount = (id) => {
     if (ACCOUNT_ROUTES[id]) navigate(ACCOUNT_ROUTES[id]);
     else if (id === 'shortcuts') toggleSidebar();
+    else if (id === 'logout') {
+      if (auth?.logout) auth.logout();
+      else clearSession();
+      navigate('/', { replace: true });
+    }
   };
   return (
     <header

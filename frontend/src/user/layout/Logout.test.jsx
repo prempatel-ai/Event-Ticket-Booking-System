@@ -66,4 +66,29 @@ describe('Logout flow', () => {
     await waitFor(() => expect(screen.getAllByRole('button', { name: 'Log in' }).length).toBeGreaterThan(0));
     expect(readSession()).toBeNull();
   });
+
+  it('logs out from /admin Topbar AccountMenu to / and clears session', async () => {
+    const user = userEvent.setup();
+    writeSession({
+      access: 'adm-1',
+      refresh: 'ref-1',
+      user: { id: 2, name: 'Admin', email: 'admin@example.com', is_staff: true },
+    });
+    installFetchStub(() => ({ body: [] }));
+
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    const avatarBtn = await screen.findByRole('button', { name: 'Admin' });
+    await user.click(avatarBtn);
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1, name: 'Events' })).toBeInTheDocument()
+    );
+    expect(readSession()).toBeNull();
+  });
 });
