@@ -1,4 +1,4 @@
-import { formatEventDate, initials } from '../lib/format.js';
+import { formatCount, formatEventDate, formatPrice, initials } from '../lib/format.js';
 import { http } from './http.js';
 import { deriveStatus, isLowSeats } from './status.js';
 
@@ -30,6 +30,42 @@ function mapAdminEvent(raw, now) {
   };
 }
 
+function mapAdminBooking(raw, now) {
+  const ev = raw.event || {};
+  const { day, time } = formatEventDate(raw.created_at || ev.starts_at || now.toISOString(), now);
+  return {
+    id: String(raw.id),
+    reference: raw.reference || `EVT-${raw.id}`,
+    eventId: String(ev.id || raw.event_id || ''),
+    eventName: ev.name || 'Event',
+    guestName: raw.user_name || 'Guest',
+    guestEmail: raw.user_email || '',
+    quantity: Number(raw.quantity ?? 1),
+    total: Number(raw.total_price ?? 0),
+    status: raw.status === 'cancelled' ? 'cancelled' : 'confirmed',
+    createdAt: raw.created_at || '',
+    dayLabel: day,
+    timeLabel: time,
+  };
+}
+
+function buildBookingSeries(bookings, now) {
+  const days = [];
+  for (let i = 20; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    const count = bookings
+      .filter((b) => b.status === 'confirmed' && b.createdAt.startsWith(key))
+      .reduce((s, b) => s + b.quantity, 0);
+    days.push({
+      label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+      fullDate: key,
+      online: count,
+    });
+  }
+  return days;
+}
+
 function toBackendPayload(payload) {
   const out = {
     name: payload.name,
@@ -55,14 +91,28 @@ export function createLiveAdminApi(getNow = () => new Date()) {
     return items.map((e) => mapAdminEvent(e, now));
   }
 
+  async function fetchBookings(now) {
+    try {
+      const data = await http('/api/bookings/me', { auth: 'required' });
+      const items = Array.isArray(data) ? data : data?.results || [];
+      return items.map((b) => mapAdminBooking(b, now));
+    } catch {
+      return [];
+    }
+  }
+
   return {
     async overview() {
       const now = getNow();
-      const events = await fetchAllEvents(now);
+      const [events, bookings] = await Promise.all([fetchAllEvents(now), fetchBookings(now)]);
       const upcoming = events.filter((e) => e.status === 'upcoming');
       const totalSeats = events.reduce((sum, e) => sum + e.seatsLeft, 0);
       const soldOut = events.filter((e) => e.status === 'sold_out').length;
       const nextEvent = upcoming[0] || events[0] || null;
+      const series = buildBookingSeries(bookings, now);
+      const confirmedTickets = bookings
+        .filter((b) => b.status === 'confirmed')
+        .reduce((s, b) => s + b.quantity, 0);
       return {
         mobileDateLabel: now.toLocaleDateString('en-IN', {
           weekday: 'short',
@@ -70,18 +120,18 @@ export function createLiveAdminApi(getNow = () => new Date()) {
           month: 'short',
         }),
         stats: [
-          { label: 'Total events', value: String(events.length), caption: `${upcoming.length} upcoming` },
-          { label: 'Upcoming events', value: String(upcoming.length), caption: 'Active in catalog' },
-          { label: 'Seats available', value: String(totalSeats), caption: 'Across all events' },
-          { label: 'Sold out', value: String(soldOut), caption: 'Events at 0 seats' },
+          { label: 'Total events', value: formatCount(events.length), caption: `${upcoming.length} upcoming` },
+          { label: 'Upcoming events', value: formatCount(upcoming.length), caption: 'Active in catalog' },
+          { label: 'Seats available', value: formatCount(totalSeats), caption: 'Across all events' },
+          { label: 'Sold out', value: formatCount(soldOut), caption: 'Events at 0 seats' },
         ],
         weeklyBookings: {
-          totalLabel: '0',
+          totalLabel: formatCount(confirmedTickets),
           deltaLabel: '',
-          caption: 'Live database metrics',
-          values: [],
-          mobileY: [],
-          series: [],
+          caption: 'Live confirmed tickets',
+          values: series.map((d) => d.online),
+          mobileY: series.slice(-7).map((d) => d.online),
+          series,
         },
         happeningNow: {
           eventName: nextEvent?.name || 'No active events',
@@ -96,8 +146,8 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         },
         activity: [],
         activitySummary: {
-          bookingsToday: 0,
-          cancellations: 0,
+          bookingsToday: confirmedTickets,
+          cancellations: bookings.filter((b) => b.status === 'cancelled').length,
           seatsAdded: 0,
           rejectedScans: 0,
         },
@@ -174,22 +224,45 @@ export function createLiveAdminApi(getNow = () => new Date()) {
       },
     },
     bookings: {
-      async list() {
-        return [];
+      async list({ search = '', status = '', eventId = '' } = {}) {
+        const q = search.trim().toLowerCase();
+        const rows = await fetchBookings(getNow());
+        return rows.filter((b) => {
+          if (status && b.status !== status) return false;
+          if (eventId && b.eventId !== eventId) return false;
+          if (q && !`${b.reference} ${b.eventName} ${b.guestName}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
       },
-      async counts() {
-        return { all: 0, confirmed: 0, cancelled: 0 };
+      async counts({ search = '', eventId = '' } = {}) {
+        const rows = await this.list({ search, eventId });
+        return {
+          all: rows.length,
+          confirmed: rows.filter((b) => b.status === 'confirmed').length,
+          cancelled: rows.filter((b) => b.status === 'cancelled').length,
+        };
       },
       async stats() {
+        const rows = await fetchBookings(getNow());
+        const confirmed = rows.filter((b) => b.status === 'confirmed');
+        const cancelled = rows.filter((b) => b.status === 'cancelled');
+        const revenue = confirmed.reduce((s, b) => s + b.total, 0);
         return [
-          { label: 'Total bookings', value: '0', caption: 'Live database' },
-          { label: 'Confirmed', value: '0', caption: 'Active tickets' },
-          { label: 'Cancelled', value: '0', caption: 'Refunded seats' },
-          { label: 'Revenue', value: '₹0', caption: 'Total collected' },
+          { label: 'Total bookings', value: formatCount(rows.length), caption: 'Live database' },
+          { label: 'Confirmed', value: formatCount(confirmed.length), caption: 'Active tickets' },
+          { label: 'Cancelled', value: formatCount(cancelled.length), caption: 'Returned seats' },
+          { label: 'Revenue', value: formatPrice(revenue), caption: 'Total collected' },
         ];
       },
       async exportCsv() {
-        return 'Reference,Event,Guest,Qty,Total,Status';
+        const rows = await fetchBookings(getNow());
+        const header = 'Reference,Event,Guest,Qty,Total,Status';
+        const lines = rows.map((b) =>
+          [b.reference, b.eventName, b.guestName, b.quantity, b.total, b.status]
+            .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+            .join(',')
+        );
+        return [header, ...lines].join('\n');
       },
     },
     activity: {
@@ -210,3 +283,4 @@ export function createLiveAdminApi(getNow = () => new Date()) {
     },
   };
 }
+

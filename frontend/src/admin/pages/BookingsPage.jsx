@@ -1,6 +1,7 @@
 import { cx } from '../../lib/cx.js';
 import { PageHeader } from '../../lib/topbarSlot.jsx';
-import { Button, Card, EmptyState, InlineLoading, Segmented, StatCard } from '../../ui/index.js';
+import { Button, Card, EmptyState, Segmented, StatCard } from '../../ui/index.js';
+import { TableSkeleton } from '../components/TableSkeleton.jsx';
 import { BookingDetailsPanel } from '../bookings/BookingDetailsPanel.jsx';
 import { BookingsTable } from '../bookings/BookingsTable.jsx';
 import { BookingsToolbar } from '../bookings/BookingsToolbar.jsx';
@@ -72,7 +73,16 @@ function BookingsListCard({ s }) {
 /** Admin Bookings page with stats, filters, bookings table, and sticky details panel. */
 export function BookingsPage() {
   const s = useBookingsState();
-  if (s.loading) return <InlineLoading label="Loading bookings…" />;
+  if (s.loading) {
+    return (
+      <div className="flex flex-col gap-6">
+        <BookingsHeader isDesktop={s.isDesktop} stats={[]} onExport={s.onExport} />
+        <Card padding={s.isDesktop ? 'lg' : 'md'}>
+          <TableSkeleton rows={5} label="Loading bookings…" />
+        </Card>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-6">
       <BookingsHeader isDesktop={s.isDesktop} stats={s.stats} onExport={s.onExport} />

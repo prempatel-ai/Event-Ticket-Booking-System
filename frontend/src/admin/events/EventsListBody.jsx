@@ -1,4 +1,5 @@
-import { EmptyState, ErrorBanner, InlineLoading, Table, Th, Thead, Tr } from '../../ui/index.js';
+import { EmptyState, ErrorBanner, Table, Th, Thead, Tr } from '../../ui/index.js';
+import { TableSkeleton } from '../components/TableSkeleton.jsx';
 import { EventCard } from './EventCard.jsx';
 import { EventRow } from './EventRow.jsx';
 
@@ -35,7 +36,7 @@ function DesktopTable({ rows, onEdit, onAddSeats, onBookings, onCopy }) {
 /** Loading/error/empty/table/card body for `EventsPanel`. */
 export function EventsListBody(props) {
   const { isDesktop, listState, events, visible, hasFilter, onClear, reloadAll } = props;
-  if (listState.loading) return <InlineLoading label="Loading events…" />;
+  if (listState.loading) return <TableSkeleton rows={5} label="Loading events…" />;
   if (listState.error) return <ErrorBanner message="Couldn't load events." onRetry={reloadAll} />;
   if (events.length === 0) {
     return (
