@@ -68,7 +68,7 @@ describe('AuthPage', () => {
       </MemoryRouter>
     );
 
-    await user.type(screen.getByLabelText('Name'), 'Asha');
+    await user.type(screen.getByLabelText('Full name'), 'Asha');
     await user.type(screen.getByLabelText('Email'), 'a@x.com');
     await user.type(screen.getByLabelText('Password'), 'Secret123!');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
@@ -77,7 +77,7 @@ describe('AuthPage', () => {
     );
   });
 
-  it('renders split-screen auth without header Log in/Sign up buttons, toggles password visibility, and links back to events', async () => {
+  it('renders split-screen auth with Google option, password toggle, and Back to events link', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -90,6 +90,7 @@ describe('AuthPage', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue with Google/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument();
 
