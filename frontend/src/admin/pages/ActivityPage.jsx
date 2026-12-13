@@ -43,18 +43,56 @@ function ActivityStats({ summary }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
+const TYPE_META = {
+  booking: {
+    bg: 'bg-success-soft text-success-ink',
+    path: 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7z',
+  },
+  cancellation: {
+    bg: 'bg-danger-soft text-danger-ink',
+    path: 'M18 6 6 18M6 6l12 12',
+  },
+  event: {
+    bg: 'bg-brand-soft text-brand-ink',
+    path: 'M8 2v3M16 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+  },
+};
+
+function ActivityTypeIcon({ type }) {
+  const meta = TYPE_META[type] || TYPE_META.event;
+  return (
+    <span
+      aria-hidden="true"
+      className={`w-8 h-8 rounded-8 grid place-items-center shrink-0 mt-0.5 ${meta.bg}`}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={meta.path} />
+      </svg>
+    </span>
+  );
+}
+
 function ActivityRow({ item }) {
   return (
-    <div className="flex items-start justify-between gap-4 py-3 border-0 border-b border-solid border-line-soft last:border-b-0">
-      <div className="min-w-0 flex flex-col gap-0.5">
-        <div className="text-14 text-ink">
-          <span className="font-semibold">{item.actor}</span>{' '}
-          <span className="text-muted">{item.action}</span>{' '}
-          {item.target && <span className="font-semibold">{item.target}</span>}
+    <div className="flex items-start justify-between gap-3 py-3 px-2 -mx-2 rounded-8 hover:bg-canvas-alt/70 transition-colors border-0 border-b border-solid border-line-soft last:border-b-0">
+      <div className="flex items-start gap-3 min-w-0 flex-1">
+        <ActivityTypeIcon type={item.type} />
+        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+          <div className="text-14 text-ink leading-snug break-words">
+            <span className="font-semibold">{item.actor}</span>{' '}
+            <span className="text-muted">{item.action}</span>{' '}
+            {item.target && <span className="font-semibold">{item.target}</span>}
+          </div>
+          {item.detail && (
+            <Muted size={12} className="truncate">
+              {item.detail}
+            </Muted>
+          )}
         </div>
-        {item.detail && <Muted size={12}>{item.detail}</Muted>}
       </div>
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1 sm:gap-3 shrink-0">
         <Badge tone={item.tone}>{item.badge}</Badge>
         <Muted size={12} className="whitespace-nowrap">
           {item.clockTime || item.relTime}
@@ -79,8 +117,13 @@ function ActivityGroups({ items }) {
     <div className="flex flex-col gap-5">
       {groups.map(([group, rows]) => (
         <div key={group} className="flex flex-col gap-1">
-          <div className="text-12 font-semibold uppercase tracking-wider text-muted pb-1">
-            {group}
+          <div className="flex items-center gap-2 pb-1.5 border-0 border-b border-solid border-line-soft">
+            <span className="text-11 font-bold uppercase tracking-wider text-muted">
+              {group}
+            </span>
+            <span className="text-11 font-semibold text-muted bg-chip px-1.5 py-0.5 rounded-6">
+              {rows.length}
+            </span>
           </div>
           <div>
             {rows.map((item) => (
@@ -140,6 +183,7 @@ export function ActivityPage() {
   const { data, loading, error, reload } = useAsync(() => adminApi.activity.feed({ limit: 80 }), []);
   const [typeFilter, setTypeFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const items = data?.items || [];
   const filtered = useMemo(() => {
@@ -150,6 +194,9 @@ export function ActivityPage() {
       return `${item.actor} ${item.target} ${item.detail} ${item.reference}`.toLowerCase().includes(q);
     });
   }, [items, typeFilter, search]);
+
+  const visibleItems = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visibleCount;
 
   if (loading && !data) {
     return (
@@ -172,20 +219,28 @@ export function ActivityPage() {
       />
       {error && !data && <ErrorBanner message="Couldn't load activity feed." onRetry={reload} />}
       <ActivityStats summary={data?.summary} />
-      <Card className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Segmented
-            label="Filter activity by type"
-            options={TYPE_TABS}
-            value={typeFilter}
-            onChange={setTypeFilter}
-          />
-          <div className="w-full sm:w-72">
+      <Card className="flex flex-col gap-4 overflow-hidden">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="max-w-full overflow-x-auto">
+            <Segmented
+              label="Filter activity by type"
+              options={TYPE_TABS}
+              value={typeFilter}
+              onChange={(val) => {
+                setTypeFilter(val);
+                setVisibleCount(PAGE_SIZE);
+              }}
+            />
+          </div>
+          <div className="w-full md:w-64 shrink-0">
             <Input
               aria-label="Search activity"
               placeholder="Search guest, event, or reference…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
             />
           </div>
         </div>
@@ -199,7 +254,23 @@ export function ActivityPage() {
               onAction={typeFilter || search ? () => { setTypeFilter(''); setSearch(''); } : undefined}
             />
           ) : (
-            <ActivityGroups items={filtered} />
+            <>
+              <ActivityGroups items={visibleItems} />
+              {hasMore && (
+                <div className="pt-4 mt-2 border-0 border-t border-solid border-line-soft flex items-center justify-between gap-3">
+                  <Muted size={12}>
+                    Showing {visibleItems.length} of {filtered.length}
+                  </Muted>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  >
+                    Show more
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </Card>
