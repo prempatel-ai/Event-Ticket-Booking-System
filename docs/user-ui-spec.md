@@ -2,8 +2,11 @@
 
 ## 1. Visual Direction
 - Shares the **EventHub** token palette (`bg-bg`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-brand`, `font-sans` Inter) and shared primitives (`src/ui/*`) with the admin console.
-- Restrained typographic hierarchy: no stock photos, no auto-advancing carousels, no gradients, no decorative status dots, no emojis.
-- Event poster tiles (`EventImage`) render category label, uppercase event code (`tabular-nums`), and 2-letter event initials on subtle surface tints.
+- **D5 (Skeleton loading)**: `Skeleton`, `SkeletonText`, and `SkeletonGroup` use an opacity-only pulse (`skeleton-pulse`: `1 -> 0.5 -> 1`, 1.4s ease-in-out) with `motion-reduce:animate-none`. No gradient shimmer.
+- **D6 (Google Sign-In)**: Uses Google Identity Services (`https://accounts.google.com/gsi/client`) when `VITE_GOOGLE_CLIENT_ID` is set, posting `{ id_token }` to `POST /api/auth/google`. No client secret is used.
+- **Category parity**: `movie` is an official backend `Category` choice (`backend/apps/events/constants.py`, CR-02) and is kept across frontend and backend, enforced by `categories.test.js`.
+- Restrained typographic hierarchy: no stock photos, no auto-advancing carousels, no gradients, no decorative status dots, no emojis, and no native `<select>` elements in public browsing chrome.
+- Event poster tiles (`EventImage`) render category label and 2-letter event initials on subtle surface tints (raw event codes appear only on `/events/:id`).
 
 ## 2. Routes and Guards
 | Route | Page | Access |

@@ -3,11 +3,11 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Ticket 13 (User App Polish, CR-06) — Backend complete, Frontend polish starting
-- Current task: Backend B1-B2 complete (PyJWT[crypto], JwtGoogleVerifier, authenticate_google, POST /api/auth/google, 100.00% coverage)
-- Last commit: `b21f9fc` (feat(accounts): add authenticate_google service and POST /api/auth/google)
+- Current phase: Ticket 13 (User App Polish, CR-06) complete
+- Current task: Logout fix, Skeleton loading (D5), appIcons, production Header & FilterMenus (no native selects), AuthLayout & Google Sign-In (D6), 64px Footer, and E2E specs complete
+- Last commit: `8992054` (feat(frontend): add 64px Footer and clean up poster tiles and sold-out cards)
 - Backend tests: `scripts/check_coverage.py` passed — 100.00% coverage (100% in apps/common and apps/*/services)
-- Frontend tests: starting Ticket 13 F0-F7
+- Frontend tests: running final `vitest`, `build`, and `extract-design` verification
 - Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> `VITE_API_PROXY_TARGET` (default Render)
 
 ## 2. Locked decisions (user-approved, do not change)

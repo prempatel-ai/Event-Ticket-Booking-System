@@ -172,7 +172,9 @@ describe('frontend design and code guardrails', () => {
 
   test('no native select elements in user browsing chrome', () => {
     const chromeFiles = allSrcFiles().filter(
-      (p) => rel(p).startsWith('user/layout/') || /EventFilters|FilterMenus|FiltersSheet/.test(rel(p))
+      (p) =>
+        rel(p).startsWith('user/') &&
+        (rel(p).startsWith('user/layout/') || /EventFilters|FilterMenus|FiltersSheet/.test(rel(p)))
     );
     for (const file of chromeFiles) {
       const text = fs.readFileSync(file, 'utf8');
