@@ -181,7 +181,15 @@ export function createLiveAdminApi(getNow = () => new Date()) {
         return { all: 0, confirmed: 0, cancelled: 0 };
       },
       async stats() {
-        return { total: 0, confirmed: 0, cancelled: 0, revenue: 0 };
+        return [
+          { label: 'Total bookings', value: '0', caption: 'Live database' },
+          { label: 'Confirmed', value: '0', caption: 'Active tickets' },
+          { label: 'Cancelled', value: '0', caption: 'Refunded seats' },
+          { label: 'Revenue', value: '₹0', caption: 'Total collected' },
+        ];
+      },
+      async exportCsv() {
+        return 'Reference,Event,Guest,Qty,Total,Status';
       },
     },
     activity: {

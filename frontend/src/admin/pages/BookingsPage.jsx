@@ -7,7 +7,7 @@ import { BookingsToolbar } from '../bookings/BookingsToolbar.jsx';
 import { useBookingsState } from '../bookings/useBookingsState.js';
 import { Pagination } from '../events/Pagination.jsx';
 
-function BookingsHeader({ isDesktop, stats, onExport }) {
+function BookingsHeader({ isDesktop, stats = [], onExport }) {
   return (
     <>
       <PageHeader
