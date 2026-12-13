@@ -18,6 +18,7 @@ Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes
 | HTTP | code | When |
 |---|---|---|
 | 400 | `validation_error` | any invalid input, including duplicate event code (`fields.code`) |
+| 400 | `payment_verification_failed` | Razorpay HMAC-SHA256 signature verification failed |
 | 401 | `not_authenticated` | no token |
 | 401 | `invalid_token` | bad or expired token |
 | 401 | `invalid_credentials` | login failed |
@@ -30,8 +31,10 @@ Base path `/api`. JSON only. No trailing slashes (`APPEND_SLASH = False`; routes
 | 409 | `already_cancelled` | cancelling a cancelled booking |
 | 409 | `event_has_bookings` | deleting an event that has any booking |
 | 500 | `server_error` | unexpected |
+| 502 | `payment_gateway_error` | Razorpay Orders API unreachable or returned an error |
 | 503 | `google_not_configured` | `GOOGLE_CLIENT_ID` is not set |
 | 503 | `google_unavailable` | Google JWKS key fetch failed |
+| 503 | `payment_not_configured` | `RAZORPAY_KEY_ID` or `RAZORPAY_KEY_SECRET` is not set |
 
 ## 3. Auth
 ### POST /api/auth/register  (public) -> 201
@@ -139,3 +142,6 @@ Accept only a JSON integer: reject `0` (for tickets/seats), negatives, `1.5`, `2
 | POST book | 401 | ok | ok |
 | GET bookings/me | 401 | ok | ok |
 | POST cancel | 401 | owner only (else 403) | owner only (else 403) |
+| POST `/api/events/{id}/payment/order` | 401 | 200 (paid events) | 200 (paid events) |
+| POST `/api/events/{id}/payment/verify` | 401 | 201 / 200 (idempotent) | 201 / 200 (idempotent) |
+| GET `/api/admin/payments/status` | 401 | 403 | 200 |

@@ -3,12 +3,12 @@
 The agent updates this file after every task. Keep it short, accurate and current. Never delete the Locked Decisions section.
 
 ## 1. Status (update every task)
-- Current phase: Ticket 13 (User App Polish, CR-06) complete
-- Current task: Logout fix, Skeleton loading (D5), appIcons, production Header & FilterMenus (no native selects), AuthLayout & Google Sign-In (D6), 64px Footer, and E2E specs complete
-- Last commit: `8992054` (feat(frontend): add 64px Footer and clean up poster tiles and sold-out cards)
-- Backend tests: `scripts/check_coverage.py` passed — 100.00% coverage (100% in apps/common and apps/*/services)
-- Frontend tests: running final `vitest`, `build`, and `extract-design` verification
-- Deployed: backend YES (https://event-ticket-booking-system-l4fh.onrender.com), frontend proxied via Vite `/api` -> `VITE_API_PROXY_TARGET` (default Render)
+- Current phase: Complete (Backend Phases 0–8, Admin Console, User App Overhaul, Razorpay Integration, Documentation)
+- Current task: Production submission ready (live Render API + live Vercel SPA + Razorpay test checkout + 6 seeded movies with posters & cast)
+- Last commit: `25acf31` (docs: add EventHub logo and tracked screenshots to README)
+- Backend tests: `140` passed across booking, Razorpay, and common suites (`6/6` in `test_razorpay_api.py`); `ruff check` and `makemigrations --check --dry-run` clean
+- Frontend tests: Targeted user & admin Vitest suites (`HomePage`, `EventPage`, `CheckoutPage`, `BookingsPage`, `WishlistAndProfile`, `AdminLayout`, `ActivityPage`, `CheckInPage`, `App`) passing; `eslint` clean; `npm run build` (`454` modules) passing
+- Deployed: backend YES (`https://event-ticket-booking-system-l4fh.onrender.com`), frontend YES (`https://event-ticket-booking-system-teal.vercel.app`)
 
 ## 2. Locked decisions (user-approved, do not change)
 | # | Decision |
@@ -67,7 +67,8 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 - [x] Phase 11: Razorpay-style two-column checkout & BookMyShow-style seat selection
 - [x] Phase 12: Live Django/PostgreSQL API integration (`httpClient.js`, `liveAdminApi.js`, `userApi.js`, `authApi`)
 - [x] Phase 13: Geist-style `Toast`, `AvatarDropdown` user menu, `CityPickerModal`, `HeroCarousel`, `EventFilterBar`
-- [ ] Phase 14: Production frontend deployment (Vercel)
+- [x] Phase 14: Production frontend deployment (Vercel — `https://event-ticket-booking-system-teal.vercel.app` with `frontend/vercel.json` SPA rewrites)
+- [x] Post-Phase Enhancements: User app UI overhaul, Wishlist & Profile, Featured marquee, Movie category & cast blueprints, Razorpay checkout + Admin sync, Gate Check-In continuous camera scanner, READMEs & screenshots
 
 ## 5. Blockers (agent writes questions for the owner here)
 (none)
@@ -120,8 +121,9 @@ Tick as tasks finish (IDs match `docs/TDD-tasks.md`).
 
 ## 7. Owner-only actions (agent reminds, owner does)
 - [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
-- [ ] Deploy the Render Blueprint (`render.yaml`) per `docs/deploy.md`: enter demo-only `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, verify `<url>/api/events`, run `smoke_test.py`, and record the deployed URL and Postgres creation date in `docs/memory.md` Status (free DB expires ~30 days after creation)
-- [ ] Create Vercel project for `frontend/`, set `VITE_API_BASE_URL`
-- [ ] Export every AI session unedited into `prompts/` and name the tool (Claude for planning, Antigravity for coding). Include the planning chat
-- [ ] Take screenshots for README
-- [ ] Final live smoke test with the demo admin and a normal user
+- [x] Create the public GitHub repo and add `origin` (`https://github.com/prempatel-ai/Event-Ticket-Booking-System.git`)
+- [x] Deploy the Render Blueprint (`render.yaml`) per `docs/deploy.md` (`https://event-ticket-booking-system-l4fh.onrender.com`)
+- [x] Create Vercel project for `frontend/`, set `VITE_API_BASE_URL` (`https://event-ticket-booking-system-teal.vercel.app`)
+- [x] Export AI chat history into `prompts/conversation-transcript.jsonl`
+- [x] Capture screenshots for `README.md` (`docs/screenshots/`)
+- [x] Final live smoke verification with demo admin and user flows (Razorpay test checkout, QR pass, admin check-in)

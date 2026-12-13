@@ -17,10 +17,11 @@ A full-stack Event Ticket Booking System for a TDD kata.
 | Frontend | React (Vite, JavaScript/JSX), Tailwind CSS 3.x, HTML5/CSS3, React Router |
 | Tests | Backend: pytest, pytest-django, pytest-cov. Frontend: Vitest + React Testing Library |
 | Deploy | Frontend on Vercel, backend on Render |
-| Not used | Redis, Celery, payments, seat maps, pagination, rate limiting (all out of scope) |
+| Payments | Razorpay Orders API + HMAC-SHA256 (`INR` checkout for paid events; free events book directly) |
+| Not used | Redis, Celery, rate limiting |
 
-Backend support libs: psycopg 3 (binary), dj-database-url, django-cors-headers, gunicorn, whitenoise, python-dotenv.
-Frontend support libs: `@fontsource/inter` (self-hosted Inter font), React Router 6, Tailwind CSS 3.4 (preflight disabled for admin pixel parity). Admin UI uses 19 extracted line icons (`src/ui/Icon.jsx`) rather than `lucide-react`. Dev-only parity tools: `@playwright/test`, `pixelmatch`, `pngjs`. No UI kit, no axios (use a small fetch wrapper).
+Backend support libs: psycopg 3 (binary), dj-database-url, django-cors-headers, gunicorn, whitenoise, python-dotenv, PyJWT, cryptography.
+Frontend support libs: `@fontsource/inter` (self-hosted Inter font), React Router 6, Tailwind CSS 3.4 (preflight disabled for admin pixel parity), `qrcode`, `jsqr`, `react-day-picker`. Admin UI uses extracted line icons (`src/ui/Icon.jsx`) rather than `lucide-react`. Dev-only parity tools: `@playwright/test`, `pixelmatch`, `pngjs`. No UI kit, no axios (use a small fetch wrapper).
 
 ## 3. Repository layout
 ```
@@ -64,9 +65,12 @@ Backend (`backend/.env`, see `.env.example`):
 | `SEED_DEMO_DATA` | run `seed_demo_events` during `build.sh` when `true` | `false` |
 | `LOG_LEVEL` | console stdout log level | `INFO` |
 | `PYTHON_VERSION` | Render Python runtime version (in `render.yaml`) | `3.13.9` |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID for Sign-In | `""` |
+| `RAZORPAY_KEY_ID` | Razorpay Key ID (`rzp_test_...` or `rzp_live_...`) | `""` |
+| `RAZORPAY_KEY_SECRET` | Razorpay Key Secret for order creation and HMAC verification | `""` |
 | `DISABLE_DOTENV` | tests only: skip loading `backend/.env` when truthy | `False` |
 
-Frontend (`frontend/.env`): `VITE_API_MODE` (`mock` or `live`, default `mock` in Ticket 10), `VITE_API_BASE_URL` (for live mode), `VITE_CURRENCY` (default `INR` in `frontend/.env.example`).
+Frontend (`frontend/.env`): `VITE_API_MODE` (`live` or `mock`, default `live`), `VITE_API_BASE_URL` (backend origin without trailing slash), `VITE_CURRENCY` (default `INR`), `VITE_GOOGLE_CLIENT_ID` (optional Google OAuth Web Client ID).
 
 ## 5. Local setup (becomes README content)
 ```
