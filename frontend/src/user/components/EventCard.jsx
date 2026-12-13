@@ -1,42 +1,30 @@
 import { Link } from 'react-router-dom';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice } from '../../lib/format.js';
-import { Badge, Card } from '../../ui/index.js';
 import { EventImage } from './EventImage.jsx';
 
-/** Restrained typographic event card linking to /events/:id. */
+/** Clean AirHome-style event card with square poster tile and 4 scannable text lines. */
 export function EventCard({ event }) {
   const now = useNow();
   const { day, time } = formatEventDate(event.startsAt, now);
   const priceLabel = event.price === 0 ? 'Free' : formatPrice(event.price);
   const unavailable = event.hasStarted || event.isSoldOut || event.seatsAvailable === 0;
+  const statusOrPrice = unavailable ? (event.isSoldOut ? 'Sold out' : 'Started') : priceLabel;
 
   return (
-    <Link to={`/events/${event.id}`} className="block no-underline group">
-      <Card className="h-full flex flex-col justify-between p-4 transition-colors group-hover:border-line-strong">
-        <div className="space-y-3">
-          <EventImage event={event} compact />
-          <div className="flex items-center justify-between gap-2 text-12 text-muted">
-            <span className="tabular-nums">
-              {day} · {time}
-            </span>
-            {unavailable && <Badge tone={event.isSoldOut ? 'no' : 'ps'}>{event.isSoldOut ? 'Sold out' : 'Started'}</Badge>}
-          </div>
-          <div>
-            <h3 className="text-16 font-semibold text-ink group-hover:text-brand line-clamp-2">{event.name}</h3>
-            <p className="mt-1 text-13 text-muted truncate">
-              {event.venue}
-              {event.city ? ` · ${event.city}` : ''}
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-13">
-          <span className="font-semibold text-ink tabular-nums">{priceLabel}</span>
-          {!unavailable && (
-            <span className="text-12 text-muted tabular-nums">{event.seatsAvailable} left</span>
-          )}
-        </div>
-      </Card>
+    <Link to={`/events/${event.id}`} className="block no-underline group min-w-0">
+      <EventImage event={event} square />
+      <div className="mt-3 space-y-0.5 text-14 leading-snug">
+        <h3 className="m-0 text-15 font-semibold text-ink group-hover:text-brand truncate">{event.name}</h3>
+        <p className="m-0 text-muted truncate">
+          {event.venue}
+          {event.city ? `, ${event.city}` : ''}
+        </p>
+        <p className="m-0 text-muted tabular-nums">
+          {day}, {time}
+        </p>
+        <p className="m-0 pt-1 font-semibold text-ink tabular-nums">{statusOrPrice}</p>
+      </div>
     </Link>
   );
 }

@@ -5,7 +5,7 @@ import { EventGridSkeleton } from '../components/skeletons/EventGridSkeleton.jsx
 import { UserLayout } from '../layout/UserLayout.jsx';
 import { useHomeEvents } from './useHomeEvents.js';
 
-/** Public event discovery page with category tabs, search, city, date, and price filters. */
+/** Public event discovery page with floating search pill, icon tabs, and 4-column AirHome grid. */
 export function HomePage() {
   const { filters, visible, cities, active, loading, error, reload, updateFilters, resetFilters } = useHomeEvents();
 
@@ -17,17 +17,19 @@ export function HomePage() {
       city={filters.city}
       cities={cities}
       onCityChange={(city) => updateFilters({ city })}
+      datePreset={filters.datePreset}
+      onDateChange={(datePreset) => updateFilters({ datePreset })}
       category={filters.category}
       onCategoryChange={(category) => updateFilters({ category })}
     >
-      <div className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <PageTitle className="text-30">{filters.city ? `Events in ${filters.city}` : 'Events'}</PageTitle>
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <PageTitle className="text-24">{filters.city ? `Events in ${filters.city}` : 'Events'}</PageTitle>
           {!loading && !error && <span className="text-14 text-muted tabular-nums">{visible.length} events</span>}
         </div>
         <EventFilters filters={filters} onChange={updateFilters} onReset={resetFilters} hasActiveFilters={active} />
         {error && <ErrorBanner message={error} onRetry={reload} />}
-        {loading && visible.length === 0 && <EventGridSkeleton />}
+        {loading && visible.length === 0 && <EventGridSkeleton count={8} />}
         {!loading && !error && visible.length === 0 && (
           <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
         )}

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -41,7 +41,7 @@ describe('AuthPage', () => {
 
     await user.type(screen.getByLabelText('Email'), 'a@x.com');
     await user.type(screen.getByLabelText('Password'), 'Secret123!');
-    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Log in' }));
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(screen.getByText('Checkout Destination')).toBeInTheDocument());
   });
 
@@ -71,13 +71,13 @@ describe('AuthPage', () => {
     await user.type(screen.getByLabelText('Name'), 'Asha');
     await user.type(screen.getByLabelText('Email'), 'a@x.com');
     await user.type(screen.getByLabelText('Password'), 'Secret123!');
-    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Sign up' }));
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() =>
       expect(screen.getByText('A user with this email already exists.')).toBeInTheDocument()
     );
   });
 
-  it('renders AuthLayout without header Log in/Sign up buttons, toggles password visibility, and links back to events', async () => {
+  it('renders split-screen auth without header Log in/Sign up buttons, toggles password visibility, and links back to events', async () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/login']}>
@@ -89,7 +89,7 @@ describe('AuthPage', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to events' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument();
 

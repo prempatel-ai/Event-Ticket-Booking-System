@@ -64,7 +64,7 @@ describe('BookingsPage', () => {
     await waitFor(() => expect(screen.getByText('EVT-8F3K2A')).toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Cancel booking' }));
     await user.click(screen.getByRole('button', { name: 'Confirm cancel' }));
-    await waitFor(() => expect(screen.getByText('Cancelled')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Cancelled', { selector: 'span' })).toBeInTheDocument());
   });
 
   it('shows empty state when user has no bookings', async () => {

@@ -22,8 +22,8 @@ function CityOptions({ options, city, itemRefs, onSelect, onMenuKeyDown }) {
   );
 }
 
-/** Accessible popover / mobile bottom-sheet city selector without native select. */
-export function CityMenu({ city, cities = [], onChange, compact = false }) {
+/** Accessible popover / mobile bottom-sheet city selector inside the AirHome pill. */
+export function CityMenu({ city, cities = [], onChange, compact = false, pill = false }) {
   const options = [{ value: '', label: 'All cities' }, ...cities.map((c) => ({ value: c, label: c }))];
   const { open, setOpen, wrapRef, btnRef, itemRefs, onMenuKeyDown } = useMenu(options.length);
   if (cities.length === 0) return null;
@@ -39,14 +39,16 @@ export function CityMenu({ city, cities = [], onChange, compact = false }) {
   };
 
   return (
-    <div ref={wrapRef} className="relative shrink-0">
-      <Button ref={btnRef} variant="plain" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="px-3 text-13 font-medium text-ink">
-        <Icon name="pin" size={16} className="text-muted" />
-        <span>{label}</span>
-        <Icon name="chevronDown" size={16} className="text-muted" />
+    <div ref={wrapRef} className={pill ? 'relative flex-1 min-w-0' : 'relative shrink-0'}>
+      <Button ref={btnRef} variant="plain" size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={pill ? 'w-full justify-start px-5 py-2 text-left' : 'px-3 text-13 font-medium text-ink'}>
+        {pill ? (
+          <span className="block truncate"><span className="block text-12 font-semibold text-ink">Where</span><span className="block text-13 font-normal text-muted truncate">{label}</span></span>
+        ) : (
+          <><Icon name="pin" size={16} className="text-muted" /><span>{label}</span><Icon name="chevronDown" size={16} className="text-muted" /></>
+        )}
       </Button>
       {open && !compact && (
-        <div role="menu" className="absolute right-0 mt-1.5 w-60 max-h-80 overflow-y-auto bg-surface border border-solid border-line rounded-10 shadow-hairline p-1 z-30">
+        <div role="menu" className="absolute left-0 mt-2 w-60 max-h-80 overflow-y-auto bg-surface border border-solid border-line rounded-12 shadow-seg p-1.5 z-30">
           <CityOptions options={options} city={city} itemRefs={itemRefs} onSelect={select} onMenuKeyDown={handleKey} />
         </div>
       )}

@@ -1,8 +1,7 @@
-import { CategoryTabs } from './CategoryTabs.jsx';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
 
-/** Shared public shell for user-facing discovery, detail, checkout, and booking pages. */
+/** Shared public shell matching AirHome / AirEvent white canvas and 1280px rhythm. */
 export function UserLayout({
   children,
   searchQuery = '',
@@ -10,22 +9,27 @@ export function UserLayout({
   city = '',
   cities = [],
   onCityChange,
+  datePreset = 'any',
+  onDateChange,
   category = 'all',
   onCategoryChange,
   showFilters = false,
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-bg text-ink">
+    <div className="min-h-screen flex flex-col bg-surface text-ink">
       <Header
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
         city={city}
         cities={cities}
         onCityChange={onCityChange}
+        datePreset={datePreset}
+        onDateChange={onDateChange}
+        category={category}
+        onCategoryChange={onCategoryChange}
         showFilters={showFilters}
       />
-      {showFilters && onCategoryChange && <CategoryTabs value={category} onChange={onCategoryChange} />}
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
       <Footer />
     </div>
   );
