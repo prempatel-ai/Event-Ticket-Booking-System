@@ -11,9 +11,10 @@ const CATEGORY_TONES = {
   movie: 'bg-brand-soft text-ink',
 };
 
-/** Typographic poster tile for an event (no stock photos or gradients). */
+/** Typographic poster tile for an event (no stock photos, raw codes, or gradients). */
 export function EventImage({ event, compact = false, className }) {
-  const tone = CATEGORY_TONES[event.category] || 'bg-chip text-ink';
+  const unavailable = event.hasStarted || event.isSoldOut || event.seatsAvailable === 0;
+  const tone = unavailable ? 'bg-chip text-muted' : (CATEGORY_TONES[event.category] || 'bg-chip text-ink');
   return (
     <div
       className={cx(
@@ -23,9 +24,8 @@ export function EventImage({ event, compact = false, className }) {
         layoutClass(className)
       )}
     >
-      <div className="flex items-center justify-between gap-2 text-11 font-semibold uppercase tracking-wider opacity-80">
-        <span>{CATEGORY_LABELS[event.category] || event.category}</span>
-        <span className="tabular-nums">{event.code}</span>
+      <div className="text-11 font-semibold uppercase tracking-wider opacity-80">
+        {CATEGORY_LABELS[event.category] || event.category}
       </div>
       <div className="text-22 font-bold tracking-tight">{initials(event.name)}</div>
     </div>

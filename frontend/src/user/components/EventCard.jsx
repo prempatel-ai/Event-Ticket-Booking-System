@@ -32,9 +32,9 @@ export function EventCard({ event }) {
         </div>
         <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-13">
           <span className="font-semibold text-ink tabular-nums">{priceLabel}</span>
-          <span className="text-12 text-muted tabular-nums">
-            {unavailable ? 'Unavailable' : `${event.seatsAvailable} left`}
-          </span>
+          {!unavailable && (
+            <span className="text-12 text-muted tabular-nums">{event.seatsAvailable} left</span>
+          )}
         </div>
       </Card>
     </Link>

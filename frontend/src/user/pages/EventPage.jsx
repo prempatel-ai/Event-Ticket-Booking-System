@@ -24,6 +24,7 @@ function EventDetailBody({ event }) {
             <span className="text-13 text-muted tabular-nums">
               {day} · {time}
             </span>
+            <span className="text-12 text-muted tabular-nums">· {event.code}</span>
           </div>
           <PageTitle>{event.name}</PageTitle>
           {event.description && <p className="text-14 text-ink-2 whitespace-pre-line">{event.description}</p>}
