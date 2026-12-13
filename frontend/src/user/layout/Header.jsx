@@ -27,20 +27,21 @@ function MobileHeaderRow({ showFilters, searchQuery, onSearchChange, city, citie
         </div>
       </div>
       {showFilters && (
-        <div className="px-4 pb-2.5 space-y-2">
-          <div className="flex items-center rounded-full border border-solid border-line-strong bg-surface shadow-hairline pl-2 pr-1">
-            <SearchField value={searchQuery} onChange={onSearchChange} />
+        <div className="px-4 pb-2.5 space-y-2.5">
+          <div className="flex items-center rounded-12 border border-solid border-field bg-surface shadow-hairline pl-1 pr-1 min-w-0">
+            <SearchField value={searchQuery} onChange={onSearchChange} className="min-w-0" />
+            <div className="h-5 w-px bg-line shrink-0" aria-hidden="true" />
             <CityMenu city={city} cities={cities} onChange={onCityChange} compact />
           </div>
           {onDateChange && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
               {MOBILE_DATES.map((opt) => (
                 <Button
                   key={opt.value}
                   variant={datePreset === opt.value ? 'primary' : 'ghost'}
                   size="sm"
                   onClick={() => onDateChange(opt.value)}
-                  className="shrink-0 min-h-8 h-8 px-3 rounded-full text-12"
+                  className="shrink-0 whitespace-nowrap min-h-8 h-8 px-3 rounded-10 text-12"
                 >
                   {opt.label}
                 </Button>

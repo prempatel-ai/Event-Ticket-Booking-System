@@ -16,7 +16,7 @@ const CATEGORY_ICONS = {
 export function CategoryTabs({ value, onChange }) {
   return (
     <nav aria-label="Event categories" className="bg-surface">
-      <div className="mx-auto flex max-w-[1280px] justify-start md:justify-center gap-5 sm:gap-9 md:gap-11 overflow-x-auto px-4 sm:px-10">
+      <div className="no-scrollbar mx-auto flex max-w-[1280px] justify-start md:justify-center gap-5 sm:gap-9 md:gap-11 overflow-x-auto px-4 sm:px-10">
         {CATEGORIES.map((cat) => {
           const active = value === cat;
           const href = cat === 'all' ? '/' : `/?category=${cat}`;

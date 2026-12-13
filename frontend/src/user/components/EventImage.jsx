@@ -36,9 +36,9 @@ function DateBadge({ startsAt }) {
   const pill = formatDatePill(startsAt);
   if (!pill) return null;
   return (
-    <div className="inline-flex flex-col items-center justify-center rounded-12 bg-surface px-2.5 py-1.5 shadow-hairline border border-solid border-line-soft leading-none min-w-[44px]">
-      <span className="text-[10px] font-bold uppercase tracking-wider text-brand">{pill.month}</span>
-      <span className="text-16 font-extrabold text-ink tabular-nums mt-0.5">{pill.day}</span>
+    <div className="inline-flex flex-col items-center justify-center rounded-10 sm:rounded-12 bg-surface px-2 py-1 sm:px-2.5 sm:py-1.5 shadow-hairline border border-solid border-line-soft leading-none min-w-[38px] sm:min-w-[44px]">
+      <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-brand">{pill.month}</span>
+      <span className="text-14 sm:text-16 font-extrabold text-ink tabular-nums mt-0.5">{pill.day}</span>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function EventImage({ event, compact = false, square = false, className }
   return (
     <div
       className={cx(
-        'relative overflow-hidden box-border flex flex-col justify-between rounded-16 p-4',
+        'relative overflow-hidden box-border flex flex-col justify-between rounded-12 sm:rounded-16 p-2.5 sm:p-4',
         sizeCls,
         !coverUrl && tone,
         layoutClass(className)
@@ -66,10 +66,10 @@ export function EventImage({ event, compact = false, square = false, className }
           className="absolute inset-0 w-full h-full object-cover"
         />
       )}
-      <div className="relative z-10 flex items-start justify-between gap-2">
+      <div className="relative z-10 flex items-start justify-between gap-1.5">
         <DateBadge startsAt={event.startsAt} />
         {event.category && (
-          <span className="rounded-full bg-surface/85 backdrop-blur-xs px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-ink">
+          <span className="rounded-8 bg-surface/90 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-ink whitespace-nowrap">
             {CATEGORY_LABELS[event.category] || event.category}
           </span>
         )}
