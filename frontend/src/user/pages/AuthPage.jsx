@@ -1,42 +1,64 @@
-import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { GoogleSignInButton } from '../../auth/GoogleSignInButton.jsx';
 import { useAuth } from '../../auth/useAuth.js';
-import { Button, Card, ErrorBanner, Field, Input, PageTitle, TextLink } from '../../ui/index.js';
-import { UserLayout } from '../layout/UserLayout.jsx';
+import { Button, Card, ErrorBanner, Field, Input, Logo, PageTitle, TextLink } from '../../ui/index.js';
+import { AuthLayout } from '../layout/AuthLayout.jsx';
 
 export function resolveSafeNext(rawNext) {
   if (!rawNext || typeof rawNext !== 'string') return '/';
   return rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
 }
 
-function AuthFields({ isRegister, form, setForm, fieldErrors }) {
+function PasswordInput({ value, onChange, isRegister }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input id="auth-password" type={show ? 'text' : 'password'} autoComplete={isRegister ? 'new-password' : 'current-password'} value={value} onChange={onChange} required className="w-full pr-11" />
+      <span className="absolute right-1 top-1">
+        <Button variant="plain" size="sm" iconOnly icon={show ? 'eyeOff' : 'eye'} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow((v) => !v)} className="h-9 w-9" />
+      </span>
+    </div>
+  );
+}
+
+function AuthFields({ isRegister, form, setForm, fieldErrors, firstRef }) {
   return (
     <>
       {isRegister && (
         <Field label="Name" htmlFor="auth-name" error={fieldErrors.name?.[0]}>
-          <Input id="auth-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+          <Input ref={firstRef} id="auth-name" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
         </Field>
       )}
       <Field label="Email" htmlFor="auth-email" error={fieldErrors.email?.[0]}>
-        <Input id="auth-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+        <Input ref={isRegister ? undefined : firstRef} id="auth-email" type="email" inputMode="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
       </Field>
-      <Field label="Password" htmlFor="auth-password" error={fieldErrors.password?.[0]}>
-        <Input id="auth-password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+      <Field label="Password" htmlFor="auth-password" hint={isRegister ? 'At least 8 characters.' : undefined} error={fieldErrors.password?.[0]}>
+        <PasswordInput isRegister={isRegister} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
       </Field>
     </>
   );
 }
 
-function AuthCard({ isRegister, form, setForm, fieldErrors, error, submitting, onSubmit }) {
+function AuthCard({ isRegister, form, setForm, fieldErrors, error, submitting, onSubmit, onGoogleSuccess, onGoogleError, firstRef }) {
+  const hasGoogle = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   return (
-    <Card className="p-6 space-y-5">
-      <PageTitle>{isRegister ? 'Create account' : 'Log in'}</PageTitle>
+    <Card className="p-8 rounded-16 border-line shadow-none space-y-5">
+      <div className="space-y-2">
+        <Logo collapsed />
+        <PageTitle className="text-28">{isRegister ? 'Create your account' : 'Welcome back'}</PageTitle>
+        <p className="text-15 text-muted">{isRegister ? 'Sign up to book tickets and manage your bookings.' : 'Log in to book tickets and manage your bookings.'}</p>
+      </div>
       {error && <ErrorBanner message={error} />}
+      {hasGoogle && (
+        <>
+          <GoogleSignInButton onSuccess={onGoogleSuccess} onError={onGoogleError} />
+          <div className="flex items-center gap-3 text-13 text-muted"><div className="h-px flex-1 bg-line" /><span>or</span><div className="h-px flex-1 bg-line" /></div>
+        </>
+      )}
       <form onSubmit={onSubmit} className="space-y-4">
-        <AuthFields isRegister={isRegister} form={form} setForm={setForm} fieldErrors={fieldErrors} />
-        <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
-          {submitting ? 'Please wait…' : isRegister ? 'Sign up' : 'Log in'}
-        </Button>
+        <AuthFields isRegister={isRegister} form={form} setForm={setForm} fieldErrors={fieldErrors} firstRef={firstRef} />
+        <Button type="submit" variant="primary" className="w-full" loading={submitting}>{isRegister ? 'Sign up' : 'Log in'}</Button>
       </form>
       <p className="text-13 text-muted text-center">
         {isRegister ? 'Already have an account? ' : 'New to EventHub? '}
@@ -46,27 +68,29 @@ function AuthCard({ isRegister, form, setForm, fieldErrors, error, submitting, o
   );
 }
 
-/** Public login and registration page with safe ?next= redirect handling. */
+/** Public login and registration page with Google Sign-In and safe ?next= redirect. */
 export function AuthPage({ mode = 'login' }) {
   const isRegister = mode === 'register';
-  const { login, register } = useAuth();
+  const { isAuthenticated, isAdmin, login, register } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const firstRef = useRef(null);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  const next = resolveSafeNext(searchParams.get('next'));
+
+  useEffect(() => { firstRef.current?.focus(); }, [isRegister]);
+  if (isAuthenticated) return <Navigate to={isAdmin && next === '/' ? '/admin' : next} replace />;
+  const finishAuth = (user) => navigate(user?.is_staff && next === '/' ? '/admin' : next, { replace: true });
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
     setError('');
     setFieldErrors({});
-    try {
-      const user = isRegister ? await register(form) : await login(form);
-      const next = resolveSafeNext(searchParams.get('next'));
-      navigate(user?.is_staff && next === '/' ? '/admin' : next, { replace: true });
-    } catch (err) {
+    try { finishAuth(isRegister ? await register(form) : await login(form)); } catch (err) {
       setFieldErrors(err.fields || {});
       setError(err.message || 'Authentication failed.');
       setSubmitting(false);
@@ -74,10 +98,8 @@ export function AuthPage({ mode = 'login' }) {
   };
 
   return (
-    <UserLayout>
-      <div className="mx-auto max-w-md py-6">
-        <AuthCard isRegister={isRegister} form={form} setForm={setForm} fieldErrors={fieldErrors} error={error} submitting={submitting} onSubmit={onSubmit} />
-      </div>
-    </UserLayout>
+    <AuthLayout>
+      <AuthCard isRegister={isRegister} form={form} setForm={setForm} fieldErrors={fieldErrors} error={error} submitting={submitting} onSubmit={onSubmit} onGoogleSuccess={finishAuth} onGoogleError={(err) => setError(err.message || 'Google sign-in failed.')} firstRef={firstRef} />
+    </AuthLayout>
   );
 }
