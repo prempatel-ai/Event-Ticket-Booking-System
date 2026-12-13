@@ -1,6 +1,7 @@
-import { EmptyState, ErrorBanner, InlineLoading, PageTitle } from '../../ui/index.js';
+import { EmptyState, ErrorBanner, PageTitle } from '../../ui/index.js';
 import { EventFilters } from '../components/EventFilters.jsx';
 import { EventGrid } from '../components/EventGrid.jsx';
+import { EventGridSkeleton } from '../components/skeletons/EventGridSkeleton.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 import { useHomeEvents } from './useHomeEvents.js';
 
@@ -26,11 +27,15 @@ export function HomePage() {
         </div>
         <EventFilters filters={filters} onChange={updateFilters} onReset={resetFilters} hasActiveFilters={active} />
         {error && <ErrorBanner message={error} onRetry={reload} />}
-        {loading && <InlineLoading label="Loading events…" />}
+        {loading && visible.length === 0 && <EventGridSkeleton />}
         {!loading && !error && visible.length === 0 && (
           <EmptyState message="No events match your filters." actionLabel={active ? 'Reset filters' : undefined} onAction={active ? resetFilters : undefined} />
         )}
-        {!loading && !error && visible.length > 0 && <EventGrid events={visible} />}
+        {!error && visible.length > 0 && (
+          <div aria-busy={loading} className={loading ? 'opacity-60 transition-opacity' : ''}>
+            <EventGrid events={visible} />
+          </div>
+        )}
       </div>
     </UserLayout>
   );

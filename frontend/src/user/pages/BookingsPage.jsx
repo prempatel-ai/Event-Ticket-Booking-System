@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync.js';
-import { EmptyState, ErrorBanner, InlineLoading, PageTitle } from '../../ui/index.js';
+import { EmptyState, ErrorBanner, PageTitle } from '../../ui/index.js';
 import { cancelBooking, listMyBookings } from '../api/userApi.js';
 import { BookingCard } from '../components/BookingCard.jsx';
 import { CancelBookingModal } from '../components/CancelBookingModal.jsx';
+import { BookingCardSkeleton } from '../components/skeletons/BookingCardSkeleton.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
 /** Protected user bookings list with real-time cancellation. */
@@ -35,7 +36,7 @@ export function BookingsPage() {
     <UserLayout>
       <div className="space-y-5">
         <PageTitle>My bookings</PageTitle>
-        {loading && <InlineLoading label="Loading bookings…" />}
+        {loading && <BookingCardSkeleton />}
         {error && <ErrorBanner message={error.message || 'Could not load bookings.'} onRetry={reload} />}
         {!loading && !error && bookings.length === 0 && (
           <EmptyState message="No bookings yet." actionLabel="Browse events" onAction={() => navigate('/')} />

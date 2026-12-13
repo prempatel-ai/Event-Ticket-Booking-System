@@ -41,6 +41,7 @@ export {
   SidebarRail,
 } from './SidebarParts.jsx';
 export { SidebarTrigger } from './SidebarTrigger.jsx';
+export { Skeleton, SkeletonGroup, SkeletonText } from './Skeleton.jsx';
 export { StatCard } from './StatCard.jsx';
 export { Stepper } from './Stepper.jsx';
 export { TabItem } from './TabItem.jsx';

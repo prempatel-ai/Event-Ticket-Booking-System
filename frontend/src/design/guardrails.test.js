@@ -162,11 +162,11 @@ describe('frontend design and code guardrails', () => {
     }
   });
 
-  test('user app has no stock photo URLs or gradient classes', () => {
+  test('user app has no stock photo URLs, gradient classes, shimmer, or backdrop-blur', () => {
     const userFiles = allSrcFiles().filter((p) => rel(p).startsWith('user/'));
     for (const file of userFiles) {
       const text = fs.readFileSync(file, 'utf8');
-      expect(/unsplash|pexels|bg-gradient-/.test(text), `Disallowed pattern in ${rel(file)}`).toBe(false);
+      expect(/unsplash|pexels|bg-gradient-|animate-shimmer|backdrop-blur/.test(text), `Disallowed pattern in ${rel(file)}`).toBe(false);
     }
   });
 });

@@ -2,10 +2,11 @@ import { Link, useParams } from 'react-router-dom';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Badge, ErrorBanner, InlineLoading, PageTitle } from '../../ui/index.js';
+import { Badge, ErrorBanner, PageTitle } from '../../ui/index.js';
 import { getEventDetail } from '../api/userApi.js';
 import { EventImage } from '../components/EventImage.jsx';
 import { LineupList } from '../components/LineupList.jsx';
+import { EventPageSkeleton } from '../components/skeletons/EventPageSkeleton.jsx';
 import { TicketBox } from '../components/TicketBox.jsx';
 import { VenueBlock } from '../components/VenueBlock.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
@@ -48,7 +49,7 @@ export function EventPage() {
         <Link to="/" className="inline-block text-13 font-medium text-brand no-underline hover:underline">
           ← Back to events
         </Link>
-        {loading && <InlineLoading label="Loading event…" />}
+        {loading && <EventPageSkeleton />}
         {error && <ErrorBanner message={error.message || 'Could not load event.'} onRetry={reload} />}
         {!loading && !error && event && <EventDetailBody event={event} />}
       </div>

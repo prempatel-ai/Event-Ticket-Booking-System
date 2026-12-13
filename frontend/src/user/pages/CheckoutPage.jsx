@@ -4,8 +4,9 @@ import { useAuth } from '../../auth/useAuth.js';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate, formatPrice } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
-import { Button, Card, ErrorBanner, InlineLoading, PageTitle, Stepper } from '../../ui/index.js';
+import { Button, Card, ErrorBanner, PageTitle, Stepper } from '../../ui/index.js';
 import { bookEvent, getEventDetail } from '../api/userApi.js';
+import { CheckoutSkeleton } from '../components/skeletons/CheckoutSkeleton.jsx';
 import { UserLayout } from '../layout/UserLayout.jsx';
 
 function parseTickets(raw) {
@@ -78,7 +79,7 @@ export function CheckoutPage() {
           ← Back to event
         </Link>
         <PageTitle>Review booking</PageTitle>
-        {loading && <InlineLoading label="Loading checkout…" />}
+        {loading && <CheckoutSkeleton />}
         {error && <ErrorBanner message={error.message || 'Could not load event.'} onRetry={reload} />}
         {!loading && !error && event && (
           <CheckoutSummary event={event} tickets={tickets} onTicketsChange={setTickets} submitting={submitting} submitError={submitError} onConfirm={onConfirm} />
