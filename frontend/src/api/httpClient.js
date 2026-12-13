@@ -1,3 +1,4 @@
+import { readSession } from '../auth/sessionStorage.js';
 import { ApiError } from './ApiError.js';
 
 export const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -7,7 +8,8 @@ const TOKEN_KEY = 'eventhub_access_token';
 const USER_KEY = 'eventhub_user';
 
 export function getAuthToken() {
-  return typeof localStorage !== 'undefined' ? localStorage.getItem(TOKEN_KEY) || '' : '';
+  if (typeof localStorage === 'undefined') return '';
+  return readSession()?.access || localStorage.getItem(TOKEN_KEY) || '';
 }
 
 export function getStoredUser() {
