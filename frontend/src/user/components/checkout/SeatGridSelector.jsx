@@ -21,39 +21,35 @@ function buildInitialSeats(isMovie, targetCount) {
   return available.slice(0, Math.min(10, Math.max(1, targetCount))).map((n) => `${row}${n}`);
 }
 
+function SeatCountOptions({ options, count, onSelect }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      {options.map((n) => (
+        <Button
+          key={n}
+          variant={count === n ? 'primary' : 'plain'}
+          size="sm"
+          aria-label={`${n} ${n === 1 ? 'seat' : 'seats'}`}
+          onClick={() => onSelect(n)}
+          className="w-9 h-9 min-h-0 px-0 rounded-full text-14 font-semibold"
+        >
+          {n}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function SeatCountModal({ open, initialCount, maxSelectable, priceLabel, sections, onConfirm, onClose }) {
   const [count, setCount] = useState(initialCount);
-  const options = useMemo(
-    () => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n <= maxSelectable),
-    [maxSelectable]
-  );
+  const options = useMemo(() => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n <= maxSelectable), [maxSelectable]);
 
   return (
     <Modal open={open} onClose={onClose} titleId="seat-count-modal-title">
       <div className="p-6 flex flex-col items-center gap-5 text-center">
-        <h2 id="seat-count-modal-title" className="m-0 text-20 font-bold text-ink">
-          How many seats?
-        </h2>
+        <h2 id="seat-count-modal-title" className="m-0 text-20 font-bold text-ink">How many seats?</h2>
         <SeatCountVehicle count={count} />
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {options.map((n) => {
-            const active = count === n;
-            return (
-              <button
-                key={n}
-                type="button"
-                aria-label={`${n} ${n === 1 ? 'seat' : 'seats'}`}
-                onClick={() => setCount(n)}
-                className={cx(
-                  'w-9 h-9 rounded-full text-14 font-semibold border-0 cursor-pointer transition-colors',
-                  active ? 'bg-brand text-surface' : 'bg-transparent text-ink hover:bg-chip'
-                )}
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
+        <SeatCountOptions options={options} count={count} onSelect={setCount} />
         <div className="w-full border-t border-b border-line-soft py-3 flex items-center justify-center gap-6 flex-wrap text-12">
           {sections.map((sec) => (
             <div key={sec.tier} className="flex flex-col items-center gap-0.5">
@@ -63,9 +59,7 @@ function SeatCountModal({ open, initialCount, maxSelectable, priceLabel, section
             </div>
           ))}
         </div>
-        <Button variant="primary" className="w-full min-h-11" onClick={() => onConfirm(count)}>
-          Select Seats
-        </Button>
+        <Button variant="primary" className="w-full min-h-11" onClick={() => onConfirm(count)}>Select Seats</Button>
       </div>
     </Modal>
   );
@@ -114,6 +108,25 @@ function SeatLegend() {
   );
 }
 
+function SeatMapCard({ desiredCount, isMovie, sections, priceLabel, selected, onOpenModal, onToggle }) {
+  return (
+    <Card className="p-6 rounded-12 space-y-5 overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 pb-2 border-0 border-b border-solid border-line-soft">
+        <div className="text-14 font-semibold text-ink">Select {desiredCount} {desiredCount === 1 ? 'seat' : 'seats'}</div>
+        <Button variant="ghost" size="sm" onClick={onOpenModal}>{desiredCount} {desiredCount === 1 ? 'seat' : 'seats'} · Change</Button>
+      </div>
+      <div className="mx-auto w-3/4 rounded-8 bg-ink py-2.5 text-center text-14 font-semibold text-surface">{isMovie ? 'All eyes this way' : 'Stage'}</div>
+      {sections.map((sec) => (
+        <div key={sec.tier} className="space-y-3">
+          <div className="text-13 font-bold text-ink">{sec.tier}, {priceLabel}</div>
+          <div className="space-y-2">{sec.rows.map((r) => <SeatRow key={r.label} row={r} selected={selected} onToggle={onToggle} />)}</div>
+        </div>
+      ))}
+      <SeatLegend />
+    </Card>
+  );
+}
+
 /** AirTheatre & AirMovie interactive seat grid selector with BookMyShow-style seat count modal. */
 export function SeatGridSelector({ event, tickets, onTicketsChange, onSummaryChange }) {
   const isMovie = event.category === 'movie';
@@ -124,18 +137,8 @@ export function SeatGridSelector({ event, tickets, onTicketsChange, onSummaryCha
   const [selected, setSelected] = useState(() => buildInitialSeats(isMovie, tickets));
   const priceLabel = event.price === 0 ? 'Free' : formatPrice(event.price);
 
-  const applySeats = (next) => {
-    setSelected(next);
-    onTicketsChange(next.length);
-    onSummaryChange?.(`Seats ${next.join(', ')}`);
-  };
-
-  const handleConfirmCount = (count) => {
-    setDesiredCount(count);
-    applySeats(buildInitialSeats(isMovie, count));
-    setModalOpen(false);
-  };
-
+  const applySeats = (next) => { setSelected(next); onTicketsChange(next.length); onSummaryChange?.(`Seats ${next.join(', ')}`); };
+  const handleConfirmCount = (count) => { setDesiredCount(count); applySeats(buildInitialSeats(isMovie, count)); setModalOpen(false); };
   const toggleSeat = (code) => {
     const exists = selected.includes(code);
     let next = exists ? selected.filter((s) => s !== code) : [...selected, code];
@@ -145,35 +148,8 @@ export function SeatGridSelector({ event, tickets, onTicketsChange, onSummaryCha
 
   return (
     <>
-      <SeatCountModal
-        open={modalOpen}
-        initialCount={desiredCount}
-        maxSelectable={maxSelectable}
-        priceLabel={priceLabel}
-        sections={sections}
-        onConfirm={handleConfirmCount}
-        onClose={() => setModalOpen(false)}
-      />
-      <Card className="p-6 rounded-12 space-y-5 overflow-x-auto">
-        <div className="flex items-center justify-between gap-3 pb-2 border-0 border-b border-solid border-line-soft">
-          <div className="text-14 font-semibold text-ink">
-            Select {desiredCount} {desiredCount === 1 ? 'seat' : 'seats'}
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => setModalOpen(true)}>
-            {desiredCount} {desiredCount === 1 ? 'seat' : 'seats'} · Change
-          </Button>
-        </div>
-        <div className="mx-auto w-3/4 rounded-8 bg-ink py-2.5 text-center text-14 font-semibold text-surface">
-          {isMovie ? 'All eyes this way' : 'Stage'}
-        </div>
-        {sections.map((sec) => (
-          <div key={sec.tier} className="space-y-3">
-            <div className="text-13 font-bold text-ink">{sec.tier}, {priceLabel}</div>
-            <div className="space-y-2">{sec.rows.map((r) => <SeatRow key={r.label} row={r} selected={selected} onToggle={toggleSeat} />)}</div>
-          </div>
-        ))}
-        <SeatLegend />
-      </Card>
+      <SeatCountModal open={modalOpen} initialCount={desiredCount} maxSelectable={maxSelectable} priceLabel={priceLabel} sections={sections} onConfirm={handleConfirmCount} onClose={() => setModalOpen(false)} />
+      <SeatMapCard desiredCount={desiredCount} isMovie={isMovie} sections={sections} priceLabel={priceLabel} selected={selected} onOpenModal={() => setModalOpen(true)} onToggle={toggleSeat} />
     </>
   );
 }

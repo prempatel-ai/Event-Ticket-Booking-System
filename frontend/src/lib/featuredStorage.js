@@ -1,46 +1,25 @@
-const EVENT_NAME = 'eventhub:featured';
+import { createListStore } from './listStorage.js';
+
 const STORAGE_KEY = 'eventhub.featured_events';
+const store = createListStore({
+  eventName: 'eventhub:featured',
+  parseItem: (v) => {
+    const s = String(v);
+    return s || null;
+  },
+});
 
 /** Read raw serialized featured event IDs from localStorage. */
-export function readFeaturedRaw() {
-  try {
-    return localStorage.getItem(STORAGE_KEY) || '[]';
-  } catch {
-    return '[]';
-  }
-}
+export const readFeaturedRaw = () => store.readRaw(STORAGE_KEY);
 
 /** Parse raw featured JSON into string IDs. */
-export function parseFeatured(raw) {
-  try {
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(String).filter(Boolean) : [];
-  } catch {
-    return [];
-  }
-}
+export const parseFeatured = store.parse;
 
 /** Read featured event IDs from localStorage. */
-export function readFeatured() {
-  return parseFeatured(readFeaturedRaw());
-}
+export const readFeatured = () => store.read(STORAGE_KEY);
 
 /** Persist featured event IDs and notify same-tab subscribers. */
-export function writeFeatured(ids) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
-  } catch {
-    // ignore storage quota errors
-  }
-  window.dispatchEvent(new CustomEvent(EVENT_NAME));
-}
+export const writeFeatured = (ids) => store.write(STORAGE_KEY, ids);
 
 /** Subscribe to same-tab and cross-tab featured updates. */
-export function subscribeFeatured(onChange) {
-  window.addEventListener(EVENT_NAME, onChange);
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener(EVENT_NAME, onChange);
-    window.removeEventListener('storage', onChange);
-  };
-}
+export const subscribeFeatured = store.subscribe;

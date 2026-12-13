@@ -52,103 +52,95 @@ function BookingsSummary({ rows }) {
   );
 }
 
+function BookingsFilterBar({ tab, setTab, search, setSearch, tabOptions }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Segmented label="Filter bookings" options={tabOptions} value={tab} onChange={setTab} />
+      <div className="w-full sm:w-64">
+        <Input
+          aria-label="Search bookings"
+          placeholder="Search event or code…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+    </div>
+  );
+}
+
+function BookingsList({ bookings, loading, hasData, error, tab, search, onRetry, onReset, onRequestCancel }) {
+  if (loading && !hasData) return <BookingCardSkeleton />;
+  if (error && !hasData) return <ErrorBanner message={error.message || 'Could not load bookings.'} onRetry={onRetry} />;
+  if ((!loading || hasData) && !error && bookings.length === 0) {
+    const empty = tab === 'all' && !search;
+    return (
+      <EmptyState
+        message={empty ? 'No bookings yet.' : 'No bookings match your filters.'}
+        actionLabel={empty ? 'Browse events' : 'Reset filters'}
+        onAction={onReset}
+      />
+    );
+  }
+  return (
+    <div className={loading ? 'space-y-4 opacity-60 transition-opacity' : 'space-y-4'}>
+      {bookings.map((b) => <BookingCard key={b.id} booking={b} onRequestCancel={onRequestCancel} />)}
+    </div>
+  );
+}
+
+function useCancelDialog(reload) {
+  const [target, setTarget] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [cancelError, setCancelError] = useState('');
+
+  const confirmCancel = async (bookingId) => {
+    setSubmitting(true);
+    setCancelError('');
+    try { await cancelBooking(bookingId); setTarget(null); reload(); }
+    catch (err) { setCancelError(err.message || 'Could not cancel booking.'); }
+    finally { setSubmitting(false); }
+  };
+
+  return {
+    target, submitting, cancelError,
+    openCancel: (item) => { setCancelError(''); setTarget(item); },
+    closeCancel: () => setTarget(null),
+    confirmCancel,
+  };
+}
+
 /** AirBookings protected user bookings list with summary stats, segmented tabs, search, and QR passes. */
 export function BookingsPage() {
   const navigate = useNavigate();
   const { data, loading, error, reload } = useAsync(listMyBookings, []);
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
-  const [target, setTarget] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [cancelError, setCancelError] = useState('');
-  const allRows = data ?? [];
+  const cancel = useCancelDialog(reload);
+  const allRows = useMemo(() => data ?? [], [data]);
   const bookings = useMemo(() => filterBookings(allRows, tab, search), [allRows, tab, search]);
-
   const tabOptions = useMemo(
-    () =>
-      TABS.map((t) => ({
-        value: t.id,
-        label: `${t.label} ${filterBookings(allRows, t.id).length}`,
-      })),
+    () => TABS.map((t) => ({ value: t.id, label: `${t.label} ${filterBookings(allRows, t.id).length}` })),
     [allRows]
   );
-
-  const handleConfirmCancel = async (bookingId) => {
-    setSubmitting(true);
-    setCancelError('');
-    try {
-      await cancelBooking(bookingId);
-      setTarget(null);
-      reload();
-    } catch (err) {
-      setCancelError(err.message || 'Could not cancel booking.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <UserLayout>
       <div className="mx-auto max-w-[1120px] space-y-6">
         <div className="flex items-center justify-between gap-4">
           <PageTitle className="text-30">My bookings</PageTitle>
-          <Button variant="ghost" size="sm" onClick={reload}>
-            Refresh
-          </Button>
+          <Button variant="ghost" size="sm" onClick={reload}>Refresh</Button>
         </div>
         {data && <BookingsSummary rows={allRows} />}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Segmented
-            label="Filter bookings"
-            options={tabOptions}
-            value={tab}
-            onChange={setTab}
-          />
-          <div className="w-full sm:w-64">
-            <Input
-              aria-label="Search bookings"
-              placeholder="Search event or code…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-        </div>
-        {loading && !data && <BookingCardSkeleton />}
-        {error && !data && <ErrorBanner message={error.message || 'Could not load bookings.'} onRetry={reload} />}
-        {(!loading || data) && !error && bookings.length === 0 && (
-          <EmptyState
-            message={tab === 'all' && !search ? 'No bookings yet.' : 'No bookings match your filters.'}
-            actionLabel={tab === 'all' && !search ? 'Browse events' : 'Reset filters'}
-            onAction={() => {
-              if (tab === 'all' && !search) navigate('/');
-              else {
-                setTab('all');
-                setSearch('');
-              }
-            }}
-          />
-        )}
-        {bookings.length > 0 && (
-          <div className={loading ? 'space-y-4 opacity-60 transition-opacity' : 'space-y-4'}>
-            {bookings.map((b) => (
-              <BookingCard
-                key={b.id}
-                booking={b}
-                onRequestCancel={(item) => {
-                  setCancelError('');
-                  setTarget(item);
-                }}
-              />
-            ))}
-          </div>
-        )}
+        <BookingsFilterBar tab={tab} setTab={setTab} search={search} setSearch={setSearch} tabOptions={tabOptions} />
+        <BookingsList
+          bookings={bookings} loading={loading} hasData={Boolean(data)} error={error}
+          tab={tab} search={search} onRetry={reload} onRequestCancel={cancel.openCancel}
+          onReset={() => (tab === 'all' && !search ? navigate('/') : (setTab('all'), setSearch('')))}
+        />
       </div>
       <CancelBookingModal
-        booking={target}
-        submitting={submitting}
-        error={cancelError}
-        onClose={() => setTarget(null)}
-        onConfirm={handleConfirmCancel}
+        booking={cancel.target} submitting={cancel.submitting} error={cancel.cancelError}
+        onClose={cancel.closeCancel} onConfirm={cancel.confirmCancel}
       />
     </UserLayout>
   );

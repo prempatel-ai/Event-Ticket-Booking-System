@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { cx } from '../../../lib/cx.js';
 import { formatPrice } from '../../../lib/format.js';
-import { Button, Card, Stepper } from '../../../ui/index.js';
+import { Button, Card } from '../../../ui/index.js';
+import { TierOptionRow } from './TierOptionRow.jsx';
 
 const ZONES = [
   { id: 'fan_pit', name: 'Fan pit', desc: 'Standing, closest to the stage', widthCls: 'w-1/2', padCls: 'py-6' },
@@ -35,19 +36,6 @@ function ZoneMap({ zoneId, onPick }) {
   );
 }
 
-function ZoneRow({ zone, active, priceLabel, tickets, maxSeats, onPick, onTicketsChange }) {
-  return (
-    <div className={cx('flex flex-wrap items-center justify-between gap-4 rounded-12 border-2 border-solid p-4', active ? 'border-brand bg-brand-row' : 'border-line bg-surface')}>
-      <Button variant="plain" onClick={() => onPick(zone)} className="min-w-0 flex-1 flex-col items-start text-left px-0">
-        <span className="text-17 font-semibold text-ink">{zone.name}</span>
-        <span className="text-13 font-normal text-muted">{zone.desc}</span>
-      </Button>
-      <div className="text-18 font-bold text-ink tabular-nums">{priceLabel}</div>
-      {active && <Stepper value={tickets} onChange={onTicketsChange} min={1} max={maxSeats} label={zone.name} />}
-    </div>
-  );
-}
-
 /** AirConcert visual zone map + zone quantity selector. */
 export function ConcertSelector({ event, tickets, onTicketsChange, onSummaryChange }) {
   const [zoneId, setZoneId] = useState('fan_pit');
@@ -59,9 +47,9 @@ export function ConcertSelector({ event, tickets, onTicketsChange, onSummaryChan
       <ZoneMap zoneId={zoneId} onPick={pickZone} />
       <Card className="p-6 rounded-12 space-y-3">
         {ZONES.map((z) => (
-          <ZoneRow
+          <TierOptionRow
             key={z.id}
-            zone={z}
+            option={z}
             active={z.id === zoneId}
             priceLabel={priceLabel}
             tickets={tickets}

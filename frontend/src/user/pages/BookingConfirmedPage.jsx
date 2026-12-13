@@ -56,6 +56,36 @@ function ConfirmationHeader({ booking }) {
   );
 }
 
+function TicketPassNumbers({ tickets, unit, total }) {
+  return (
+    <div className="grid grid-cols-3 gap-3 border-t border-line-soft pt-4 text-14">
+      <div>
+        <Muted size={12}>Tickets</Muted>
+        <div className="font-bold text-ink tabular-nums mt-0.5">{tickets}</div>
+      </div>
+      <div>
+        <Muted size={12}>Price each</Muted>
+        <div className="font-bold text-ink tabular-nums mt-0.5">{unit}</div>
+      </div>
+      <div className="text-right">
+        <Muted size={12}>Total paid</Muted>
+        <div className="font-bold text-ink tabular-nums mt-0.5">{total}</div>
+      </div>
+    </div>
+  );
+}
+
+function TicketPassQrStub({ reference, used, cancelled }) {
+  const hint = used ? 'Checked in at gate' : cancelled ? 'Booking cancelled' : 'Scan this QR code at the venue';
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 p-6 bg-canvas-alt/60 border-0 border-t sm:border-t-0 sm:border-l border-dashed border-line text-center">
+      <TicketQR value={reference} used={used || cancelled} size={152} />
+      <div className="text-14 font-bold tracking-wider text-ink tabular-nums">{reference}</div>
+      <Muted size={12}>{hint}</Muted>
+    </div>
+  );
+}
+
 function TicketPassCard({ booking, day, time, total, now }) {
   const used = Boolean(booking.checkedInAt);
   const cancelled = booking.status === 'cancelled';
@@ -68,42 +98,41 @@ function TicketPassCard({ booking, day, time, total, now }) {
           <EventImage event={booking.event} compact />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <TicketStatusBadge booking={booking} now={now} />
-            <span className="text-13 font-bold tracking-wider text-muted tabular-nums">
-              {booking.reference}
-            </span>
+            <span className="text-13 font-bold tracking-wider text-muted tabular-nums">{booking.reference}</span>
           </div>
           <div>
             <h2 className="m-0 text-20 font-bold text-ink">{booking.event.name}</h2>
-            <p className="mt-1 mb-0 text-14 text-muted tabular-nums">
-              {day}, {time} · {booking.event.venue}
-            </p>
+            <p className="mt-1 mb-0 text-14 text-muted tabular-nums">{day}, {time} · {booking.event.venue}</p>
           </div>
-          <div className="grid grid-cols-3 gap-3 border-t border-line-soft pt-4 text-14">
-            <div>
-              <Muted size={12}>Tickets</Muted>
-              <div className="font-bold text-ink tabular-nums mt-0.5">{booking.tickets}</div>
-            </div>
-            <div>
-              <Muted size={12}>Price each</Muted>
-              <div className="font-bold text-ink tabular-nums mt-0.5">{unit}</div>
-            </div>
-            <div className="text-right">
-              <Muted size={12}>Total paid</Muted>
-              <div className="font-bold text-ink tabular-nums mt-0.5">{total}</div>
-            </div>
-          </div>
+          <TicketPassNumbers tickets={booking.tickets} unit={unit} total={total} />
         </div>
-        <div className="flex flex-col items-center justify-center gap-3 p-6 bg-canvas-alt/60 border-0 border-t sm:border-t-0 sm:border-l border-dashed border-line text-center">
-          <TicketQR value={booking.reference} used={used || cancelled} size={152} />
-          <div className="text-14 font-bold tracking-wider text-ink tabular-nums">
-            {booking.reference}
-          </div>
-          <Muted size={12}>
-            {used ? 'Checked in at gate' : cancelled ? 'Booking cancelled' : 'Scan this QR code at the venue'}
-          </Muted>
-        </div>
+        <TicketPassQrStub reference={booking.reference} used={used} cancelled={cancelled} />
       </div>
     </Card>
+  );
+}
+
+function PassDetailsList({ reference, booked }) {
+  return (
+    <div className="space-y-3">
+      <SectionTitle>Pass details</SectionTitle>
+      <div className="space-y-2 text-13">
+        <div className="flex justify-between gap-2">
+          <span className="text-muted">Reference</span>
+          <span className="font-semibold text-ink tabular-nums">{reference}</span>
+        </div>
+        {booked && (
+          <div className="flex justify-between gap-2">
+            <span className="text-muted">Booked on</span>
+            <span className="font-medium text-ink tabular-nums">{booked.day}, {booked.time}</span>
+          </div>
+        )}
+        <div className="flex justify-between gap-2">
+          <span className="text-muted">Entry gates</span>
+          <span className="font-medium text-ink">Open 30 mins prior</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -120,25 +149,7 @@ function ManageSidebar({ booking, now }) {
 
   return (
     <Card className="p-6 rounded-16 shadow-seg space-y-5">
-      <div className="space-y-3">
-        <SectionTitle>Pass details</SectionTitle>
-        <div className="space-y-2 text-13">
-          <div className="flex justify-between gap-2">
-            <span className="text-muted">Reference</span>
-            <span className="font-semibold text-ink tabular-nums">{booking.reference}</span>
-          </div>
-          {booked && (
-            <div className="flex justify-between gap-2">
-              <span className="text-muted">Booked on</span>
-              <span className="font-medium text-ink tabular-nums">{booked.day}, {booked.time}</span>
-            </div>
-          )}
-          <div className="flex justify-between gap-2">
-            <span className="text-muted">Entry gates</span>
-            <span className="font-medium text-ink">Open 30 mins prior</span>
-          </div>
-        </div>
-      </div>
+      <PassDetailsList reference={booking.reference} booked={booked} />
       <div className="flex flex-col gap-2.5 border-t border-line-soft pt-4">
         <Button variant="primary" className="w-full min-h-11 rounded-full" onClick={() => navigate('/bookings')}>
           View my bookings

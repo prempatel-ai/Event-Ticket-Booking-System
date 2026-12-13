@@ -51,6 +51,17 @@ function NotificationItem({ item, onRead }) {
   );
 }
 
+function NotifEmptyState() {
+  return (
+    <div className="px-4 py-8 flex flex-col items-center gap-2 text-center">
+      <span className="w-10 h-10 rounded-full bg-canvas-alt grid place-items-center text-muted">
+        <Icon name="bell" size={18} />
+      </span>
+      <Muted size={13}>You’re all caught up. No notifications yet.</Muted>
+    </div>
+  );
+}
+
 function UserNotifPopover({ items, unreadCount, onMarkAllRead, onMarkOne, onClose }) {
   return (
     <div
@@ -62,31 +73,16 @@ function UserNotifPopover({ items, unreadCount, onMarkAllRead, onMarkOne, onClos
           <span className="text-14 font-bold text-ink">Notifications</span>
           {unreadCount > 0 && <Badge tone="ps">{unreadCount} new</Badge>}
         </div>
-        {unreadCount > 0 && (
-          <Button variant="ghost" size="sm" onClick={onMarkAllRead}>
-            Mark all read
-          </Button>
-        )}
+        {unreadCount > 0 && <Button variant="ghost" size="sm" onClick={onMarkAllRead}>Mark all read</Button>}
       </div>
       <div className="flex flex-col gap-1 p-2 max-h-96 overflow-y-auto">
-        {items.length === 0 ? (
-          <div className="px-4 py-8 flex flex-col items-center gap-2 text-center">
-            <span className="w-10 h-10 rounded-full bg-canvas-alt grid place-items-center text-muted">
-              <Icon name="bell" size={18} />
-            </span>
-            <Muted size={13}>You’re all caught up. No notifications yet.</Muted>
-          </div>
-        ) : (
-          items.map((n) => <NotificationItem key={n.id} item={n} onRead={onMarkOne} />)
-        )}
+        {items.length === 0 ? <NotifEmptyState /> : items.map((n) => (
+          <NotificationItem key={n.id} item={n} onRead={onMarkOne} />
+        ))}
       </div>
       {items.length > 0 && (
         <div className="border-0 border-t border-solid border-line-soft px-4 py-2.5 bg-canvas-alt/50 text-center">
-          <Link
-            to="/bookings"
-            onClick={onClose}
-            className="text-13 font-semibold text-brand no-underline hover:underline"
-          >
+          <Link to="/bookings" onClick={onClose} className="text-13 font-semibold text-brand no-underline hover:underline">
             View my bookings
           </Link>
         </div>
@@ -95,39 +91,28 @@ function UserNotifPopover({ items, unreadCount, onMarkAllRead, onMarkOne, onClos
   );
 }
 
-/** User-side notification bell + dropdown showing event cancellation alerts for booked users. */
-export function UserNotifications() {
-  const { isAuthenticated } = useAuth();
+function useUserNotifications(isAuthenticated) {
   const [state, setState] = useState({ unreadCount: 0, items: [] });
 
-  const load = useCallback(async () => {
+  const reload = useCallback(async () => {
     if (!isAuthenticated) return;
     const res = await listMyNotifications();
     setState(res);
   }, [isAuthenticated]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!isAuthenticated) return undefined;
+    let active = true;
+    listMyNotifications().then((res) => { if (active) setState(res); });
+    return () => { active = false; };
+  }, [isAuthenticated]);
 
-  const { open, setOpen, wrapRef, btnRef } = useMenu(state.items.length);
-
-  if (!isAuthenticated) return null;
-
-  const toggle = () => {
-    if (!open) load();
-    setOpen((v) => !v);
-  };
-
-  const handleMarkAllRead = async () => {
+  const markAllRead = async () => {
     await markMyNotificationsRead();
-    setState((prev) => ({
-      unreadCount: 0,
-      items: prev.items.map((it) => ({ ...it, isRead: true })),
-    }));
+    setState((prev) => ({ unreadCount: 0, items: prev.items.map((it) => ({ ...it, isRead: true })) }));
   };
 
-  const handleMarkOne = async (id) => {
+  const markOne = async (id) => {
     await markMyNotificationsRead(id);
     setState((prev) => {
       const items = prev.items.map((it) => (it.id === id ? { ...it, isRead: true } : it));
@@ -135,33 +120,31 @@ export function UserNotifications() {
     });
   };
 
+  return { state, reload, markAllRead, markOne };
+}
+
+/** User-side notification bell + dropdown showing event cancellation alerts for booked users. */
+export function UserNotifications() {
+  const { isAuthenticated } = useAuth();
+  const { state, reload, markAllRead, markOne } = useUserNotifications(isAuthenticated);
+  const { open, setOpen, wrapRef, btnRef } = useMenu(state.items.length);
+
+  if (!isAuthenticated) return null;
+
   return (
     <div ref={wrapRef} className="relative">
       <Button
-        ref={btnRef}
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon="bell"
-        iconSize={18}
-        aria-label="Notifications"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={toggle}
+        ref={btnRef} variant="ghost" size="sm" iconOnly icon="bell" iconSize={18}
+        aria-label="Notifications" aria-haspopup="menu" aria-expanded={open}
+        onClick={() => { if (!open) reload(); setOpen((v) => !v); }}
       />
       {state.unreadCount > 0 && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand"
-        />
+        <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand" />
       )}
       {open && (
         <UserNotifPopover
-          items={state.items}
-          unreadCount={state.unreadCount}
-          onMarkAllRead={handleMarkAllRead}
-          onMarkOne={handleMarkOne}
-          onClose={() => setOpen(false)}
+          items={state.items} unreadCount={state.unreadCount}
+          onMarkAllRead={markAllRead} onMarkOne={markOne} onClose={() => setOpen(false)}
         />
       )}
     </div>

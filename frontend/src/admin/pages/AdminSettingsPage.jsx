@@ -56,6 +56,77 @@ const SECTIONS = [
   { id: 'notifications', label: 'Notifications' },
 ];
 
+function SettingsNav({ section, onSelect }) {
+  return (
+    <Card padding="sm" className="flex lg:flex-col gap-1 overflow-x-auto">
+      {SECTIONS.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          onClick={() => onSelect(s.id)}
+          className={`text-left px-3 py-2 rounded-8 border-0 text-14 font-medium cursor-pointer whitespace-nowrap font-sans transition-colors ${
+            section === s.id ? 'bg-brand-soft text-brand-ink font-semibold' : 'bg-transparent text-ink-2 hover:bg-canvas-alt'
+          }`}
+        >
+          {s.label}
+        </button>
+      ))}
+    </Card>
+  );
+}
+
+function GateCheckinSection({ form, updateField }) {
+  return (
+    <Card className="flex flex-col">
+      <div className="pb-2">
+        <SectionTitle>Gate check-in</SectionTitle>
+        <Muted size={13} className="mt-0.5">Defaults applied immediately when you open the Gate check-in scanner.</Muted>
+      </div>
+      <SettingRow
+        htmlFor="default-gate" title="Default check-in gate"
+        description="Pre-selected entry gate when opening Gate check-in."
+        control={<Select id="default-gate" options={CHECKIN_GATES} value={form.defaultGate} onChange={(e) => updateField('defaultGate', e.target.value)} className="w-36" />}
+      />
+      <SettingRow
+        htmlFor="default-scan-mode" title="Default scanner mode"
+        description="Start Gate check-in in camera QR mode or manual ticket code lookup."
+        control={<Select id="default-scan-mode" options={SCAN_MODES} value={form.defaultScanMode} onChange={(e) => updateField('defaultScanMode', e.target.value)} className="w-36" />}
+      />
+      <SettingRow
+        htmlFor="currency-tz" title="Currency & timezone"
+        description="Formatting used across revenue charts and event schedules."
+        control={<span className="inline-flex items-center px-3 py-1.5 rounded-8 bg-canvas-alt border border-solid border-line-soft text-13 font-medium text-ink-2">INR (₹) · IST</span>}
+      />
+    </Card>
+  );
+}
+
+function NotificationsSection({ form, updateField }) {
+  return (
+    <Card className="flex flex-col">
+      <div className="pb-2">
+        <SectionTitle>Notifications</SectionTitle>
+        <Muted size={13} className="mt-0.5">Filter which live events appear in your admin notification bell.</Muted>
+      </div>
+      <SettingRow
+        htmlFor="notify-bookings" title="New ticket bookings"
+        description="Show confirmed guest orders in the notification bell."
+        control={<ToggleSwitch id="notify-bookings" label="New ticket bookings" checked={form.notifyBookings} onChange={(v) => updateField('notifyBookings', v)} />}
+      />
+      <SettingRow
+        htmlFor="notify-cancel" title="Booking cancellations & refunds"
+        description="Show guest cancellations and seat releases in the notification bell."
+        control={<ToggleSwitch id="notify-cancel" label="Booking cancellations & refunds" checked={form.notifyCancellations} onChange={(v) => updateField('notifyCancellations', v)} />}
+      />
+      <SettingRow
+        htmlFor="notify-events" title="Event updates & publishes"
+        description="Show newly published events in the notification bell."
+        control={<ToggleSwitch id="notify-events" label="Event updates & publishes" checked={form.notifyEvents} onChange={(v) => updateField('notifyEvents', v)} />}
+      />
+    </Card>
+  );
+}
+
 /** Modern structured admin settings page where every preference directly controls app behavior. */
 export function AdminSettingsPage() {
   const { showToast } = useToast();
@@ -70,152 +141,21 @@ export function AdminSettingsPage() {
     });
   };
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    saveAdminSettings(form);
-    showToast({ message: 'Settings saved' });
-  };
-
-  const handleReset = () => {
-    setForm(resetAdminSettings());
-    showToast({ message: 'Settings reset to defaults' });
-  };
-
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Settings"
         actions={
-          <Button variant="ghost" onClick={handleReset}>
+          <Button variant="ghost" onClick={() => { setForm(resetAdminSettings()); showToast({ message: 'Settings reset to defaults' }); }}>
             Reset defaults
           </Button>
         }
       />
-
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-        <Card padding="sm" className="flex lg:flex-col gap-1 overflow-x-auto">
-          {SECTIONS.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSection(s.id)}
-              className={`text-left px-3 py-2 rounded-8 border-0 text-14 font-medium cursor-pointer whitespace-nowrap font-sans transition-colors ${
-                section === s.id
-                  ? 'bg-brand-soft text-brand-ink font-semibold'
-                  : 'bg-transparent text-ink-2 hover:bg-canvas-alt'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </Card>
-
-        <form onSubmit={handleSave} className="lg:col-span-3 flex flex-col gap-6">
-          {(section === 'all' || section === 'checkin') && (
-            <Card className="flex flex-col">
-              <div className="pb-2">
-                <SectionTitle>Gate check-in</SectionTitle>
-                <Muted size={13} className="mt-0.5">
-                  Defaults applied immediately when you open the Gate check-in scanner.
-                </Muted>
-              </div>
-
-              <SettingRow
-                htmlFor="default-gate"
-                title="Default check-in gate"
-                description="Pre-selected entry gate when opening Gate check-in."
-                control={
-                  <Select
-                    id="default-gate"
-                    options={CHECKIN_GATES}
-                    value={form.defaultGate}
-                    onChange={(e) => updateField('defaultGate', e.target.value)}
-                    className="w-36"
-                  />
-                }
-              />
-
-              <SettingRow
-                htmlFor="default-scan-mode"
-                title="Default scanner mode"
-                description="Start Gate check-in in camera QR mode or manual ticket code lookup."
-                control={
-                  <Select
-                    id="default-scan-mode"
-                    options={SCAN_MODES}
-                    value={form.defaultScanMode}
-                    onChange={(e) => updateField('defaultScanMode', e.target.value)}
-                    className="w-36"
-                  />
-                }
-              />
-
-              <SettingRow
-                htmlFor="currency-tz"
-                title="Currency & timezone"
-                description="Formatting used across revenue charts and event schedules."
-                control={
-                  <span className="inline-flex items-center px-3 py-1.5 rounded-8 bg-canvas-alt border border-solid border-line-soft text-13 font-medium text-ink-2">
-                    INR (₹) · IST
-                  </span>
-                }
-              />
-            </Card>
-          )}
-
-          {(section === 'all' || section === 'notifications') && (
-            <Card className="flex flex-col">
-              <div className="pb-2">
-                <SectionTitle>Notifications</SectionTitle>
-                <Muted size={13} className="mt-0.5">
-                  Filter which live events appear in your admin notification bell.
-                </Muted>
-              </div>
-
-              <SettingRow
-                htmlFor="notify-bookings"
-                title="New ticket bookings"
-                description="Show confirmed guest orders in the notification bell."
-                control={
-                  <ToggleSwitch
-                    id="notify-bookings"
-                    label="New ticket bookings"
-                    checked={form.notifyBookings}
-                    onChange={(v) => updateField('notifyBookings', v)}
-                  />
-                }
-              />
-
-              <SettingRow
-                htmlFor="notify-cancel"
-                title="Booking cancellations & refunds"
-                description="Show guest cancellations and seat releases in the notification bell."
-                control={
-                  <ToggleSwitch
-                    id="notify-cancel"
-                    label="Booking cancellations & refunds"
-                    checked={form.notifyCancellations}
-                    onChange={(v) => updateField('notifyCancellations', v)}
-                  />
-                }
-              />
-
-              <SettingRow
-                htmlFor="notify-events"
-                title="Event updates & publishes"
-                description="Show newly published events in the notification bell."
-                control={
-                  <ToggleSwitch
-                    id="notify-events"
-                    label="Event updates & publishes"
-                    checked={form.notifyEvents}
-                    onChange={(v) => updateField('notifyEvents', v)}
-                  />
-                }
-              />
-            </Card>
-          )}
-
+        <SettingsNav section={section} onSelect={setSection} />
+        <form onSubmit={(e) => { e.preventDefault(); saveAdminSettings(form); showToast({ message: 'Settings saved' }); }} className="lg:col-span-3 flex flex-col gap-6">
+          {(section === 'all' || section === 'checkin') && <GateCheckinSection form={form} updateField={updateField} />}
+          {(section === 'all' || section === 'notifications') && <NotificationsSection form={form} updateField={updateField} />}
           <div className="flex items-center justify-end gap-3">
             <Button type="submit">Save changes</Button>
           </div>

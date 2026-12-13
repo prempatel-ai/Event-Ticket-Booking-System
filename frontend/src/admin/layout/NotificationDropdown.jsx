@@ -79,14 +79,8 @@ function NotificationPopover({ items, unread, onMarkRead, onClose }) {
   );
 }
 
-/** Bell trigger and dropdown popover showing recent EventHub activity notifications. */
-export function NotificationDropdown() {
-  const [seenId, setSeenId] = useState(readSeenId);
-  const [prefs, setPrefs] = useState(loadAdminSettings);
-  useEffect(() => subscribeAdminSettings(() => setPrefs(loadAdminSettings())), []);
-
-  const { data, reload } = useAsync(() => adminApi.activity.list({ limit: 15 }), []);
-  const items = (data || [])
+function filterNotifications(data, prefs) {
+  return (data || [])
     .filter((item) => {
       if (item.type === 'booking' && !prefs.notifyBookings) return false;
       if (item.type === 'cancellation' && !prefs.notifyCancellations) return false;
@@ -94,53 +88,40 @@ export function NotificationDropdown() {
       return true;
     })
     .slice(0, 6);
+}
+
+/** Bell trigger and dropdown popover showing recent EventHub activity notifications. */
+export function NotificationDropdown() {
+  const [seenId, setSeenId] = useState(readSeenId);
+  const [prefs, setPrefs] = useState(loadAdminSettings);
+  useEffect(() => subscribeAdminSettings(() => setPrefs(loadAdminSettings())), []);
+
+  const { data, reload } = useAsync(() => adminApi.activity.list({ limit: 15 }), []);
+  const items = filterNotifications(data, prefs);
   const latestId = items[0]?.id || '';
   const unread = Boolean(latestId && latestId !== seenId);
   const { open, setOpen, wrapRef, btnRef } = useMenu(items.length);
 
   const markRead = () => {
-    if (latestId) {
-      writeSeenId(latestId);
-      setSeenId(latestId);
-    }
-  };
-
-  const toggle = () => {
-    if (!open) reload();
-    setOpen((v) => !v);
-  };
-
-  const close = () => {
-    markRead();
-    setOpen(false);
+    if (!latestId) return;
+    writeSeenId(latestId);
+    setSeenId(latestId);
   };
 
   return (
     <div ref={wrapRef} className="relative">
       <Button
-        ref={btnRef}
-        variant="ghost"
-        size="sm"
-        iconOnly
-        icon="bell"
-        iconSize={18}
-        aria-label="Notifications"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={toggle}
+        ref={btnRef} variant="ghost" size="sm" iconOnly icon="bell" iconSize={18}
+        aria-label="Notifications" aria-haspopup="menu" aria-expanded={open}
+        onClick={() => { if (!open) reload(); setOpen((v) => !v); }}
       />
       {unread && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand"
-        />
+        <span aria-hidden="true" className="pointer-events-none absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand" />
       )}
       {open && (
         <NotificationPopover
-          items={items}
-          unread={unread}
-          onMarkRead={markRead}
-          onClose={close}
+          items={items} unread={unread} onMarkRead={markRead}
+          onClose={() => { markRead(); setOpen(false); }}
         />
       )}
     </div>

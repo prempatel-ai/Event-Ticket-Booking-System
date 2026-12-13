@@ -12,14 +12,6 @@ const CATEGORY_TONES = {
   movie: 'bg-brand-soft text-ink',
 };
 
-const GALLERY_TONES = [
-  'bg-warning-soft text-ink',
-  'bg-brand-soft text-ink-2',
-  'bg-canvas-alt text-ink-2',
-  'bg-success-soft text-ink-2',
-  'bg-chip text-ink-2',
-];
-
 const PILL_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function formatDatePill(startsAt) {
@@ -93,61 +85,35 @@ function GalleryImg({ image, alt, className }) {
   );
 }
 
+function CollageGrid({ images, name }) {
+  const cols = images.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-4';
+  return (
+    <div className={cx('grid grid-cols-2 gap-2 rounded-16 overflow-hidden h-64 md:h-96', cols)}>
+      <div className="col-span-2 md:row-span-2 min-h-0">
+        <GalleryImg image={images[0]} alt={name} />
+      </div>
+      {images.slice(1).map((im, i) => (
+        <div key={im.id ?? i} className={images.length === 4 && i === 0 ? 'col-span-2 min-h-0' : 'min-h-0'}>
+          <GalleryImg image={im} alt={`${name} photo ${i + 2}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Adaptive AirEvent photo gallery showing only uploaded images without empty placeholder boxes. */
 export function EventGallery({ event }) {
   const raw = Array.isArray(event.images) ? event.images.filter((im) => im?.url) : [];
   const images = [...raw].sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover))).slice(0, 5);
 
-  if (images.length === 0) {
-    return (
-      <div className="rounded-16 overflow-hidden">
-        <EventImage event={event} className="h-64 md:h-80" />
-      </div>
-    );
-  }
-  if (images.length === 1) {
-    return (
-      <div className="rounded-16 overflow-hidden h-64 md:h-96">
-        <GalleryImg image={images[0]} alt={event.name} />
-      </div>
-    );
-  }
+  if (images.length === 0) return <div className="rounded-16 overflow-hidden"><EventImage event={event} className="h-64 md:h-80" /></div>;
+  if (images.length === 1) return <div className="rounded-16 overflow-hidden h-64 md:h-96"><GalleryImg image={images[0]} alt={event.name} /></div>;
   if (images.length === 2) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
-        {images.map((im, i) => (
-          <GalleryImg key={im.id ?? i} image={im} alt={`${event.name} photo ${i + 1}`} />
-        ))}
+        {images.map((im, i) => <GalleryImg key={im.id ?? i} image={im} alt={`${event.name} photo ${i + 1}`} />)}
       </div>
     );
   }
-  if (images.length === 3) {
-    return (
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
-        <div className="col-span-2 md:row-span-2 min-h-0">
-          <GalleryImg image={images[0]} alt={event.name} />
-        </div>
-        {images.slice(1).map((im, i) => (
-          <div key={im.id ?? i} className="min-h-0">
-            <GalleryImg image={im} alt={`${event.name} photo ${i + 2}`} />
-          </div>
-        ))}
-      </div>
-    );
-  }
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
-      <div className="col-span-2 md:row-span-2 min-h-0">
-        <GalleryImg image={images[0]} alt={event.name} />
-      </div>
-      {images.slice(1).map((im, i) => (
-        <div
-          key={im.id ?? i}
-          className={images.length === 4 && i === 0 ? 'col-span-2 min-h-0' : 'min-h-0'}
-        >
-          <GalleryImg image={im} alt={`${event.name} photo ${i + 2}`} />
-        </div>
-      ))}
-    </div>
-  );
+  return <CollageGrid images={images} name={event.name} />;
 }

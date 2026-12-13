@@ -1,49 +1,26 @@
-const EVENT_NAME = 'eventhub:wishlist';
+import { createListStore } from '../../lib/listStorage.js';
 
-function storageKey(userId) {
-  return `eventhub.wishlist.${userId || 'anon'}`;
-}
+const store = createListStore({
+  eventName: 'eventhub:wishlist',
+  parseItem: (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  },
+});
+
+const storageKey = (userId) => `eventhub.wishlist.${userId || 'anon'}`;
 
 /** Read raw serialized wishlist JSON for the given user from localStorage. */
-export function readWishlistRaw(userId) {
-  try {
-    return localStorage.getItem(storageKey(userId)) || '[]';
-  } catch {
-    return '[]';
-  }
-}
+export const readWishlistRaw = (userId) => store.readRaw(storageKey(userId));
 
 /** Parse raw wishlist JSON into numeric event IDs. */
-export function parseWishlist(raw) {
-  try {
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.map(Number).filter(Number.isFinite) : [];
-  } catch {
-    return [];
-  }
-}
+export const parseWishlist = store.parse;
 
 /** Read saved event IDs for the given user from localStorage. */
-export function readWishlist(userId) {
-  return parseWishlist(readWishlistRaw(userId));
-}
+export const readWishlist = (userId) => store.read(storageKey(userId));
 
 /** Persist saved event IDs and notify same-tab subscribers. */
-export function writeWishlist(userId, ids) {
-  try {
-    localStorage.setItem(storageKey(userId), JSON.stringify(ids));
-  } catch {
-    // ignore storage quota errors
-  }
-  window.dispatchEvent(new CustomEvent(EVENT_NAME));
-}
+export const writeWishlist = (userId, ids) => store.write(storageKey(userId), ids);
 
 /** Subscribe to same-tab and cross-tab wishlist updates. */
-export function subscribeWishlist(onChange) {
-  window.addEventListener(EVENT_NAME, onChange);
-  window.addEventListener('storage', onChange);
-  return () => {
-    window.removeEventListener(EVENT_NAME, onChange);
-    window.removeEventListener('storage', onChange);
-  };
-}
+export const subscribeWishlist = store.subscribe;

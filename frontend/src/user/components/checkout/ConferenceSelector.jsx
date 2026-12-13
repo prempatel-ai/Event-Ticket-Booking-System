@@ -1,27 +1,14 @@
 import { useState } from 'react';
 import { useAuth } from '../../../auth/useAuth.js';
-import { cx } from '../../../lib/cx.js';
 import { formatPrice } from '../../../lib/format.js';
-import { Button, Card, Field, Input, Stepper } from '../../../ui/index.js';
+import { Card, Field, Input } from '../../../ui/index.js';
+import { TierOptionRow } from './TierOptionRow.jsx';
 
 const PASSES = [
   { id: 'standard', name: 'Standard pass', desc: 'All talks, networking, and lunch included' },
   { id: 'workshop', name: 'Workshop pass', desc: 'Standard pass plus hands-on workshop access' },
   { id: 'student', name: 'Student pass', desc: 'Full conference access. Bring a valid student ID.' },
 ];
-
-function PassRow({ pass, active, priceLabel, tickets, maxSeats, onPick, onTicketsChange }) {
-  return (
-    <div className={cx('flex flex-wrap items-center justify-between gap-4 rounded-12 border-2 border-solid p-4', active ? 'border-brand bg-brand-row' : 'border-line bg-surface')}>
-      <Button variant="plain" onClick={() => onPick(pass)} className="min-w-0 flex-1 flex-col items-start text-left px-0">
-        <span className="text-17 font-semibold text-ink">{pass.name}</span>
-        <span className="text-13 font-normal text-muted">{pass.desc}</span>
-      </Button>
-      <div className="text-18 font-bold text-ink tabular-nums">{priceLabel}</div>
-      {active && <Stepper value={tickets} onChange={onTicketsChange} min={1} max={maxSeats} label={pass.name} />}
-    </div>
-  );
-}
 
 function AttendeeDetailsCard({ user }) {
   const [badgeName, setBadgeName] = useState(user?.name || '');
@@ -54,9 +41,9 @@ export function ConferenceSelector({ event, tickets, onTicketsChange, onSummaryC
       <Card className="p-6 rounded-12 space-y-3">
         <h2 className="m-0 text-20 font-semibold text-ink">Choose a pass</h2>
         {PASSES.map((p) => (
-          <PassRow
+          <TierOptionRow
             key={p.id}
-            pass={p}
+            option={p}
             active={p.id === passId}
             priceLabel={priceLabel}
             tickets={tickets}
