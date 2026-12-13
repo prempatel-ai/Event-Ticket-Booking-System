@@ -1,5 +1,6 @@
 """HTTP views for booking endpoints."""
 
+from datetime import timedelta
 from django.db import transaction
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -266,3 +267,24 @@ class AdminCheckInSummaryView(APIView):
                 "tickets": AdminBookingSerializer(all_rows[:100], many=True).data,
             }
         )
+
+
+class AdminSpreadBookingsView(APIView):
+    """Staff-only utility to distribute @eventhub.in seeded bookings across the last 21 days."""
+
+    permission_classes = [IsAuthenticated, IsStaffUser]
+
+    def post(self, request: Request) -> Response:
+        """Spread seeded guest bookings across 0..20 days ago in PostgreSQL for 21-day charts."""
+        now = get_clock().now()
+        rows = list(
+            Booking.objects.filter(user__email__endswith="@eventhub.in").order_by("id")
+        )
+        for idx, b in enumerate(rows):
+            days_ago = idx % 21
+            target_dt = now - timedelta(days=days_ago, hours=(idx * 3) % 12)
+            b.booked_at = target_dt
+            if b.status == Status.CANCELLED and b.cancelled_at:
+                b.cancelled_at = target_dt + timedelta(hours=1)
+        Booking.objects.bulk_update(rows, ["booked_at", "cancelled_at"])
+        return Response({"updated": len(rows)})

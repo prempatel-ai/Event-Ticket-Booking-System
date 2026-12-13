@@ -15,7 +15,7 @@ def bookings_for_user(user: Any) -> QuerySet[Booking]:
     return Booking.objects.filter(user=user).select_related("event").order_by("-booked_at", "-id")
 
 
-def all_bookings_for_admin(limit: int = 200) -> QuerySet[Booking]:
+def all_bookings_for_admin(limit: int = 500) -> QuerySet[Booking]:
     """Return all bookings with preloaded event and user, newest first."""
     return (
         Booking.objects.select_related("event", "user")

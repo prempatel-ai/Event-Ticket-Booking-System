@@ -96,18 +96,33 @@ function mapActivityItem(raw, now) {
   };
 }
 
+function toLocalYmd(dateLike) {
+  const d = dateLike instanceof Date ? dateLike : new Date(dateLike);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function buildBookingSeries(bookings, now) {
+  const byDay = new Map();
+  for (const b of bookings) {
+    if (b.status !== 'confirmed' || !b.createdAt) continue;
+    const key = toLocalYmd(b.createdAt);
+    if (!key) continue;
+    const prev = byDay.get(key) || { tickets: 0, revenue: 0 };
+    prev.tickets += b.quantity;
+    prev.revenue += b.total;
+    byDay.set(key, prev);
+  }
   const days = [];
   for (let i = 20; i >= 0; i -= 1) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    const count = bookings
-      .filter((b) => b.status === 'confirmed' && b.createdAt.startsWith(key))
-      .reduce((s, b) => s + b.quantity, 0);
+    const key = toLocalYmd(d);
+    const entry = byDay.get(key) || { tickets: 0, revenue: 0 };
     days.push({
       label: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
-      fullDate: key,
-      online: count,
+      fullDate: d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      online: entry.tickets,
+      revenue: entry.revenue,
     });
   }
   return days;

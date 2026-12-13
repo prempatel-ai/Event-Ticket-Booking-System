@@ -14,6 +14,7 @@ export function computeBarRects(data) {
       label: d.label,
       fullDate: d.fullDate || d.label,
       value: d.value,
+      revenue: d.revenue ?? null,
       x,
       cx: Math.round(x + barW / 2),
       y: 176 - h,

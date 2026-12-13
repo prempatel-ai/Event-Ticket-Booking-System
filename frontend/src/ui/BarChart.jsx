@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { tokens } from '../design/tokens.js';
 import { computeBarRects, tooltipStyle } from '../lib/chartGeometry.js';
 import { CHART_TOOLTIP_CLS } from '../lib/cx.js';
+import { formatCount, formatPrice } from '../lib/format.js';
 
 function SvgBars({ chart, hoverIdx, onHover }) {
   return (
@@ -47,8 +48,13 @@ export function BarChart({ data, label, metricLabel = 'Tickets' }) {
           <div className="text-muted font-medium">{active.fullDate}</div>
           <div className="flex items-center gap-1.5 mt-0.5 font-semibold text-ink">
             <span className="inline-block w-2 h-2 rounded-3 bg-brand" aria-hidden="true" />
-            <span>{`${metricLabel}: ${active.value}`}</span>
+            <span>{`${metricLabel}: ${formatCount(active.value)}`}</span>
           </div>
+          {active.revenue !== null && active.revenue !== undefined && (
+            <div className="text-12 font-semibold text-success-ink mt-0.5">
+              {`Revenue: ${formatPrice(active.revenue)}`}
+            </div>
+          )}
         </div>
       )}
     </div>

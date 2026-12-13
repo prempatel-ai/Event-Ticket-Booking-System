@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatCount } from '../../lib/format.js';
+import { formatCount, formatPrice } from '../../lib/format.js';
 import {
   BarChart,
   Badge,
@@ -56,17 +56,23 @@ export function BookingsChart({ weeklyBookings = {}, compact = false }) {
   const series = weeklyBookings?.series || [];
   const slice = range === '7d' ? series.slice(-7) : series;
   const total = slice.reduce((sum, d) => sum + d.online, 0);
-  const data = slice.map((d) => ({ label: d.label, fullDate: d.fullDate, value: d.online }));
+  const totalRevenue = slice.reduce((sum, d) => sum + (d.revenue || 0), 0);
+  const data = slice.map((d) => ({
+    label: d.label,
+    fullDate: d.fullDate,
+    value: d.online,
+    revenue: d.revenue,
+  }));
   return (
     <Card padding="none" className="col-span-3 flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-4 flex-wrap px-6 py-4 border-0 border-b border-solid border-line">
         <div>
           <div className="flex items-center gap-2.5">
             <SectionTitle>Bookings overview</SectionTitle>
-            <Badge tone="ok">{weeklyBookings.deltaLabel}</Badge>
+            {weeklyBookings.deltaLabel && <Badge tone="ok">{weeklyBookings.deltaLabel}</Badge>}
           </div>
           <Muted size={13} className="mt-0.5">
-            {`${formatCount(total)} confirmed bookings in the last ${range === '7d' ? '7' : '21'} days`}
+            {`${formatCount(total)} confirmed tickets${totalRevenue > 0 ? ` · ${formatPrice(totalRevenue)}` : ''} in the last ${range === '7d' ? '7' : '21'} days`}
           </Muted>
         </div>
         <Segmented label="Date range" options={RANGE_OPTIONS} value={range} onChange={setRange} />
