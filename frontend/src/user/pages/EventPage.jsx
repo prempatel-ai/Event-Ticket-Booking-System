@@ -34,21 +34,45 @@ function EventFactsGrid({ event, day, time }) {
   );
 }
 
+function parseDescription(raw) {
+  const text = (raw || '').trim();
+  const match = text.match(/\n*\s*Official Trailer:\s*(https?:\/\/\S+)/i);
+  if (!match) return { synopsis: text, trailerUrl: '' };
+  return {
+    synopsis: text.replace(match[0], '').trim(),
+    trailerUrl: match[1],
+  };
+}
+
 function EventMainColumn({ event, day, time, blueprint }) {
-  const description = event.description?.trim();
+  const { synopsis, trailerUrl } = parseDescription(event.description);
 
   return (
     <div className="space-y-6 lg:col-span-2">
       <EventFactsGrid event={event} day={day} time={time} />
-      {description && (
-        <section className="border-t border-line pt-6 space-y-2.5">
+      {synopsis && (
+        <section className="border-t border-line pt-6 space-y-3">
           <SectionTitle className="text-22">{blueprint.aboutHeading}</SectionTitle>
-          <p className="m-0 text-15 text-ink-2 whitespace-pre-line leading-relaxed">{description}</p>
+          <p className="m-0 text-15 text-ink-2 whitespace-pre-line leading-relaxed">{synopsis}</p>
+          {trailerUrl && (
+            <Button
+              as="a"
+              href={trailerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="ghost"
+              size="sm"
+              icon="film"
+              className="no-underline"
+            >
+              Watch official trailer
+            </Button>
+          )}
         </section>
       )}
       {event.lineup?.length > 0 && (
         <div className="border-t border-line pt-6">
-          <LineupList lineup={event.lineup} heading={blueprint.lineupHeading} />
+          <LineupList lineup={event.lineup} heading={blueprint.lineupHeading} category={event.category} />
         </div>
       )}
       <div className="border-t border-line pt-6">

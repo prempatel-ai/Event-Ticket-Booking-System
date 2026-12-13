@@ -20,27 +20,30 @@ function PerformerAvatar({ member }) {
 }
 
 /** Ordered cast / artists / speakers section driven by category blueprint heading. */
-export function LineupList({ lineup, heading = 'Lineup' }) {
+export function LineupList({ lineup, heading = 'Lineup', category }) {
   if (!lineup || lineup.length === 0) return null;
   return (
     <section className="space-y-4">
       <SectionTitle className="text-22">{heading}</SectionTitle>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {lineup.map((member) => (
-          <div
-            key={member.id ?? member.name}
-            className="flex items-start gap-3.5 rounded-12 border border-line bg-surface p-4"
-          >
-            <PerformerAvatar member={member} />
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-15 font-semibold text-ink truncate">{member.name}</span>
-                <Badge tone="ps">{member.roleLabel}</Badge>
+        {lineup.map((member) => {
+          const roleTag = category === 'movie' && member.role === 'performer' ? 'Cast' : member.roleLabel;
+          return (
+            <div
+              key={member.id ?? member.name}
+              className="flex items-start gap-3.5 rounded-12 border border-line bg-surface p-4"
+            >
+              <PerformerAvatar member={member} />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-15 font-semibold text-ink truncate">{member.name}</span>
+                  <Badge tone="ps">{roleTag}</Badge>
+                </div>
+                {member.description && <p className="m-0 text-13 text-muted leading-snug">{member.description}</p>}
               </div>
-              {member.description && <p className="m-0 text-13 text-muted leading-snug">{member.description}</p>}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

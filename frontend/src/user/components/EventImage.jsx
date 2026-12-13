@@ -107,7 +107,17 @@ export function EventGallery({ event }) {
   const images = [...raw].sort((a, b) => Number(Boolean(b.is_cover)) - Number(Boolean(a.is_cover))).slice(0, 5);
 
   if (images.length === 0) return <div className="rounded-16 overflow-hidden"><EventImage event={event} className="h-64 md:h-80" /></div>;
-  if (images.length === 1) return <div className="rounded-16 overflow-hidden h-64 md:h-96"><GalleryImg image={images[0]} alt={event.name} /></div>;
+  if (images.length === 1) {
+    return (
+      <div className="rounded-16 border border-solid border-line bg-canvas-alt flex items-center justify-center p-4 md:p-6 h-72 md:h-96 overflow-hidden">
+        <img
+          src={apiUrl(images[0].url)}
+          alt={event.name}
+          className="h-full w-auto max-w-full rounded-12 object-contain shadow-seg block"
+        />
+      </div>
+    );
+  }
   if (images.length === 2) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 rounded-16 overflow-hidden h-64 md:h-96">
