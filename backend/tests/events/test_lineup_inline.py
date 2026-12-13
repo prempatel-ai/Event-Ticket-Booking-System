@@ -210,7 +210,9 @@ def test_update_statement_still_excludes_seats_available() -> None:
         get_event_service().update(event.id, update_data)
 
     event_updates = [
-        q["sql"] for q in ctx if "UPDATE" in q["sql"].upper() and "events_event" in q["sql"]
+        q["sql"]
+        for q in ctx
+        if q["sql"].lstrip().upper().startswith("UPDATE") and "events_event" in q["sql"]
     ]
     assert len(event_updates) == 1
     assert "seats_available" not in event_updates[0]

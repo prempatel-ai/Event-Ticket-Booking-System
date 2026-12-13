@@ -1,7 +1,7 @@
 """Transactional event service owning event creation, updates, deletion, and seat increments."""
 
 import secrets
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from django.db import IntegrityError, transaction
@@ -9,8 +9,8 @@ from django.db.models import F, ProtectedError
 
 from apps.bookings.models import Booking
 from apps.common.exceptions import DomainValidationError, EventHasBookings, EventNotFound
-from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, is_valid_pk
-from apps.events.models import Event
+from apps.events.constants import DUPLICATE_CODE_MESSAGE, INT32_MAX, PerformerRole, is_valid_pk
+from apps.events.models import Event, EventPerformer
 from apps.events.rules import CODE_SUFFIX_ALPHABET, CODE_SUFFIX_LENGTH, code_prefix_from_name
 
 _CODE_UNIQUE_CONSTRAINT = "events_event_code_uniq"
@@ -83,11 +83,35 @@ class EventService:
                 raise
         raise RuntimeError("Could not generate a unique event code")
 
+    def _replace_lineup(self, event: Event, items: Sequence[Mapping[str, Any]]) -> None:
+        """Replace all lineup performers for an event in exact array order."""
+        event.lineup.all().delete()
+        if not items:
+            return
+        performers = [
+            EventPerformer(
+                event=event,
+                sort_order=index,
+                name=item["name"],
+                role=item.get("role", PerformerRole.PERFORMER),
+                short_description=item.get("short_description", ""),
+            )
+            for index, item in enumerate(items)
+        ]
+        EventPerformer.objects.bulk_create(performers)
+
     def create(self, data: Mapping[str, Any]) -> Event:
         """Persist a new event, generating a unique code when omitted."""
-        if "code" in data:
-            return _run_with_code_error_mapping(lambda: Event.objects.create(**data))
-        return self._create_with_generated_code(data)
+        lineup = data.get("lineup")
+        event_data = {key: value for key, value in data.items() if key != "lineup"}
+        with transaction.atomic():
+            if "code" in event_data:
+                event = _run_with_code_error_mapping(lambda: Event.objects.create(**event_data))
+            else:
+                event = self._create_with_generated_code(event_data)
+            if lineup is not None:
+                self._replace_lineup(event, lineup)
+            return event
 
     def update(self, event_id: int, data: Mapping[str, Any]) -> Event:
         """Lock and full-replace editable fields without touching seats_available."""
@@ -107,6 +131,8 @@ class EventService:
                 setattr(event, field, data.get(field, ""))
                 update_fields.append(field)
             _run_with_code_error_mapping(lambda: event.save(update_fields=update_fields))
+            if "lineup" in data:
+                self._replace_lineup(event, data["lineup"])
             return event
 
     def delete(self, event_id: int) -> None:

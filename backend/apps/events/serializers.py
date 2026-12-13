@@ -96,6 +96,51 @@ def _optional_text_field(max_length: int) -> SafeCharField:
     )
 
 
+MAX_LINEUP_MEMBERS = 12
+
+
+class StrictSafeCharField(SafeCharField):
+    """SafeCharField that rejects non-string values such as ints or booleans."""
+
+    def to_internal_value(self, data: Any) -> str:
+        """Require a str before delegating to SafeCharField trimming/validation."""
+        if not isinstance(data, str):
+            raise serializers.ValidationError("Must be a string.")
+        return super().to_internal_value(data)
+
+
+class LineupItemSerializer(serializers.Serializer):
+    """Serializer for inline lineup members in event create and PUT payloads."""
+
+    name = StrictSafeCharField(
+        max_length=PERFORMER_NAME_MAX_LENGTH,
+        trim_whitespace=True,
+        allow_blank=False,
+    )
+    role = StrictSafeCharField(
+        required=False,
+        default=PerformerRole.PERFORMER,
+        trim_whitespace=True,
+        allow_blank=False,
+    )
+    description = StrictSafeCharField(
+        source="short_description",
+        max_length=PERFORMER_SHORT_DESCRIPTION_MAX_LENGTH,
+        required=False,
+        default="",
+        allow_blank=True,
+        trim_whitespace=True,
+    )
+
+    def validate_role(self, value: str) -> str:
+        """Normalize role casing and enforce PerformerRole choices."""
+        normalized = value.strip().lower()
+        if normalized not in PerformerRole.values:
+            valid = ", ".join(PerformerRole.values)
+            raise serializers.ValidationError(f"Invalid role. Expected one of: {valid}.")
+        return normalized
+
+
 class EventWriteSerializer(serializers.Serializer):
     """Validate and normalize event create/update payloads without mutating DB directly."""
 
@@ -122,6 +167,12 @@ class EventWriteSerializer(serializers.Serializer):
         min_value=Decimal("0"),
     )
     seats_available = StrictIntegerField(min_value=0, max_value=MAX_SEATS)
+    lineup = serializers.ListField(
+        child=LineupItemSerializer(),
+        max_length=MAX_LINEUP_MEMBERS,
+        required=False,
+        allow_null=False,
+    )
 
     def _code_taken(self, value: str) -> bool:
         """Check whether another event already uses the normalized code."""
