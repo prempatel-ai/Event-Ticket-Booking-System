@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../auth/useAuth.js';
 import { useNow } from '../../lib/clock.js';
 import { formatEventDate } from '../../lib/format.js';
 import { useAsync } from '../../lib/useAsync.js';
@@ -84,16 +85,26 @@ function EventMainColumn({ event, day, time, blueprint }) {
 
 function EventDetailBody({ event }) {
   const now = useNow();
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const { has, toggle } = useWishlist();
   const saved = has(event.id);
   const { day, time } = formatEventDate(event.startsAt, now);
   const blueprint = getCategoryBlueprint(event);
 
+  const onSave = () => {
+    if (!isAuthenticated) {
+      navigate(`/login?next=${encodeURIComponent(`/events/${event.id}`)}`);
+      return;
+    }
+    toggle(event.id);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <PageTitle className="text-30 tracking-tight">{event.name}</PageTitle>
-        <Button variant="ghost" size="sm" icon={saved ? 'heartFilled' : 'heart'} onClick={() => toggle(event.id)} className={saved ? 'text-danger' : ''}>
+        <Button variant="ghost" size="sm" icon={saved ? 'heartFilled' : 'heart'} onClick={onSave} className={saved ? 'text-danger' : ''}>
           {saved ? 'Saved' : 'Save'}
         </Button>
       </div>

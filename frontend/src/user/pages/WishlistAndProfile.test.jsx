@@ -43,6 +43,28 @@ describe('Wishlist and Profile', () => {
     vi.restoreAllMocks();
   });
 
+  it('redirects anonymous users to /login when clicking wishlist heart', async () => {
+    const user = userEvent.setup();
+    installFetchStub(() => ({ body: EVENTS }));
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <ClockProvider now={new Date('2027-01-15T12:00:00Z')}>
+          <AuthProvider>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<div>Login Page</div>} />
+            </Routes>
+          </AuthProvider>
+        </ClockProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getAllByText('Jazz Under Stars').length).toBeGreaterThanOrEqual(1));
+    await user.click(screen.getByRole('button', { name: 'Save Jazz Under Stars to wishlist' }));
+    await waitFor(() => expect(screen.getByText('Login Page')).toBeInTheDocument());
+  });
+
   it('toggles wishlist heart on EventCard and shows Profile & Wishlist in AccountMenu', async () => {
     const user = userEvent.setup();
     signIn();
